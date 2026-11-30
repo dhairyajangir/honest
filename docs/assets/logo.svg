@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 240" width="1040" height="240" role="img" aria-label="HONEST.">
+  <defs>
+    <style>
+      .letter {
+        font-family: "Arial Black", "Helvetica Neue", Helvetica, Arial, sans-serif;
+        font-weight: 900;
+        font-size: 168px;
+        fill: #f2f2ef;
+        stroke: #181818;
+        stroke-width: 4;
+        stroke-linejoin: round;
+        paint-order: stroke fill;
+      }
+    </style>
+  </defs>
+
+  <!-- H -->
+  <text x="14" y="206" class="letter">H</text>
+
+  <!-- O (deadpan face) -->
+  <g transform="translate(226, 146)">
+    <ellipse cx="0" cy="0" rx="68" ry="66" fill="#f2f2ef" stroke="#181818" stroke-width="4" />
+    <!-- Left eye: half-lidded -->
+    <rect x="-38" y="-12" width="24" height="7" rx="2" fill="#181818" />
+    <path d="M-36 -5 A10 8 0 0 0 -16 -5 Z" fill="#181818" />
+    <!-- Right eye: half-lidded -->
+    <rect x="14" y="-12" width="24" height="7" rx="2" fill="#181818" />
+    <path d="M16 -5 A10 8 0 0 0 36 -5 Z" fill="#181818" />
+    <!-- Flat mouth -->
+    <rect x="-18" y="20" width="36" height="7" rx="3.5" fill="#181818" />
+  </g>
+
+  <!-- Crossed-out sparkle above O -->
+  <g transform="translate(292, 46)">
+    <path d="M0 -34 Q4 -4 34 0 Q4 4 0 34 Q-4 4 -34 0 Q-4 -4 0 -34 Z" fill="#707377" stroke="#181818" stroke-width="3.5" stroke-linejoin="round" />
+    <line x1="-26" y1="26" x2="26" y2="-26" stroke="#181818" stroke-width="9" stroke-linecap="round" />
+    <line x1="-26" y1="26" x2="26" y2="-26" stroke="#f2f2ef" stroke-width="4" stroke-linecap="round" />
+  </g>
+
+  <!-- N E S T -->
+  <text x="304" y="206" class="letter" letter-spacing="-4">NEST</text>
+
+  <!-- Period -->
+  <circle cx="888" cy="186" r="24" fill="#888a8e" stroke="#181818" stroke-width="3.5" />
+</svg>

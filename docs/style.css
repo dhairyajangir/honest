@@ -42,9 +42,8 @@ a:focus-visible {
 .nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   padding: 20px clamp(24px, 5vw, 80px);
-  border-bottom: 1px solid var(--line);
 }
 
 .logo {
@@ -234,7 +233,8 @@ h2 {
 }
 
 .wordmark {
-  margin: 50px -2vw 20px;
+  width: 100%;
+  margin: 40px 0 16px;
   opacity: 0.12;
   transform: translateY(36px);
   transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
