@@ -2,7 +2,7 @@
   <img src="docs/assets/logo.svg" alt="HONEST." width="460" />
 </p>
 
-# HONEST (`v0.0.1`)
+
 
 > **H**aving **O**utside **N**eural **E**xpertise **S**eems **T**otally-fair — A minimal, borderless AI assistant for macOS and Windows.
 
