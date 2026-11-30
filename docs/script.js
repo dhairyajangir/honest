@@ -1,0 +1,79 @@
+const REPO_OWNER = 'dhairyajangir';
+const REPO_NAME = 'honest';
+const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
+const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
+
+const config = {
+  repo: REPO_URL,
+  mac: LATEST_RELEASE_URL,
+  windows: LATEST_RELEASE_URL,
+  release: `${REPO_URL}/releases`,
+  docs: `${REPO_URL}#readme`,
+  contribute: `${REPO_URL}/pulls`,
+  privacy: './privacy.html',
+  terms: './terms.html',
+  license: './legal.html',
+};
+
+const statusEl = document.getElementById('status');
+
+function configure(selector, url) {
+  document.querySelectorAll(selector).forEach(link => {
+    if (url) {
+      link.href = url;
+      if (/^https?:\/\//.test(url)) {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
+    }
+  });
+}
+
+for (const key of ['repo', 'release', 'docs', 'contribute', 'privacy', 'terms', 'license']) {
+  configure(`[data-${key}]`, config[key]);
+}
+for (const platform of ['mac', 'windows']) {
+  configure(`[data-platform="${platform}"]`, config[platform]);
+}
+
+// Put the visitor's OS download button first
+const platform = navigator.userAgentData?.platform || navigator.platform || '';
+if (/win/i.test(platform)) {
+  const windowsBtn = document.querySelector('.downloads [data-platform="windows"]');
+  if (windowsBtn && windowsBtn.parentElement) {
+    windowsBtn.parentElement.prepend(windowsBtn);
+  }
+}
+
+// Resolve direct installer assets from the latest GitHub release when available
+fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`)
+  .then(res => (res.ok ? res.json() : null))
+  .then(release => {
+    if (!release || !Array.isArray(release.assets)) return;
+    const macAsset = release.assets.find(a => /\.dmg$/i.test(a.name)) || release.assets.find(a => /darwin.*\.zip$/i.test(a.name));
+    const winAsset = release.assets.find(a => /Setup\.exe$/i.test(a.name)) || release.assets.find(a => /\.exe$/i.test(a.name));
+    if (macAsset?.browser_download_url) configure('[data-platform="mac"]', macAsset.browser_download_url);
+    if (winAsset?.browser_download_url) configure('[data-platform="windows"]', winAsset.browser_download_url);
+    if (statusEl && release.tag_name) {
+      statusEl.textContent = `Latest release: ${release.tag_name}`;
+    }
+  })
+  .catch(() => {});
+
+// Reveal oversized closing-credits wordmark on scroll
+const wordmark = document.querySelector('.wordmark');
+if (wordmark && 'IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(
+    entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          wordmark.classList.add('revealed');
+        }
+      });
+    },
+    { threshold: 0.2 }
+  );
+  observer.observe(wordmark);
+} else if (wordmark) {
+  wordmark.classList.add('revealed');
+}

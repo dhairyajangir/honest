@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — HONEST</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="nav">
+    <a class="logo" href="./index.html" aria-label="HONEST home">
+      <img src="assets/logo.png" alt="HONEST." class="brand-logo">
+    </a>
+    <nav>
+      <a href="./index.html#download">Download</a>
+      <a data-docs>Docs</a>
+      <a data-repo>GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main class="legal-page">
+    <p class="eyebrow">LEGAL</p>
+    <h1>Privacy Policy</h1>
+    <p class="legal-updated">Effective December 1, 2026</p>
+
+    <h2>1. Local-First by Design</h2>
+    <p>HONEST runs directly on your device. Configuration, preferences, API credentials, and session history are stored locally in your operating system's application data directory. HONEST operates no telemetry servers, analytics trackers, or user accounts.</p>
+
+    <h2>2. Bring Your Own API Keys (BYOK)</h2>
+    <p>When you configure third-party AI providers (such as DeepSeek, Google Gemini, Groq, OpenRouter, or xAI), requests—including text prompts, audio transcriptions, or screen captures you initiate—are sent directly from your machine to the provider endpoint you selected using your own API key. Those requests are governed by the privacy policy of the respective AI provider.</p>
+
+    <h2>3. Local AI &amp; Offline OCR</h2>
+    <p>When using Local AI mode (<code>llama.cpp</code> / <code>whisper.cpp</code>) or local macOS Vision OCR, processing occurs entirely on your hardware with no external network transmission.</p>
+
+    <h2>4. Data Removal</h2>
+    <p>You can permanently delete all locally stored keys, settings, and conversation history at any time using the Emergency Erase shortcut (<code>Cmd + Shift + E</code> on macOS, <code>Ctrl + Shift + E</code> on Windows) or by removing the local configuration folder.</p>
+  </main>
+
+  <footer id="about">
+    <div class="footer-links">
+      <div><h3>Product</h3><a href="./index.html#download">Downloads</a><a data-release>Release notes</a></div>
+      <div><h3>Open source</h3><a data-repo>GitHub ↗</a><a data-docs>Documentation</a></div>
+      <div><h3>Legal</h3><a data-privacy>Privacy</a><a data-terms>Terms of use</a><a data-license>Legal &amp; License</a></div>
+    </div>
+    <div class="footer-meta"><span>© 2026 HONEST.</span><span>Honestly, it's just AI.</span></div>
+    <div class="wordmark revealed" aria-label="HONEST.">HONEST.</div>
+  </footer>
+</body>
+</html>
