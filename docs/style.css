@@ -67,13 +67,13 @@ nav {
 }
 
 .hero {
-  min-height: 84vh;
+  min-height: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 80px 24px;
+  padding: 56px 24px 68px;
 }
 
 .eyebrow {
@@ -85,10 +85,10 @@ nav {
 }
 
 h1 {
-  font-size: clamp(56px, 10vw, 150px);
-  line-height: 0.98;
-  letter-spacing: -0.075em;
-  margin: 28px 0;
+  font-size: clamp(40px, 6.5vw, 84px);
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+  margin: 18px 0;
   font-weight: 800;
 }
 
@@ -99,9 +99,9 @@ h2 span {
 
 .subtitle {
   color: var(--muted);
-  font-size: clamp(16px, 2vw, 20px);
-  line-height: 1.65;
-  margin: 0 0 32px;
+  font-size: clamp(15px, 1.6vw, 18px);
+  line-height: 1.6;
+  margin: 0 0 24px;
 }
 
 .downloads {
@@ -114,25 +114,26 @@ h2 span {
 .download {
   display: flex;
   align-items: center;
-  gap: 15px;
-  background: #eeeeee;
-  color: #111111;
-  padding: 16px 20px;
+  gap: 14px;
+  background: #161616;
+  color: #f5f5f5;
+  border: 1px solid #2b2b2b;
+  padding: 14px 18px;
   border-radius: 8px;
   text-align: left;
-  min-width: 215px;
-  transition: transform 0.2s ease, background 0.2s ease;
+  min-width: 210px;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
 .download:hover {
-  background: #ffffff;
-  color: #111111;
-  transform: translateY(-3px);
+  background: #f5f5f5;
+  color: #090909;
+  border-color: #f5f5f5;
 }
 
 .download svg {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   flex-shrink: 0;
 }
 
@@ -143,11 +144,16 @@ h2 span {
 
 .download small {
   font-size: 11px;
-  color: #666666;
+  color: #888888;
+  transition: color 0.18s ease;
+}
+
+.download:hover small {
+  color: #555555;
 }
 
 .download strong {
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .arrow {
