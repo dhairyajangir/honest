@@ -1,0 +1,50 @@
+{
+    "name": "honest",
+    "productName": "honest",
+    "version": "0.0.1",
+    "description": "honest - Real-time AI assistant for macOS",
+    "main": "src/index.js",
+    "scripts": {
+        "start": "electron-forge start",
+        "package": "electron-forge package",
+        "make": "electron-forge make",
+        "publish": "electron-forge publish",
+        "format": "prettier --write \"src/**/*.js\" \"*.js\"",
+        "lint": "prettier --check \"src/**/*.js\" \"*.js\"",
+        "test": "node --test tests/*.test.js"
+    },
+    "keywords": [
+        "honest",
+        "honest ai",
+        "honest ai assistant",
+        "gemini api rotation",
+        "real-time assistant"
+    ],
+    "author": {
+        "name": "sohzm",
+        "email": "sohambharambe9@gmail.com"
+    },
+    "license": "GPL-3.0",
+    "dependencies": {
+        "@google/genai": "^1.2.0",
+        "electron-squirrel-startup": "^1.0.1",
+        "ws": "^8.19.0"
+    },
+    "devDependencies": {
+        "@electron-forge/cli": "^7.8.1",
+        "@electron-forge/maker-dmg": "^7.8.1",
+        "@electron-forge/maker-squirrel": "^7.8.1",
+        "@electron-forge/plugin-auto-unpack-natives": "^7.8.1",
+        "@electron-forge/plugin-fuses": "^7.8.1",
+        "@electron/fuses": "^1.8.0",
+        "@reforged/maker-appimage": "^5.0.0",
+        "electron": "^37.7.0",
+        "prettier": "^3.3.3"
+    },
+    "allowScripts": {
+        "@google/genai@1.52.0": true,
+        "electron@37.10.3": true,
+        "electron-winstaller@5.4.4": true,
+        "protobufjs@7.6.5": true
+    }
+}
