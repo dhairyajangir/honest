@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and attach installers to'
+        required: true
+        default: 'v0.0.1'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: darwin
+          - os: windows-latest
+            platform: win32
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build macOS native helpers
+        if: matrix.platform == 'darwin'
+        run: |
+          clang -O2 -Wall -Wextra -framework IOKit -framework ApplicationServices -framework CoreGraphics src/native/caps-led.c -o src/assets/caps-led-darwin
+          swiftc -O src/native/ocr.swift -o src/assets/ocr-darwin
+          chmod +x src/assets/caps-led-darwin src/assets/ocr-darwin
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build installers
+        run: npm run make
+
+      - name: Collect release artifacts
+        id: artifacts
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          if [ "${{ matrix.platform }}" = "darwin" ]; then
+            find out/make -type f \( -name "*.dmg" -o -name "*.zip" \) -exec cp {} release-assets/ \;
+          else
+            find out/make -type f \( -name "*Setup.exe" -o -name "*.exe" -o -name "*.zip" \) -exec cp {} release-assets/ \;
+          fi
+          ls -lh release-assets/
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "HONEST $TAG" --notes "Release $TAG for macOS and Windows."
+          fi
+          gh release upload "$TAG" release-assets/* --clobber

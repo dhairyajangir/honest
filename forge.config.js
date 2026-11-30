@@ -10,6 +10,8 @@ module.exports = {
         ignore: [
             /^\/\.git($|\/)/,
             /^\/\.github($|\/)/,
+            /^\/docs($|\/)/,
+            /^\/tests($|\/)/,
             /^\/\.vscode($|\/)/,
             /^\/\.idea($|\/)/,
             /^\/\.claude($|\/)/,
