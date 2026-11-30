@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/logo.png" alt="HONEST." width="420" />
+  <img src="docs/assets/logo.svg" alt="HONEST." width="460" />
 </p>
 
 # HONEST (`v0.0.1`)
