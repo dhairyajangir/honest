@@ -4,7 +4,15 @@
 
 # HONEST (`v0.0.1`)
 
-> **H**aving **O**utside **N**eural **E**xpertise **S**eems **T**otally-fair — A minimal, borderless AI assistant for macOS.
+> **H**aving **O**utside **N**eural **E**xpertise **S**eems **T**otally-fair — A minimal, borderless AI assistant for macOS and Windows.
+
+**Website:** https://dhairyajangir.github.io/honest/
+
+## Download (`v0.0.1`)
+
+- **macOS (Apple Silicon):** [HONEST-0.0.1-arm64.dmg](https://github.com/dhairyajangir/honest/releases/download/v0.0.1/HONEST-0.0.1-arm64.dmg)
+- **Windows (x64 Installer):** [honest-0.0.1.Setup.exe](https://github.com/dhairyajangir/honest/releases/download/v0.0.1/honest-0.0.1.Setup.exe)
+- **All Releases:** https://github.com/dhairyajangir/honest/releases
 
 ## Features
 
@@ -17,23 +25,23 @@
 
 ---
 
-## macOS Shortcuts
+## Shortcuts (macOS / Windows)
 
-| Shortcut | Action |
-|---|---|
-| `Cmd + Enter` | Start session / Capture screen & answer |
-| `Cmd + Shift + Enter` | Queue multi-screen capture |
-| `Cmd + Shift + L` | Capture MCQ & pulse answer on Caps Lock LED |
-| `Cmd + Alt + W` | Start / Pause / Resume Auto-Write |
-| `Cmd + Alt + D` | Cancel Auto-Write |
-| `Cmd + Shift + M` | Toggle click-through mode |
-| `Cmd + \` | Show / Hide window |
-| `Option + Arrows` | Move window |
-| `Cmd + Shift + E` | Emergency Erase (wipe config & quit) |
+| macOS | Windows | Action |
+|---|---|---|
+| `Cmd + Enter` | `Ctrl + Enter` | Start session / Capture screen & answer |
+| `Cmd + Shift + Enter` | `Ctrl + Shift + Enter` | Queue multi-screen capture |
+| `Cmd + Shift + L` | `Ctrl + Shift + L` | Capture MCQ & pulse answer on Caps Lock LED |
+| `Cmd + Alt + W` | `Ctrl + Alt + W` | Start / Pause / Resume Auto-Write |
+| `Cmd + Alt + D` | `Alt + D` | Cancel Auto-Write |
+| `Cmd + Shift + M` | `Ctrl + M` | Toggle click-through mode |
+| `Cmd + \` | `Ctrl + \` | Show / Hide window |
+| `Option + Arrows` | `Ctrl + Arrows` | Move window |
+| `Cmd + Shift + E` | `Ctrl + Shift + E` | Emergency Erase (wipe config & quit) |
 
 ---
 
-## Quick Start (macOS)
+## Quick Start (Source)
 
 ```bash
 git clone https://github.com/dhairyajangir/honest.git
