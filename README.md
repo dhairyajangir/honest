@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/logo.png" alt="HONEST." width="420" />
+</p>
+
 # HONEST (`v0.0.1`)
 
 > **H**aving **O**utside **N**eural **E**xpertise **S**eems **T**otally-fair — A minimal, borderless AI assistant for macOS.
