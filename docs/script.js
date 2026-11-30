@@ -17,11 +17,14 @@ const config = {
 
 const statusEl = document.getElementById('status');
 
-function configure(selector, url) {
+function configure(selector, url, isDownload = false) {
   document.querySelectorAll(selector).forEach(link => {
     if (url) {
       link.href = url;
-      if (/^https?:\/\//.test(url)) {
+      if (isDownload) {
+        link.setAttribute('download', '');
+        link.removeAttribute('target');
+      } else if (/^https?:\/\//.test(url)) {
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
       }
@@ -33,7 +36,7 @@ for (const key of ['repo', 'release', 'docs', 'contribute', 'privacy', 'terms', 
   configure(`[data-${key}]`, config[key]);
 }
 for (const platform of ['mac', 'windows']) {
-  configure(`[data-platform="${platform}"]`, config[platform]);
+  configure(`[data-platform="${platform}"]`, config[platform], true);
 }
 
 // Put the visitor's OS download button first
@@ -52,8 +55,8 @@ fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`)
     if (!release || !Array.isArray(release.assets)) return;
     const macAsset = release.assets.find(a => /\.dmg$/i.test(a.name)) || release.assets.find(a => /darwin.*\.zip$/i.test(a.name));
     const winAsset = release.assets.find(a => /Setup\.exe$/i.test(a.name)) || release.assets.find(a => /\.exe$/i.test(a.name));
-    if (macAsset?.browser_download_url) configure('[data-platform="mac"]', macAsset.browser_download_url);
-    if (winAsset?.browser_download_url) configure('[data-platform="windows"]', winAsset.browser_download_url);
+    if (macAsset?.browser_download_url) configure('[data-platform="mac"]', macAsset.browser_download_url, true);
+    if (winAsset?.browser_download_url) configure('[data-platform="windows"]', winAsset.browser_download_url, true);
     if (statusEl && release.tag_name) {
       statusEl.textContent = `Latest release: ${release.tag_name}`;
     }
