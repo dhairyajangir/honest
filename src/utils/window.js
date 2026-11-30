@@ -32,12 +32,16 @@ function autoSizeWindow(mainWindow) {
 function applyOverlayWindowProperties(win) {
     if (!win || win.isDestroyed()) return;
     try {
-        const topLevel = process.platform === 'darwin' ? 'floating' : 'screen-saver';
-        win.setAlwaysOnTop(true, topLevel, 1);
+        win.setContentProtection(true);
+        win.setSkipTaskbar(true);
+        win.setAlwaysOnTop(true, 'screen-saver', 1);
         win.setVisibleOnAllWorkspaces(true, {
             visibleOnFullScreen: true,
             skipTransformProcessType: true,
         });
+        if (process.platform === 'darwin') {
+            win.setHiddenInMissionControl(true);
+        }
     } catch (e) {
         console.warn('Could not set overlay window properties:', e.message);
     }
@@ -57,6 +61,8 @@ function createWindow(sendToRenderer, geminiSessionRef) {
         minWidth: MIN_WINDOW_SIZE.width,
         minHeight: MIN_WINDOW_SIZE.height,
         icon: path.join(__dirname, '../assets/logo.png'),
+        ...(process.platform === 'darwin' ? { type: 'panel' } : {}),
+        skipTaskbar: true,
         resizable: true,
         frame: false,
         transparent: true,
@@ -110,6 +116,8 @@ function createWindow(sendToRenderer, geminiSessionRef) {
 
     mainWindow.setContentProtection(true);
     applyOverlayWindowProperties(mainWindow);
+    mainWindow.on('show', () => applyOverlayWindowProperties(mainWindow));
+    mainWindow.on('restore', () => applyOverlayWindowProperties(mainWindow));
 
     // Hide from Windows taskbar
     if (process.platform === 'win32') {
