@@ -20,10 +20,13 @@ if (!app.requestSingleInstanceLock()) {
     process.exit(0);
 }
 
+const os = require('os');
+const path = require('path');
 const { createWindow, autoSizeWindow, updateGlobalShortcuts } = require('./utils/window');
 const { setupGeminiIpcHandlers, stopMacOSAudioCapture, sendToRenderer, getLatestResponse } = require('./utils/gemini');
 const autoWriter = require('./utils/autoWriter');
 const capsLed = require('./utils/capsLed');
+const updater = require('./utils/updater');
 const storage = require('./storage');
 
 const geminiSessionRef = { current: null };
@@ -336,6 +339,80 @@ function setupGeneralIpcHandlers() {
     ipcMain.handle('led:stop', () => {
         capsLed.stopPulse();
         return { success: true };
+    });
+
+    // In-app auto-updater IPC (Windows + macOS)
+    let activeUpdatePromise = null;
+    ipcMain.handle('updater:check', async () => {
+        return updater.checkForUpdate(app.getVersion());
+    });
+
+    ipcMain.handle('updater:install', async () => {
+        if (activeUpdatePromise) {
+            return activeUpdatePromise;
+        }
+
+        activeUpdatePromise = (async () => {
+            try {
+                sendToRenderer('updater:status', { state: 'checking', percentage: null, message: 'Checking for updates...' });
+                const check = await updater.checkForUpdate(app.getVersion());
+                if (!check.success) {
+                    const errMsg = check.error || 'Failed to check for updates';
+                    sendToRenderer('updater:status', { state: 'error', percentage: null, message: errMsg });
+                    return { success: false, error: errMsg };
+                }
+
+                if (!check.updateAvailable) {
+                    sendToRenderer('updater:status', {
+                        state: 'up-to-date',
+                        percentage: 100,
+                        latestVersion: check.latestVersion,
+                        message: `Already on v${check.currentVersion}`,
+                    });
+                    return { success: true, upToDate: true, latestVersion: check.latestVersion };
+                }
+
+                if (!check.asset || !check.asset.url) {
+                    const errMsg = `No installer asset found for ${process.platform}`;
+                    sendToRenderer('updater:status', { state: 'error', percentage: null, message: errMsg });
+                    return { success: false, error: errMsg };
+                }
+
+                const destPath = path.join(os.tmpdir(), check.asset.name);
+                sendToRenderer('updater:status', {
+                    state: 'downloading',
+                    percentage: 0,
+                    latestVersion: check.latestVersion,
+                    message: `Downloading v${check.latestVersion}...`,
+                });
+
+                await updater.downloadFileWithProgress(check.asset.url, destPath, ({ percentage }) => {
+                    sendToRenderer('updater:status', {
+                        state: 'downloading',
+                        percentage,
+                        latestVersion: check.latestVersion,
+                        message: percentage !== null ? `Downloading ${percentage}%` : `Downloading v${check.latestVersion}...`,
+                    });
+                });
+
+                sendToRenderer('updater:status', {
+                    state: 'installing',
+                    percentage: 100,
+                    latestVersion: check.latestVersion,
+                    message: 'Installing & restarting...',
+                });
+
+                return updater.launchInstallerAndQuit({ app, shell, downloadedPath: destPath });
+            } catch (err) {
+                console.error('[Updater] Install failed:', err);
+                sendToRenderer('updater:status', { state: 'error', percentage: null, message: err.message });
+                return { success: false, error: err.message };
+            } finally {
+                activeUpdatePromise = null;
+            }
+        })();
+
+        return activeUpdatePromise;
     });
 
     ipcMain.on('update-keybinds', (event, newKeybinds) => {
