@@ -46,6 +46,7 @@ module.exports = {
                 productName: 'honest',
                 shortcutName: 'honest',
                 setupIcon: 'src/assets/logo.ico',
+                iconUrl: 'https://dhairyajangir.github.io/honest/favicon.ico',
                 createDesktopShortcut: true,
                 createStartMenuShortcut: true,
                 // Squirrel's default is no compression; this roughly halves the installer.
