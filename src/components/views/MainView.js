@@ -1279,7 +1279,7 @@ export class MainView extends LitElement {
                 </div>
             </details>
             <details class="config-section">
-                <summary class="config-summary"><span class="config-summary-text"><span class="config-summary-title">Caps Lock LED (macOS)</span><span class="config-summary-description">Pulse MCQ answers (A=1, B=2, C=3, D=4) on keyboard LED</span></span>${this._renderConfigChevron()}</summary>
+                <summary class="config-summary"><span class="config-summary-text"><span class="config-summary-title">Caps Lock LED</span><span class="config-summary-description">Pulse MCQ answers (A=1, B=2, C=3, D=4) on keyboard LED</span></span>${this._renderConfigChevron()}</summary>
                 <div class="config-content">
                     <label class="config-checkbox">
                         <input
@@ -1292,7 +1292,7 @@ export class MainView extends LitElement {
                         />
                         <span class="config-checkbox-text">
                             <span class="config-summary-title">Enable Caps Lock LED signaling</span>
-                            <span class="config-summary-description">Requires macOS Accessibility permission; restores initial Caps Lock state</span>
+                            <span class="config-summary-description">Works on macOS (Accessibility permission) & Windows; restores initial Caps Lock state</span>
                         </span>
                     </label>
                     <label class="config-checkbox">
@@ -1306,7 +1306,7 @@ export class MainView extends LitElement {
                         />
                         <span class="config-checkbox-text">
                             <span class="config-summary-title">Auto-pulse on MCQ answers</span>
-                            <span class="config-summary-description">Also available anytime via Cmd+Shift+L</span>
+                            <span class="config-summary-description">Also available anytime via ${cheatingDaddy.isMacOS ? 'Cmd+Shift+L' : 'Ctrl+Shift+L'}</span>
                         </span>
                     </label>
                     <div style="display:flex; align-items:center; gap:10px; margin-top:8px;">
