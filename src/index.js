@@ -2,7 +2,7 @@ if (require('electron-squirrel-startup')) {
     process.exit(0);
 }
 
-const { app, BrowserWindow, shell, ipcMain, desktopCapturer, screen } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, desktopCapturer, screen, systemPreferences } = require('electron');
 
 // ---- Startup / runtime switches (must be set before app is ready) ----
 // This is a transparent always-on-top overlay. Windows' native occlusion detection
@@ -46,9 +46,13 @@ app.whenReady().then(async () => {
     // Initialize storage (checks version, resets if needed)
     storage.initializeStorage();
 
-    // Trigger screen recording permission prompt on macOS if not already granted
+    // Trigger screen recording permission prompt on macOS only when not yet determined
     if (process.platform === 'darwin') {
-        desktopCapturer.getSources({ types: ['screen'] }).catch(() => {});
+        try {
+            if (systemPreferences.getMediaAccessStatus('screen') === 'not-determined') {
+                desktopCapturer.getSources({ types: ['screen'] }).catch(() => {});
+            }
+        } catch (_) {}
         // Run as stealth background overlay (hidden from macOS Dock and Cmd+Tab app switcher)
         if (app.dock) {
             try {
@@ -211,6 +215,10 @@ function setupGeneralIpcHandlers() {
             if (width > maxWidth) {
                 destWidth = maxWidth;
                 destHeight = Math.round(height * (maxWidth / width));
+            }
+
+            if (process.platform === 'darwin' && systemPreferences.getMediaAccessStatus('screen') !== 'granted') {
+                return { success: false, error: 'Screen Recording permission not granted in System Settings.' };
             }
 
             const sources = await desktopCapturer.getSources({
