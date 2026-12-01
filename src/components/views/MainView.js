@@ -1087,22 +1087,7 @@ export class MainView extends LitElement {
     _handleStart() {
         if (this.isInitializing || (this.downloadProgress && this.downloadProgress.active)) return;
 
-        if (this._mode === 'byok') {
-            const liveAudioOn = this._liveAudioEnabled !== false;
-            const hasGemini = Boolean(this._geminiKeys && this._geminiKeys.trim());
-            const hasGroq = Boolean(this._groqKey && this._groqKey.trim());
-            const hasOpenRouter = Boolean(this._openrouterKey && this._openrouterKey.trim());
-
-            if (liveAudioOn && !hasGemini) {
-                this._keyError = true;
-                this.requestUpdate();
-                return;
-            } else if (!liveAudioOn && !hasGemini && !hasGroq && !hasOpenRouter && !this._xaiKey.trim() && !this._deepseekKey.trim()) {
-                this._keyError = true;
-                this.requestUpdate();
-                return;
-            }
-        } else if (this._mode === 'local') {
+        if (this._mode === 'local') {
             if (!this._localLlmModel || !this._localLlmModel.trim()) {
                 return;
             }
