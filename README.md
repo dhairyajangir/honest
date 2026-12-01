@@ -14,6 +14,7 @@
 - **Windows (x64 Installer):** [honest-0.0.8.Setup.exe](https://github.com/dhairyajangir/honest/releases/download/v0.0.8/honest-0.0.8.Setup.exe)
 - **Latest Release:** https://github.com/dhairyajangir/honest/releases/latest
 - **All Releases:** https://github.com/dhairyajangir/honest/releases
+- **Changelog (`v0.0.1` → `v0.0.8`):** [CHANGELOG.md](./CHANGELOG.md)
 
 ## Features
 
