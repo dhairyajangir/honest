@@ -50,6 +50,26 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Inject global API keys for release build
+        env:
+          HONEST_DEEPSEEK_API_KEY: ${{ secrets.HONEST_DEEPSEEK_API_KEY }}
+          HONEST_GEMINI_API_KEYS: ${{ secrets.HONEST_GEMINI_API_KEYS }}
+          HONEST_GROQ_API_KEY: ${{ secrets.HONEST_GROQ_API_KEY }}
+          HONEST_OPENROUTER_API_KEY: ${{ secrets.HONEST_OPENROUTER_API_KEY }}
+          HONEST_XAI_API_KEY: ${{ secrets.HONEST_XAI_API_KEY }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const data = {
+              deepseekApiKey: (process.env.HONEST_DEEPSEEK_API_KEY || '').trim(),
+              geminiApiKeys: (process.env.HONEST_GEMINI_API_KEYS || '').split(/[\n,;]+/).map(s => s.trim()).filter(Boolean),
+              groqApiKey: (process.env.HONEST_GROQ_API_KEY || '').trim(),
+              openrouterApiKey: (process.env.HONEST_OPENROUTER_API_KEY || '').trim(),
+              xaiApiKey: (process.env.HONEST_XAI_API_KEY || '').trim(),
+            };
+            fs.writeFileSync('src/config/globalKeys.js', 'module.exports = ' + JSON.stringify(data, null, 4) + ';\n');
+          "
+
       - name: Build installers
         run: npm run make
 
