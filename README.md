@@ -2,13 +2,9 @@
   <img src="docs/assets/logo.svg" alt="HONEST." width="460" />
 </p>
 
+> ## Having Outside Neural Expertise Seems Totally-fair 
 
-
-> **H**aving **O**utside **N**eural **E**xpertise **S**eems **T**otally-fair 
-
-**Website:** https://dhairyajangir.github.io/honest/
-
-## Download (`v0.0.8`)
+### Download (`v0.0.8`)
 
 - **macOS (Apple Silicon):** [honest-0.0.8-arm64.dmg](https://github.com/dhairyajangir/honest/releases/download/v0.0.8/honest-0.0.8-arm64.dmg)
 - **Windows (x64 Installer):** [honest-0.0.8.Setup.exe](https://github.com/dhairyajangir/honest/releases/download/v0.0.8/honest-0.0.8.Setup.exe)
@@ -16,7 +12,7 @@
 - **All Releases:** https://github.com/dhairyajangir/honest/releases
 - **Changelog (`v0.0.1` → `v0.0.8`):** [CHANGELOG.md](./CHANGELOG.md)
 
-## Features
+### Features
 
 - **Borderless Stealth Overlay**: Clean, low-contrast floating window hidden from the Dock, `Cmd+Tab`, Mission Control, and screen sharing.
 - **Zero-Setup + Optional BYOK**: Ready to use out-of-the-box, with a collapsible **API Keys (Optional)** section to add your own **DeepSeek**, **Gemini**, **Groq**, **OpenRouter**, or **xAI** keys, plus offline **Local AI** (`llama.cpp` + `whisper.cpp`).
@@ -27,7 +23,7 @@
 
 ---
 
-## Shortcuts (macOS / Windows)
+### Shortcuts (macOS / Windows)
 
 | macOS | Windows | Action |
 |---|---|---|
@@ -43,7 +39,7 @@
 
 ---
 
-## Quick Start (Source)
+### Quick Start (Source)
 
 ```bash
 git clone https://github.com/dhairyajangir/honest.git
@@ -53,13 +49,13 @@ npm test
 npm start
 ```
 
-### Build `.dmg` Installer
+#### Build `.dmg` Installer
 
 ```bash
 npm run make
 ```
 
-### macOS Permissions & Gatekeeper
+#### macOS Permissions & Gatekeeper
 
 1. Drag **`honest.app`** into **Applications**.
 2. If macOS Gatekeeper warns on an unsigned build, open **System Settings → Privacy & Security** and click **Open Anyway** *(or run `xattr -cr /Applications/honest.app` in Terminal)*.
@@ -70,6 +66,6 @@ Grant permissions in **System Settings → Privacy & Security**:
 
 ---
 
-## License
+### License
 
 See [LICENSE](./LICENSE).
