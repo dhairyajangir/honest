@@ -72,6 +72,12 @@ jobs:
         run: |
           TAG="${{ github.event.inputs.tag || github.ref_name }}"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "HONEST $TAG" --notes "Release $TAG for macOS and Windows."
+            gh release create "$TAG" --title "HONEST $TAG" --notes "Release $TAG for macOS and Windows." || true
           fi
-          gh release upload "$TAG" release-assets/* --clobber
+          for attempt in 1 2 3; do
+            if gh release upload "$TAG" release-assets/* --clobber; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1

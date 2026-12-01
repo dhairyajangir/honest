@@ -1163,7 +1163,7 @@ const theme = {
 // ============ UPDATE CHECK ============
 // AppHeader and CheatingDaddyApp each fired their own identical request to GitHub on
 // startup. One memoized, idle-deferred fetch now serves both.
-const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/sohzm/cheating-daddy/refs/heads/master/package.json';
+const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/dhairyajangir/honest/main/package.json';
 let _latestVersionPromise = null;
 
 function whenIdle(fn) {
@@ -1179,6 +1179,10 @@ function getLatestVersion() {
         _latestVersionPromise = new Promise(resolve => {
             whenIdle(async () => {
                 try {
+                    const info = await ipcRenderer.invoke('updater:check');
+                    if (info && info.latestVersion) {
+                        return resolve(info.latestVersion);
+                    }
                     const res = await fetch(UPDATE_MANIFEST_URL, { cache: 'no-cache' });
                     if (!res.ok) return resolve(null);
                     const remote = await res.json();
@@ -1243,9 +1247,16 @@ const cheatingDaddy = {
     // Refresh preferences cache (call after updating preferences)
     refreshPreferencesCache: loadPreferencesCache,
 
-    // Update check (shared + memoized)
+    // Update check & in-app installer
     getLatestVersion,
     isNewerVersion,
+    checkForUpdates: async () => ipcRenderer.invoke('updater:check'),
+    installUpdate: async () => ipcRenderer.invoke('updater:install'),
+    onUpdateStatus: callback => {
+        const handler = (_, status) => callback(status);
+        ipcRenderer.on('updater:status', handler);
+        return () => ipcRenderer.removeListener('updater:status', handler);
+    },
 
     // Auto-Write API
     autoWrite: {

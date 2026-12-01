@@ -432,6 +432,8 @@ export class CheatingDaddyApp extends LitElement {
         shouldAnimateResponse: { type: Boolean },
         _storageLoaded: { state: true },
         _updateAvailable: { state: true },
+        _updateStatusText: { state: true },
+        _isUpdating: { state: true },
         _whisperDownloading: { state: true },
         _localAiDownloadProgress: { state: true },
     };
@@ -458,6 +460,8 @@ export class CheatingDaddyApp extends LitElement {
         this._storageLoaded = false;
         this._timerInterval = null;
         this._updateAvailable = false;
+        this._updateStatusText = '';
+        this._isUpdating = false;
         this._whisperDownloading = false;
         this._localAiDownloadProgress = { active: false, label: '', percentage: null };
         this._localVersion = '';
@@ -519,6 +523,15 @@ export class CheatingDaddyApp extends LitElement {
             this._onLocalAiDownloadProgress = (_, progress) => {
                 this._localAiDownloadProgress = progress;
             };
+            this._onUpdaterStatus = (_, status) => {
+                if (!status) return;
+                this._updateStatusText = status.message || '';
+                if (status.state === 'downloading' || status.state === 'installing' || status.state === 'checking') {
+                    this._isUpdating = true;
+                } else {
+                    this._isUpdating = false;
+                }
+            };
 
             ipcRenderer.on('new-response', this._onNewResponse);
             ipcRenderer.on('update-response', this._onUpdateResponse);
@@ -527,6 +540,7 @@ export class CheatingDaddyApp extends LitElement {
             ipcRenderer.on('reconnect-failed', this._onReconnectFailed);
             ipcRenderer.on('whisper-downloading', this._onWhisperDownloading);
             ipcRenderer.on('local-ai-download-progress', this._onLocalAiDownloadProgress);
+            ipcRenderer.on('updater:status', this._onUpdaterStatus);
         }
     }
 
@@ -542,6 +556,23 @@ export class CheatingDaddyApp extends LitElement {
             if (this._onReconnectFailed) ipcRenderer.removeListener('reconnect-failed', this._onReconnectFailed);
             if (this._onWhisperDownloading) ipcRenderer.removeListener('whisper-downloading', this._onWhisperDownloading);
             if (this._onLocalAiDownloadProgress) ipcRenderer.removeListener('local-ai-download-progress', this._onLocalAiDownloadProgress);
+            if (this._onUpdaterStatus) ipcRenderer.removeListener('updater:status', this._onUpdaterStatus);
+        }
+    }
+
+    async _installUpdate() {
+        if (this._isUpdating) return;
+        this._isUpdating = true;
+        this._updateStatusText = 'Starting update...';
+        try {
+            const res = await cheatingDaddy.installUpdate();
+            if (res && !res.success && res.error) {
+                this._updateStatusText = `Update failed: ${res.error}`;
+                this._isUpdating = false;
+            }
+        } catch (err) {
+            this._updateStatusText = `Update failed: ${err.message}`;
+            this._isUpdating = false;
         }
     }
 
@@ -969,7 +1000,7 @@ export class CheatingDaddyApp extends LitElement {
                     ${
                         this._updateAvailable
                             ? html`
-                                  <button class="update-btn" @click=${() => this.handleExternalLinkClick('https://github.com/dhairyajangir/honest')}>
+                                  <button class="update-btn" ?disabled=${this._isUpdating} @click=${this._installUpdate}>
                                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
                                           <path
                                               fill="none"
@@ -980,7 +1011,7 @@ export class CheatingDaddyApp extends LitElement {
                                               d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 11l5 5l5-5m-5-7v12"
                                           />
                                       </svg>
-                                      Update available
+                                      ${this._updateStatusText || 'Update available'}
                                   </button>
                               `
                             : html` <div class="version-text">v${this._localVersion}</div> `

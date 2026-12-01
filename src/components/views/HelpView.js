@@ -96,18 +96,60 @@ export class HelpView extends LitElement {
     static properties = {
         onExternalLinkClick: { type: Function },
         keybinds: { type: Object },
+        _updateStatus: { state: true },
+        _isUpdating: { state: true },
     };
 
     constructor() {
         super();
         this.onExternalLinkClick = () => {};
         this.keybinds = this.getDefaultKeybinds();
+        this._updateStatus = '';
+        this._isUpdating = false;
+        this._unsubUpdater = null;
         this._loadKeybinds();
     }
 
     connectedCallback() {
         super.connectedCallback();
         this._loadKeybinds();
+        if (cheatingDaddy.onUpdateStatus) {
+            this._unsubUpdater = cheatingDaddy.onUpdateStatus(status => {
+                if (!status) return;
+                this._updateStatus = status.message || '';
+                this._isUpdating = status.state === 'downloading' || status.state === 'installing' || status.state === 'checking';
+                this.requestUpdate();
+            });
+        }
+    }
+
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        if (this._unsubUpdater) {
+            this._unsubUpdater();
+            this._unsubUpdater = null;
+        }
+    }
+
+    async _handleCheckAndInstallUpdate() {
+        if (this._isUpdating) return;
+        this._isUpdating = true;
+        this._updateStatus = 'Checking for updates...';
+        this.requestUpdate();
+        try {
+            const res = await cheatingDaddy.installUpdate();
+            if (res && res.upToDate) {
+                this._updateStatus = `Up to date (v${res.latestVersion})`;
+                this._isUpdating = false;
+            } else if (res && !res.success && res.error) {
+                this._updateStatus = `Update failed: ${res.error}`;
+                this._isUpdating = false;
+            }
+        } catch (err) {
+            this._updateStatus = `Update failed: ${err.message}`;
+            this._isUpdating = false;
+        }
+        this.requestUpdate();
     }
 
     async _loadKeybinds() {
@@ -190,6 +232,9 @@ export class HelpView extends LitElement {
                         <div class="surface-title">Support</div>
                         <div class="link-row">
                             <button class="link-button" @click=${() => this._open('https://github.com/dhairyajangir/honest')}>GitHub</button>
+                            <button class="link-button" ?disabled=${this._isUpdating} @click=${this._handleCheckAndInstallUpdate}>
+                                ${this._updateStatus || 'Check & Install Update'}
+                            </button>
                             <button class="link-button" style="color: #f14c4c; border-color: rgba(241, 76, 76, 0.4);" @click=${this._quitApp}>
                                 Quit App
                             </button>

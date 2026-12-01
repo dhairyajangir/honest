@@ -149,6 +149,9 @@ export class AppHeader extends LitElement {
         this.onHideToggleClick = () => {};
         this.isClickThrough = false;
         this.updateAvailable = false;
+        this._updateLabel = 'Update available';
+        this._isUpdating = false;
+        this._unsubUpdater = null;
         this._timerInterval = null;
     }
 
@@ -156,6 +159,26 @@ export class AppHeader extends LitElement {
         super.connectedCallback();
         this._startTimer();
         this._checkForUpdates();
+        if (cheatingDaddy.onUpdateStatus) {
+            this._unsubUpdater = cheatingDaddy.onUpdateStatus(status => {
+                if (!status) return;
+                this._updateLabel = status.message || 'Update available';
+                this._isUpdating = status.state === 'downloading' || status.state === 'installing' || status.state === 'checking';
+                this.requestUpdate();
+            });
+        }
+    }
+
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        if (this._timerInterval) {
+            clearInterval(this._timerInterval);
+            this._timerInterval = null;
+        }
+        if (this._unsubUpdater) {
+            this._unsubUpdater();
+            this._unsubUpdater = null;
+        }
     }
 
     async _checkForUpdates() {
@@ -183,8 +206,22 @@ export class AppHeader extends LitElement {
     }
 
     async _openUpdatePage() {
-        const { ipcRenderer } = require('electron');
-        await ipcRenderer.invoke('open-external', 'https://github.com/dhairyajangir/honest');
+        if (this._isUpdating) return;
+        this._isUpdating = true;
+        this._updateLabel = 'Starting update...';
+        this.requestUpdate();
+        try {
+            const res = await cheatingDaddy.installUpdate();
+            if (res && !res.success && res.error) {
+                this._updateLabel = 'Update failed';
+                this._isUpdating = false;
+                this.requestUpdate();
+            }
+        } catch (_) {
+            this._updateLabel = 'Update failed';
+            this._isUpdating = false;
+            this.requestUpdate();
+        }
     }
 
     async _handleRotateApiKey() {
@@ -308,7 +345,7 @@ export class AppHeader extends LitElement {
                                   ${
                                       this.updateAvailable
                                           ? html`
-                                                <button class="update-button" @click=${this._openUpdatePage}>
+                                                <button class="update-button" ?disabled=${this._isUpdating} @click=${this._openUpdatePage}>
                                                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor">
                                                         <path
                                                             fill-rule="evenodd"
@@ -316,7 +353,7 @@ export class AppHeader extends LitElement {
                                                             clip-rule="evenodd"
                                                         />
                                                     </svg>
-                                                    Update available
+                                                    ${this._updateLabel}
                                                 </button>
                                             `
                                           : ''
