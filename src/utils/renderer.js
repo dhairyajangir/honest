@@ -453,7 +453,18 @@ async function getRawScreenshotBase64(quality = null) {
         console.warn('Native screen capture failed, falling back to video stream capture:', nativeErr);
     }
 
-    // 2. Video stream fallback
+    // 2. Video stream fallback (initialize on-demand if not already active)
+    if (!mediaStream && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+        try {
+            mediaStream = await navigator.mediaDevices.getDisplayMedia({
+                video: { frameRate: 1, width: { ideal: 1920 }, height: { ideal: 1080 } },
+                audio: false,
+            });
+        } catch (streamErr) {
+            if (!lastNativeError) lastNativeError = streamErr.message;
+        }
+    }
+
     if (!mediaStream) {
         const detail = lastNativeError ? `: ${lastNativeError}` : '. Please check screen recording permissions in System Settings.';
         throw new Error(`Screen capture unavailable${detail}`);
