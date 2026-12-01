@@ -5,8 +5,8 @@ const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
 
 const config = {
   repo: REPO_URL,
-  mac: `${REPO_URL}/releases/download/v0.0.1/HONEST-0.0.1-arm64.dmg`,
-  windows: `${REPO_URL}/releases/download/v0.0.1/honest-0.0.1.Setup.exe`,
+  mac: `${REPO_URL}/releases/download/v0.0.3/honest-0.0.3-arm64.dmg`,
+  windows: `${REPO_URL}/releases/download/v0.0.3/honest-0.0.3.Setup.exe`,
   release: `${REPO_URL}/releases`,
   docs: `${REPO_URL}#readme`,
   contribute: `${REPO_URL}/pulls`,
@@ -49,7 +49,7 @@ if (/win/i.test(platform)) {
 }
 
 // Resolve direct installer assets from the latest GitHub release when available
-fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`)
+fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`, { cache: 'no-store' })
   .then(res => (res.ok ? res.json() : null))
   .then(release => {
     if (!release || !Array.isArray(release.assets)) return;
