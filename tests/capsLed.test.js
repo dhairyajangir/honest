@@ -1,6 +1,11 @@
+const fs = require('node:fs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseMcqAnswerToPattern } = require('../src/utils/capsLed');
+const {
+    parseMcqAnswerToPattern,
+    getWindowsLedScriptPath,
+    buildLedCommand,
+} = require('../src/utils/capsLed');
 
 test('parseMcqAnswerToPattern parses single MCQ option', () => {
     const result = parseMcqAnswerToPattern('**Answer: B) Berlin**');
@@ -36,4 +41,35 @@ test('parseMcqAnswerToPattern parses multi-line and prose MCQ answers', () => {
         pattern: '1',
         letters: ['A'],
     });
+});
+
+test('getWindowsLedScriptPath points to existing PowerShell script', () => {
+    const scriptPath = getWindowsLedScriptPath();
+    assert.ok(scriptPath.endsWith('caps-led-win.ps1'));
+    assert.equal(fs.existsSync(scriptPath), true);
+});
+
+test('buildLedCommand builds hidden PowerShell command on win32', () => {
+    const spec = buildLedCommand(['pulse', '1,3'], {
+        platform: 'win32',
+        stopFile: 'C:\\Temp\\stop.flag',
+    });
+    assert.ok(spec);
+    assert.equal(spec.command, 'powershell.exe');
+    assert.equal(spec.spawnOpts.windowsHide, true);
+    assert.ok(spec.args.includes('-ExecutionPolicy'));
+    assert.ok(spec.args.includes('Bypass'));
+    assert.ok(spec.args.includes('pulse'));
+    assert.ok(spec.args.includes('1,3'));
+    assert.ok(spec.args.includes('-StopFile'));
+    assert.ok(spec.args.includes('C:\\Temp\\stop.flag'));
+});
+
+test('buildLedCommand builds darwin helper command and returns null on unsupported platforms', () => {
+    const darwinSpec = buildLedCommand(['pulse', 'long:1'], { platform: 'darwin' });
+    assert.ok(darwinSpec);
+    assert.ok(darwinSpec.command.endsWith('caps-led-darwin'));
+    assert.deepEqual(darwinSpec.args, ['pulse', 'long:1']);
+
+    assert.equal(buildLedCommand(['pulse', '1'], { platform: 'linux' }), null);
 });

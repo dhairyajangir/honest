@@ -1,8 +1,10 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 
 let activeLedProcess = null;
+let activeStopFile = null;
 
 function getCapsLedHelperPath() {
     if (process.resourcesPath) {
@@ -12,6 +14,61 @@ function getCapsLedHelperPath() {
         }
     }
     return path.join(__dirname, '..', 'assets', 'caps-led-darwin');
+}
+
+function getWindowsLedScriptPath() {
+    return path.join(__dirname, 'scripts', 'caps-led-win.ps1');
+}
+
+function resolveRunnableWinScriptPath(scriptPath) {
+    if (!scriptPath.includes('app.asar')) {
+        return scriptPath;
+    }
+    const unpacked = scriptPath.replace('app.asar', 'app.asar.unpacked');
+    if (fs.existsSync(unpacked)) {
+        return unpacked;
+    }
+    const tempScript = path.join(os.tmpdir(), 'honest-caps-led-win.ps1');
+    fs.copyFileSync(scriptPath, tempScript);
+    return tempScript;
+}
+
+function buildLedCommand(args, { platform = process.platform, stopFile = null } = {}) {
+    if (platform === 'darwin') {
+        const helperPath = getCapsLedHelperPath();
+        return {
+            command: helperPath,
+            args: [...args],
+            checkPath: helperPath,
+            missingError: 'Caps Lock LED helper binary not found',
+            spawnOpts: { stdio: ['ignore', 'ignore', 'pipe'] },
+        };
+    }
+
+    if (platform === 'win32') {
+        const scriptPath = getWindowsLedScriptPath();
+        const psArgs = [
+            '-WindowStyle', 'Hidden',
+            '-NoLogo',
+            '-NoProfile',
+            '-NonInteractive',
+            '-ExecutionPolicy', 'Bypass',
+            '-File', scriptPath,
+            ...args,
+        ];
+        if (stopFile) {
+            psArgs.push('-StopFile', stopFile);
+        }
+        return {
+            command: 'powershell.exe',
+            args: psArgs,
+            checkPath: scriptPath,
+            missingError: 'Windows Caps Lock LED script not found',
+            spawnOpts: { windowsHide: true, detached: false, stdio: ['ignore', 'ignore', 'pipe'] },
+        };
+    }
+
+    return null;
 }
 
 /**
@@ -82,30 +139,65 @@ function parseMcqAnswerToPattern(text) {
 }
 
 function stopPulse() {
-    if (activeLedProcess) {
+    if (activeStopFile) {
         try {
-            activeLedProcess.kill('SIGTERM');
+            fs.writeFileSync(activeStopFile, 'stop', 'utf8');
         } catch (_) {}
+        activeStopFile = null;
+    }
+    if (activeLedProcess) {
+        if (process.platform !== 'win32') {
+            try {
+                activeLedProcess.kill('SIGTERM');
+            } catch (_) {}
+        }
         activeLedProcess = null;
     }
 }
 
 function runCapsLedCommand(args) {
-    if (process.platform !== 'darwin') {
-        return Promise.resolve({ success: false, error: 'Caps Lock LED signaling is currently macOS-only' });
+    let stopFile = null;
+    if (process.platform === 'win32') {
+        stopFile = path.join(os.tmpdir(), `honest-caps-led-stop-${Date.now()}-${Math.random().toString(36).slice(2)}.flag`);
     }
 
-    const helperPath = getCapsLedHelperPath();
-    if (!fs.existsSync(helperPath)) {
-        return Promise.resolve({ success: false, error: 'Caps Lock LED helper binary not found' });
+    const spec = buildLedCommand(args, { platform: process.platform, stopFile });
+    if (!spec) {
+        return Promise.resolve({ success: false, error: `Caps Lock LED signaling is not supported on ${process.platform}` });
+    }
+
+    if (!fs.existsSync(spec.checkPath)) {
+        return Promise.resolve({ success: false, error: spec.missingError });
+    }
+
+    if (process.platform === 'win32') {
+        const runnableScript = resolveRunnableWinScriptPath(spec.checkPath);
+        const fileFlagIdx = spec.args.indexOf('-File');
+        if (fileFlagIdx !== -1 && spec.args[fileFlagIdx + 1]) {
+            spec.args[fileFlagIdx + 1] = runnableScript;
+        }
     }
 
     stopPulse();
+    activeStopFile = stopFile;
 
     return new Promise(resolve => {
         let stderr = '';
-        const child = spawn(helperPath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+        const child = spawn(spec.command, spec.args, spec.spawnOpts);
         activeLedProcess = child;
+
+        const cleanupStopFile = () => {
+            if (activeStopFile === stopFile) {
+                activeStopFile = null;
+            }
+            if (stopFile) {
+                try {
+                    if (fs.existsSync(stopFile)) {
+                        fs.unlinkSync(stopFile);
+                    }
+                } catch (_) {}
+            }
+        };
 
         child.stderr.on('data', chunk => {
             stderr += chunk.toString();
@@ -113,11 +205,13 @@ function runCapsLedCommand(args) {
 
         child.on('error', err => {
             if (activeLedProcess === child) activeLedProcess = null;
+            cleanupStopFile();
             resolve({ success: false, error: err.message });
         });
 
         child.on('close', code => {
             if (activeLedProcess === child) activeLedProcess = null;
+            cleanupStopFile();
             if (code === 0) {
                 resolve({ success: true });
             } else {
@@ -152,6 +246,8 @@ async function pulseMcqAnswer(text, { fallbackError = false } = {}) {
 
 module.exports = {
     getCapsLedHelperPath,
+    getWindowsLedScriptPath,
+    buildLedCommand,
     parseMcqAnswerToPattern,
     pulseMcqAnswer,
     pulseReady,
