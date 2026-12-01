@@ -8,20 +8,21 @@
 
 **Website:** https://dhairyajangir.github.io/honest/
 
-## Download (`v0.0.1`)
+## Download (`v0.0.8`)
 
-- **macOS (Apple Silicon):** [HONEST-0.0.1-arm64.dmg](https://github.com/dhairyajangir/honest/releases/download/v0.0.1/HONEST-0.0.1-arm64.dmg)
-- **Windows (x64 Installer):** [honest-0.0.1.Setup.exe](https://github.com/dhairyajangir/honest/releases/download/v0.0.1/honest-0.0.1.Setup.exe)
+- **macOS (Apple Silicon):** [honest-0.0.8-arm64.dmg](https://github.com/dhairyajangir/honest/releases/download/v0.0.8/honest-0.0.8-arm64.dmg)
+- **Windows (x64 Installer):** [honest-0.0.8.Setup.exe](https://github.com/dhairyajangir/honest/releases/download/v0.0.8/honest-0.0.8.Setup.exe)
+- **Latest Release:** https://github.com/dhairyajangir/honest/releases/latest
 - **All Releases:** https://github.com/dhairyajangir/honest/releases
 
 ## Features
 
 - **Borderless Stealth Overlay**: Clean, low-contrast floating window hidden from the Dock, `Cmd+Tab`, Mission Control, and screen sharing.
-- **Multi-Provider Support (BYOK + Local AI)**:
-  - **DeepSeek** (`deepseek-flash` default, `deepseek-chat`, `deepseek-reasoner`) with masked key storage and optional local macOS Vision OCR fallback.
-  - **Gemini**, **Groq**, **OpenRouter**, **xAI**, and offline **Local AI** (`llama.cpp` + `whisper.cpp`).
-- **macOS Caps Lock LED Signaling**: Pulses MCQ answers directly on your keyboard's Caps Lock LED (`A=1`, `B=2`, `C=3`, `D=4`, `5` long pulses on failure) and restores the initial Caps Lock state.
-- **Focus-Safe Auto-Write**: Types answers into the active field and **automatically pauses** if the cursor, focused field, mouse click, or active window changes — never typing into the wrong place until you resume.
+- **Zero-Setup + Optional BYOK**: Ready to use out-of-the-box, with a collapsible **API Keys (Optional)** section to add your own **DeepSeek**, **Gemini**, **Groq**, **OpenRouter**, or **xAI** keys, plus offline **Local AI** (`llama.cpp` + `whisper.cpp`).
+- **Built-in Cross-Platform Vision OCR**: Extracts screen text natively via **macOS Vision** (`ocr-darwin`) and **Windows OCR** (`Windows.Media.Ocr`) with multi-layer screen capture fallbacks.
+- **Caps Lock LED Signaling (macOS & Windows)**: Pulses MCQ answers directly on your keyboard's Caps Lock LED (`A=1`, `B=2`, `C=3`, `D=4`, `E=5`, `5` long pulses on error) and restores the initial Caps Lock state.
+- **Focus-Safe Auto-Write (macOS & Windows)**: Types answers into the active field and **automatically pauses** if the cursor, focused field, mouse click, or active window changes.
+- **One-Click In-App Auto-Updater**: Downloads, installs, and relaunches new versions directly inside the app on both macOS and Windows.
 
 ---
 
@@ -59,14 +60,11 @@ npm run make
 
 ### macOS Permissions & Gatekeeper
 
-Because **HONEST** is free, open-source, and not notarized with a paid Apple Developer ID certificate, macOS Gatekeeper will show *"Apple could not verify HONEST"* on first launch:
+1. Drag **`honest.app`** into **Applications**.
+2. If macOS Gatekeeper warns on an unsigned build, open **System Settings → Privacy & Security** and click **Open Anyway** *(or run `xattr -cr /Applications/honest.app` in Terminal)*.
 
-1. Drag **HONEST.app** into **Applications** and try opening it once (click **Done**).
-2. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to `"HONEST" was blocked`.
-   *(Or run `xattr -dr com.apple.quarantine /Applications/HONEST.app` in Terminal.)*
-
-Grant permissions in **System Settings → Privacy & Security** when prompted:
-- **Screen Recording** — required for screen capture.
+Grant permissions in **System Settings → Privacy & Security**:
+- **Screen & System Audio Recording** — required for screen capture.
 - **Accessibility** — required for Caps Lock LED signaling and Auto-Write.
 
 ---
