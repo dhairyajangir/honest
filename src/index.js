@@ -2,7 +2,7 @@ if (require('electron-squirrel-startup')) {
     process.exit(0);
 }
 
-const { app, BrowserWindow, shell, ipcMain, desktopCapturer, screen, systemPreferences } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, desktopCapturer, screen, systemPreferences, nativeImage } = require('electron');
 
 // ---- Startup / runtime switches (must be set before app is ready) ----
 // This is a transparent always-on-top overlay. Windows' native occlusion detection
@@ -20,8 +20,10 @@ if (!app.requestSingleInstanceLock()) {
     process.exit(0);
 }
 
+const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { execFile } = require('child_process');
 const { createWindow, autoSizeWindow, updateGlobalShortcuts } = require('./utils/window');
 const { setupGeminiIpcHandlers, stopMacOSAudioCapture, sendToRenderer, getLatestResponse } = require('./utils/gemini');
 const autoWriter = require('./utils/autoWriter');
@@ -217,28 +219,66 @@ function setupGeneralIpcHandlers() {
                 destHeight = Math.round(height * (maxWidth / width));
             }
 
-            if (process.platform === 'darwin' && systemPreferences.getMediaAccessStatus('screen') !== 'granted') {
-                return { success: false, error: 'Screen Recording permission not granted in System Settings.' };
-            }
-
-            const sources = await desktopCapturer.getSources({
-                types: ['screen'],
-                thumbnailSize: { width: destWidth, height: destHeight },
-                fetchWindowIcons: false,
-            });
-
-            if (!sources || sources.length === 0) {
-                throw new Error('No screen sources found');
-            }
-
             let qualityScale = 60;
             if (quality === 'high') qualityScale = 80;
             if (quality === 'low') qualityScale = 45;
 
-            const targetDisplayId = String(activeDisplay.id);
-            const source = sources.find(s => String(s.display_id) === targetDisplayId) || sources[0];
-            const base64Image = source.thumbnail.toJPEG(qualityScale).toString('base64');
-            return { success: true, base64Data: base64Image, width: destWidth, height: destHeight };
+            const isDarwin = process.platform === 'darwin';
+            const hasScreenAccess = !isDarwin || systemPreferences.getMediaAccessStatus('screen') === 'granted';
+
+            if (hasScreenAccess) {
+                try {
+                    const sources = await desktopCapturer.getSources({
+                        types: ['screen'],
+                        thumbnailSize: { width: destWidth, height: destHeight },
+                        fetchWindowIcons: false,
+                    });
+
+                    if (sources && sources.length > 0) {
+                        const targetDisplayId = String(activeDisplay.id);
+                        const source = sources.find(s => String(s.display_id) === targetDisplayId) || sources[0];
+                        if (source && source.thumbnail && !source.thumbnail.isEmpty()) {
+                            const base64Image = source.thumbnail.toJPEG(qualityScale).toString('base64');
+                            if (base64Image) {
+                                return { success: true, base64Data: base64Image, width: destWidth, height: destHeight };
+                            }
+                        }
+                    }
+                } catch (capErr) {
+                    console.warn('desktopCapturer failed, trying fallback:', capErr.message);
+                }
+            }
+
+            if (isDarwin) {
+                const tmpShot = path.join(os.tmpdir(), `honest-shot-${Date.now()}.jpg`);
+                try {
+                    await new Promise((resolve, reject) => {
+                        execFile('/usr/sbin/screencapture', ['-x', '-t', 'jpg', tmpShot], err => (err ? reject(err) : resolve()));
+                    });
+                    if (fs.existsSync(tmpShot)) {
+                        let img = nativeImage.createFromPath(tmpShot);
+                        if (!img.isEmpty()) {
+                            const sz = img.getSize();
+                            if (sz.width > destWidth) {
+                                img = img.resize({ width: destWidth });
+                            }
+                            const base64Image = img.toJPEG(qualityScale).toString('base64');
+                            if (base64Image) {
+                                return { success: true, base64Data: base64Image, width: destWidth, height: destHeight };
+                            }
+                        }
+                    }
+                } catch (scErr) {
+                    console.warn('macOS screencapture fallback failed:', scErr.message);
+                } finally {
+                    try {
+                        if (fs.existsSync(tmpShot)) fs.unlinkSync(tmpShot);
+                    } catch (_) {}
+                }
+                return { success: false, error: 'Screen Recording permission not granted in System Settings.' };
+            }
+
+            return { success: false, error: 'Screen capture returned an empty image.' };
         } catch (error) {
             console.error('Error in capture-native-screen handler:', error);
             return { success: false, error: error.message };
