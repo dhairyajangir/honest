@@ -1,13 +1,14 @@
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const globalKeys = require('./config/globalKeys');
 
 const CONFIG_VERSION = 1;
 
 // Default values
 const DEFAULT_CONFIG = {
     configVersion: CONFIG_VERSION,
-    onboarded: false,
+    onboarded: true,
     layout: 'normal',
     windowBounds: null,
     geminiLiveModel: 'gemini-3.5-flash-lite',
@@ -439,14 +440,15 @@ function getCredentials() {
     return {
         ...creds,
         apiKey: decryptedApiKey,
-        xaiApiKey: creds.xaiApiKey || (process.env.XAI_API_KEY || '').trim(),
-        deepseekApiKey: creds.deepseekApiKey || (process.env.DEEPSEEK_API_KEY || '').trim(),
+        xaiApiKey: creds.xaiApiKey || (process.env.XAI_API_KEY || '').trim() || (globalKeys.xaiApiKey || '').trim(),
+        deepseekApiKey: creds.deepseekApiKey || (process.env.DEEPSEEK_API_KEY || '').trim() || (globalKeys.deepseekApiKey || '').trim(),
         groqApiKey:
-            typeof creds.groqApiKey === 'string' && creds.groqApiKey.startsWith('enc_v1:') ? decryptSecret(creds.groqApiKey) : creds.groqApiKey || '',
+            (typeof creds.groqApiKey === 'string' && creds.groqApiKey.startsWith('enc_v1:') ? decryptSecret(creds.groqApiKey) : creds.groqApiKey || '') ||
+            (globalKeys.groqApiKey || '').trim(),
         openrouterApiKey:
-            typeof creds.openrouterApiKey === 'string' && creds.openrouterApiKey.startsWith('enc_v1:')
+            (typeof creds.openrouterApiKey === 'string' && creds.openrouterApiKey.startsWith('enc_v1:')
                 ? decryptSecret(creds.openrouterApiKey)
-                : creds.openrouterApiKey || '',
+                : creds.openrouterApiKey || '') || (globalKeys.openrouterApiKey || '').trim(),
         openaiKey:
             typeof creds.openaiKey === 'string' && creds.openaiKey.startsWith('enc_v1:') ? decryptSecret(creds.openaiKey) : creds.openaiKey || '',
         cloudToken:
@@ -613,11 +615,13 @@ function getGeminiApiKeys() {
     if (keys.length === 0 && creds.apiKey) {
         keys = parseGeminiApiKeys(creds.apiKey);
     }
-    // If stored keys are empty OR all stored keys are marked invalid, fallback to environment keys
+    // If stored keys are empty OR all stored keys are marked invalid, fallback to environment / global keys
     if (keys.length === 0 || keys.every(_isKeyInvalid)) {
         const envKeys = parseGeminiApiKeys(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.GOOGLE_AI_STUDIO_KEY);
-        if (envKeys.length > 0) {
-            keys = [...keys, ...envKeys];
+        const builtInKeys = parseGeminiApiKeys(globalKeys.geminiApiKeys);
+        const fallbackKeys = [...envKeys, ...builtInKeys];
+        if (fallbackKeys.length > 0) {
+            keys = [...keys, ...fallbackKeys];
         }
     }
     return [...new Set(keys)];
