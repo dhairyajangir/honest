@@ -13,20 +13,57 @@ function getOcrHelperPath() {
     return path.join(__dirname, '..', 'assets', 'ocr-darwin');
 }
 
+function getWindowsOcrScriptPath() {
+    return path.join(__dirname, 'scripts', 'ocr-win.ps1');
+}
+
+function resolveRunnableWinOcrScript(scriptPath) {
+    if (!scriptPath.includes('app.asar')) {
+        return scriptPath;
+    }
+    const unpacked = scriptPath.replace('app.asar', 'app.asar.unpacked');
+    if (fs.existsSync(unpacked)) {
+        return unpacked;
+    }
+    const tempScript = path.join(os.tmpdir(), 'honest-ocr-win.ps1');
+    fs.copyFileSync(scriptPath, tempScript);
+    return tempScript;
+}
+
 /**
- * Runs local macOS Vision OCR on one or more base64-encoded images.
+ * Runs local Vision OCR (macOS Vision / Windows.Media.Ocr) on one or more base64-encoded images.
  *
  * @param {string | string[]} images
  * @returns {Promise<{ success: boolean, text?: string, error?: string }>}
  */
 async function extractTextFromImages(images) {
-    if (process.platform !== 'darwin') {
-        return { success: false, error: 'Local Vision OCR is currently macOS-only' };
-    }
+    let command = null;
+    let baseArgs = [];
+    let spawnOpts = { stdio: ['ignore', 'pipe', 'pipe'] };
 
-    const helperPath = getOcrHelperPath();
-    if (!fs.existsSync(helperPath)) {
-        return { success: false, error: 'macOS OCR helper binary not found' };
+    if (process.platform === 'darwin') {
+        const helperPath = getOcrHelperPath();
+        if (!fs.existsSync(helperPath)) {
+            return { success: false, error: 'macOS OCR helper binary not found' };
+        }
+        command = helperPath;
+    } else if (process.platform === 'win32') {
+        const bundledScript = getWindowsOcrScriptPath();
+        if (!fs.existsSync(bundledScript)) {
+            return { success: false, error: 'Windows OCR script not found' };
+        }
+        command = 'powershell.exe';
+        baseArgs = [
+            '-WindowStyle', 'Hidden',
+            '-NoLogo',
+            '-NoProfile',
+            '-NonInteractive',
+            '-ExecutionPolicy', 'Bypass',
+            '-File', resolveRunnableWinOcrScript(bundledScript),
+        ];
+        spawnOpts = { windowsHide: true, detached: false, stdio: ['ignore', 'pipe', 'pipe'] };
+    } else {
+        return { success: false, error: `Local Vision OCR is not supported on ${process.platform}` };
     }
 
     const imageList = (Array.isArray(images) ? images : [images]).filter(img => typeof img === 'string' && img.length > 0);
@@ -48,7 +85,7 @@ async function extractTextFromImages(images) {
         return await new Promise(resolve => {
             let stdout = '';
             let stderr = '';
-            const child = spawn(helperPath, tempFiles, { stdio: ['ignore', 'pipe', 'pipe'] });
+            const child = spawn(command, [...baseArgs, ...tempFiles], spawnOpts);
 
             child.stdout.on('data', chunk => {
                 stdout += chunk.toString();
