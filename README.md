@@ -57,7 +57,13 @@ npm start
 npm run make
 ```
 
-### macOS Permissions
+### macOS Permissions & Gatekeeper
+
+Because **HONEST** is free, open-source, and not notarized with a paid Apple Developer ID certificate, macOS Gatekeeper will show *"Apple could not verify HONEST"* on first launch:
+
+1. Drag **HONEST.app** into **Applications** and try opening it once (click **Done**).
+2. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to `"HONEST" was blocked`.
+   *(Or run `xattr -dr com.apple.quarantine /Applications/HONEST.app` in Terminal.)*
 
 Grant permissions in **System Settings → Privacy & Security** when prompted:
 - **Screen Recording** — required for screen capture.
