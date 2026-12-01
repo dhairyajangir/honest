@@ -1269,6 +1269,109 @@ export class MainView extends LitElement {
                 </div>
             </details>
 
+            <details class="config-section">
+                <summary class="config-summary">
+                    <span class="config-summary-text">
+                        <span class="config-summary-title">API Keys (Optional)</span>
+                        <span class="config-summary-description">Override built-in key with your own Gemini, DeepSeek, Groq, OpenRouter, or xAI key</span>
+                    </span>
+                    ${this._renderConfigChevron()}
+                </summary>
+                <div class="config-content">
+                    <div class="form-group">
+                        <label class="form-label" for="ai-response-provider">Text Response Provider</label>
+                        <select
+                            id="ai-response-provider"
+                            .value=${this._aiResponseProvider}
+                            @change=${async e => {
+                                this._aiResponseProvider = e.target.value;
+                                await cheatingDaddy.storage.updateConfig('aiResponseProvider', this._aiResponseProvider);
+                            }}
+                        >
+                            <option value="auto">Auto (OpenRouter → Groq → xAI → DeepSeek → Gemini)</option>
+                            <option value="deepseek">DeepSeek</option>
+                            <option value="xai">xAI (Grok)</option>
+                            <option value="groq">Groq</option>
+                            <option value="openrouter">OpenRouter</option>
+                            <option value="gemini">Gemini</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="deepseek-key">DeepSeek API Key</label>
+                        <input
+                            id="deepseek-key"
+                            type="password"
+                            placeholder="Optional (uses built-in key if empty)"
+                            autocomplete="off"
+                            .value=${this._deepseekKey}
+                            @input=${async e => {
+                                this._deepseekKey = e.target.value;
+                                await cheatingDaddy.storage.setCredentials({ deepseekApiKey: this._deepseekKey });
+                            }}
+                        />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="gemini-keys">Gemini API Key(s)</label>
+                        <textarea
+                            id="gemini-keys"
+                            rows="2"
+                            placeholder="Optional — paste one or more keys, one per line"
+                            .value=${this._geminiKeys}
+                            @input=${e => this._saveGeminiKeys(e.target.value)}
+                            class=${this._keyError ? 'error' : ''}
+                            style="font-family:var(--font-mono);font-size:var(--font-size-xs);resize:vertical;min-height:38px"
+                        ></textarea>
+                        <div class="form-hint">
+                            <span class="link" @click=${() => this.onExternalLink('https://aistudio.google.com/apikey')}>Get Gemini key</span>
+                            · Add multiple keys to auto-rotate
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="groq-key">Groq API Key</label>
+                        <input
+                            id="groq-key"
+                            type="password"
+                            placeholder="Optional"
+                            autocomplete="off"
+                            .value=${this._groqKey}
+                            @input=${e => this._saveGroqKey(e.target.value)}
+                        />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="openrouter-key">OpenRouter API Key</label>
+                        <input
+                            id="openrouter-key"
+                            type="password"
+                            placeholder="Optional"
+                            autocomplete="off"
+                            .value=${this._openrouterKey}
+                            @input=${e => this._saveOpenRouterKey(e.target.value)}
+                        />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="xai-key">xAI API Key</label>
+                        <input
+                            id="xai-key"
+                            type="password"
+                            placeholder="Optional"
+                            autocomplete="off"
+                            .value=${this._xaiKey}
+                            @input=${async e => {
+                                this._xaiKey = e.target.value;
+                                await cheatingDaddy.storage.setCredentials({ xaiApiKey: this._xaiKey });
+                            }}
+                        />
+                    </div>
+                    <label class="config-checkbox">
+                        <input type="checkbox" .checked=${this._liveAudioEnabled} @change=${e => this._saveLiveAudioEnabled(e.target.checked)} />
+                        <span class="config-checkbox-text">
+                            <span class="config-summary-title">Live audio (Gemini)</span>
+                            <span class="config-summary-description">Requires a Gemini key; off = screen text is answered by the text model</span>
+                        </span>
+                    </label>
+                </div>
+            </details>
+
             ${this._renderStartButton()} ${this._renderDivider()}
 
             <div class="mode-links">
