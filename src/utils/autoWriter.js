@@ -488,12 +488,30 @@ async function startAutoWrite(text, options = {}, onProgress = () => {}) {
     }
 }
 
+function resolveRunnableWinScriptPath(scriptPath) {
+    if (!scriptPath.includes('app.asar')) {
+        return scriptPath;
+    }
+    const unpacked = scriptPath.replace('app.asar', 'app.asar.unpacked');
+    if (fs.existsSync(unpacked)) {
+        return unpacked;
+    }
+    const tempScript = path.join(os.tmpdir(), 'honest-autowrite-win.ps1');
+    fs.copyFileSync(scriptPath, tempScript);
+    return tempScript;
+}
+
 /**
  * Executes the native PowerShell automation script on Windows.
  */
 function executeWindowsScript(tempFilePath, opts, onProgress) {
     return new Promise(resolve => {
-        const scriptPath = path.join(__dirname, 'scripts', 'autowrite-win.ps1');
+        const bundledScriptPath = path.join(__dirname, 'scripts', 'autowrite-win.ps1');
+        if (!fs.existsSync(bundledScriptPath)) {
+            resolve({ success: false, error: 'Windows Auto-Write script not found' });
+            return;
+        }
+        const scriptPath = resolveRunnableWinScriptPath(bundledScriptPath);
 
         const args = [
             '-WindowStyle',
@@ -927,4 +945,5 @@ module.exports = {
     resumeAutoWrite,
     isAutoWriting,
     isAutoWritePaused,
+    resolveRunnableWinScriptPath,
 };
