@@ -44,6 +44,7 @@ const DEFAULT_PREFERENCES = {
     selectedScreenshotInterval: '5',
     selectedImageQuality: 'medium',
     advancedMode: false,
+    liveAudioEnabled: false,
     audioMode: 'speaker_only',
     fontSize: 'medium',
     backgroundTransparency: 0.8,
