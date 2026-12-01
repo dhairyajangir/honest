@@ -4,7 +4,7 @@
 
 
 
-> **H**aving **O**utside **N**eural **E**xpertise **S**eems **T**otally-fair — A minimal, borderless AI assistant for macOS and Windows.
+> **H**aving **O**utside **N**eural **E**xpertise **S**eems **T**otally-fair 
 
 **Website:** https://dhairyajangir.github.io/honest/
 
