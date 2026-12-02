@@ -73,8 +73,9 @@ function createWindow(sendToRenderer, geminiSessionRef) {
         show: false,
         paintWhenInitiallyHidden: true,
         webPreferences: {
-            nodeIntegration: true,
-            contextIsolation: false, // TODO: change to true
+            preload: path.join(__dirname, '../preload.js'),
+            nodeIntegration: false,
+            contextIsolation: true,
             backgroundThrottling: false,
             enableBlinkFeatures: 'GetDisplayMedia',
             webSecurity: true,

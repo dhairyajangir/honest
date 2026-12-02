@@ -16,51 +16,59 @@ export const unifiedPageStyles = css`
     .unified-page {
         height: 100%;
         overflow-y: auto;
-        padding: var(--space-lg) var(--space-lg) var(--space-xl);
+        padding: 28px 28px 44px;
         background: var(--bg-app);
     }
 
     .unified-wrap {
         width: 100%;
-        max-width: 820px;
+        max-width: 840px;
         margin: 0 auto;
         display: flex;
         flex-direction: column;
-        gap: var(--space-md);
+        gap: 18px;
         min-height: 100%;
     }
 
+    .page-header {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
     .page-title {
-        font-size: var(--font-size-xl);
-        font-weight: var(--font-weight-semibold);
-        letter-spacing: -0.02em;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+        line-height: 1.25;
         color: var(--text-primary);
-        margin-bottom: 4px;
     }
 
     .page-subtitle {
-        color: var(--text-muted);
-        font-size: var(--font-size-sm);
+        color: var(--text-secondary);
+        font-size: 13px;
+        line-height: 1.5;
     }
 
     .surface {
-        border: none;
-        border-radius: var(--radius-md);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
         background: var(--bg-surface);
         padding: 18px 20px;
     }
 
     .surface-title {
         color: var(--text-primary);
-        font-size: var(--font-size-md);
-        font-weight: var(--font-weight-semibold);
-        margin-bottom: 4px;
+        font-size: 13.5px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        margin-bottom: 12px;
     }
 
     .surface-subtitle {
         color: var(--text-muted);
-        font-size: var(--font-size-xs);
-        margin-bottom: var(--space-md);
+        font-size: 12px;
+        margin-bottom: 14px;
     }
 
     .form-grid {
@@ -101,26 +109,27 @@ export const unifiedPageStyles = css`
     }
 
     .control {
-        width: 200px;
+        width: 216px;
         background: var(--bg-elevated);
         color: var(--text-primary);
-        border: 1px solid var(--border);
-        border-radius: var(--radius-sm);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 8px;
         padding: 8px 12px;
-        font-size: var(--font-size-sm);
+        font-size: 12.5px;
+        font-weight: 500;
         transition:
-            border-color var(--transition),
-            box-shadow var(--transition);
+            border-color 160ms ease,
+            box-shadow 160ms ease;
     }
 
     .control:hover:not(:focus) {
-        border-color: var(--border-strong);
+        border-color: rgba(255, 255, 255, 0.16);
     }
 
     .control:focus {
         outline: none;
-        border-color: var(--accent);
-        box-shadow: 0 0 0 1px var(--accent);
+        border-color: var(--text-primary);
+        box-shadow: none;
     }
 
     select.control {
