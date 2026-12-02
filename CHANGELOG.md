@@ -6,7 +6,13 @@ All notable changes, improvements, and fixes across every **HONEST** release (`v
 
 ## [v1.5.0](https://github.com/dhairyajangir/honest/releases/tag/v1.5.0) — Minimal UI Redesign, Electron Security Hardening & Top-Bar Controls
 
-### What Improved
+### Compared to `v0.1.0`
+- **Settings & Home Architecture**: Replaced `v0.1.0`'s single long-scrolling Settings stack and cluttered Home `<details>` accordions with a clean **sidebar-rail Settings** (`8` focused categories, pill switches, segmented controls, aligned sliders with live previews, and solid red **Delete all data**) and a **centered Home launchpad** featuring the theme-adaptive `HONEST.` wordmark.
+- **Instant Top-Bar Controls**: Moved **Quit**, **GitHub**, conditional **Update Available**, **Light/Dark Theme toggle**, **Hover Opacity slider (`0%`–`100%`)**, **Auto-size**, and **Hide** directly into dedicated top-bar icon buttons instead of buried text pills or Help buttons.
+- **Security**: Upgraded from `nodeIntegration: true` / `contextIsolation: false` in `v0.1.0` to **`contextIsolation: true` + `nodeIntegration: false`** backed by `src/preload.js`.
+- **Teleprompter & Assistant**: Added pause-on-hover, `Space` / `[` / `]` hotkeys, and one-click follow-up chips (`Shorter`, `Bullets`, `Simpler`) over `v0.1.0`.
+
+### What Changed
 - **Minimalist Settings Redesign (`CustomizeView.js`)**: Rebuilt Settings with a sticky category rail (`General`, `API Keys`, `Appearance`, `Teleprompter`, `Auto-Write`, `Caps Lock LED`, `Shortcuts`, `Privacy & Data`), unified hairline-bordered cards, segmented controls, pill toggle switches, aligned precision slider bars with live typography/teleprompter preview strips, filterable shortcuts, and a solid red **Delete all data** button.
 - **Centered Home Launchpad (`MainView.js`)**: Centered Home with a larger, theme-adaptive `HONEST.` wordmark SVG (`src/assets/wordmark.svg`), AI Engine segmented control (`Cloud / API` vs `Local AI`), Session Mode selector with crisp dropdown chevron, and color-only smooth hover transitions. Transferred **API Keys** and **Caps Lock LED** configuration cleanly into **Settings**.
 - **Consistent Minimal UI Across All Views (`sharedPageStyles.js`, `AICustomizeView.js`, `HistoryView.js`, `HelpView.js`)**: Unified typography, spacing, `1px` hairline surfaces, character counter pill in AI Context, and clean session rows in History.
@@ -21,7 +27,12 @@ All notable changes, improvements, and fixes across every **HONEST** release (`v
 
 ## [v0.1.0](https://github.com/dhairyajangir/honest/releases/tag/v0.1.0) — Full-Stage Teleprompter, Real-Time Whisper/Gemini STT & Routing Fixes
 
-### What Improved
+### Compared to `v0.0.9`
+- **Teleprompter Stage**: Upgraded `v0.0.9`'s small top-only teleprompter strip to a **full-stage, theme-aware Teleprompter** with Settings integration and a global `Cmd+Shift+T` / `Ctrl+Shift+T` shortcut.
+- **Speech-to-Text**: Replaced WebSocket-only Live audio dependency with **Groq `whisper-large-v3-turbo`** and **Gemini `gemini-flash-latest`** REST STT (`src/utils/groqWhisper.js`) + VAD chunking.
+- **Reliability**: Fixed macOS `SystemAudioDump EACCES`, deprecated Groq `404` models, and routed **Exam Assistant** directly to DeepSeek by default.
+
+### What Changed
 - **Full-Stage Theme-Aware Teleprompter (`AssistantView.js`)**: Redesigned the Teleprompter to cover the full assistant stage with a centered, high-contrast right-to-left reading lane, edge fade, and live interviewer transcript, matching both Light and Dark system themes via CSS variables.
 - **Teleprompter Settings & Shortcut (`Cmd+Shift+T` / `Ctrl+Shift+T`)**: Moved **Auto-enable in Job Interview mode**, **Scroll Speed** (`0.75x`–`2.5x`), and **Teleprompter Font Size** (`18px`–`44px`) into **Settings → Teleprompter**, and added a customizable global `toggleTeleprompter` shortcut (`Cmd+Shift+T` / `Ctrl+Shift+T`).
 - **Real-Time Speech-to-Text (`src/utils/groqWhisper.js`)**: Added energy-based VAD + WAV chunking supporting both **Groq `whisper-large-v3-turbo`** and **Gemini `gemini-flash-latest`** (`generateContent` REST) for real-time Interview transcription without requiring Gemini Live WebSockets.
