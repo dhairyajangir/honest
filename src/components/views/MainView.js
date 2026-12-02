@@ -793,8 +793,8 @@ export class MainView extends LitElement {
         this._groqKey = '';
         this._openaiKey = '';
         this._geminiLiveModel = 'gemini-3.5-flash-lite';
-        this._groqModel = 'qwen/qwen3.6-27b';
-        this._groqImageModel = 'qwen/qwen3.6-27b';
+        this._groqModel = 'llama-3.3-70b-versatile';
+        this._groqImageModel = 'meta-llama/llama-4-scout-17b-16e-instruct';
         this._disableGroqThinking = true;
         this._openrouterKey = '';
         this._xaiKey = '';
@@ -862,8 +862,8 @@ export class MainView extends LitElement {
                 this._geminiLiveModel = 'gemini-3.5-flash-lite';
                 await cheatingDaddy.storage.updateConfig('geminiLiveModel', 'gemini-3.5-flash-lite');
             }
-            this._groqModel = config.groqModel || 'qwen/qwen3.6-27b';
-            this._groqImageModel = config.groqImageModel || 'qwen/qwen3.6-27b';
+            this._groqModel = config.groqModel || 'llama-3.3-70b-versatile';
+            this._groqImageModel = config.groqImageModel || 'meta-llama/llama-4-scout-17b-16e-instruct';
             this._disableGroqThinking = config.disableGroqThinking === true;
             this._openrouterKey = (await cheatingDaddy.storage.getOpenRouterApiKey().catch(() => '')) || '';
             const directCredentials = await cheatingDaddy.storage.getCredentials();
@@ -1221,6 +1221,23 @@ export class MainView extends LitElement {
 
     _renderByokMode() {
         return html`
+            <div class="form-group" style="margin-bottom: 10px;">
+                <label class="form-label" for="home-session-profile">Session Mode</label>
+                <select
+                    id="home-session-profile"
+                    .value=${this.selectedProfile}
+                    @change=${e => this._handleProfileChange(e)}
+                >
+                    <option value="interview">Job Interview (Teleprompter)</option>
+                    <option value="coding">Coding &amp; Technical Interview</option>
+                    <option value="exam">Exam Assistant</option>
+                    <option value="versatile_exam">Versatile Question Master</option>
+                    <option value="sales">Sales Call</option>
+                    <option value="meeting">Business Meeting</option>
+                    <option value="presentation">Presentation</option>
+                    <option value="negotiation">Negotiation</option>
+                </select>
+            </div>
             <details class="config-section">
                 <summary class="config-summary"><span class="config-summary-text"><span class="config-summary-title">Caps Lock LED</span><span class="config-summary-description">Pulse MCQ answers (A=1, B=2, C=3, D=4) on keyboard LED</span></span>${this._renderConfigChevron()}</summary>
                 <div class="config-content">

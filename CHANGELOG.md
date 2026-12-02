@@ -1,6 +1,20 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v0.0.9`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v0.1.0`).
+
+---
+
+## [v0.1.0](https://github.com/dhairyajangir/honest/releases/tag/v0.1.0) — Full-Stage Teleprompter, Real-Time Whisper/Gemini STT & Routing Fixes
+
+### What Improved
+- **Full-Stage Theme-Aware Teleprompter (`AssistantView.js`)**: Redesigned the Teleprompter to cover the full assistant stage with a centered, high-contrast right-to-left reading lane, edge fade, and live interviewer transcript, matching both Light and Dark system themes via CSS variables.
+- **Teleprompter Settings & Shortcut (`Cmd+Shift+T` / `Ctrl+Shift+T`)**: Moved **Auto-enable in Job Interview mode**, **Scroll Speed** (`0.75x`–`2.5x`), and **Teleprompter Font Size** (`18px`–`44px`) into **Settings → Teleprompter**, and added a customizable global `toggleTeleprompter` shortcut (`Cmd+Shift+T` / `Ctrl+Shift+T`).
+- **Real-Time Speech-to-Text (`src/utils/groqWhisper.js`)**: Added energy-based VAD + WAV chunking supporting both **Groq `whisper-large-v3-turbo`** and **Gemini `gemini-flash-latest`** (`generateContent` REST) for real-time Interview transcription without requiring Gemini Live WebSockets.
+- **Session Mode on Home & Universal `Cmd+Enter`**: Added a **Session Mode** selector directly on **Home** and enabled `Cmd+Enter` / `Ctrl+Enter` to start a session from any tab.
+- **Exam Assistant Defaults to DeepSeek**: `shouldPreferDeepSeek()` in `src/utils/gemini.js` routes **Exam Assistant** (`exam` / `versatile_exam`) text and OCR screenshot requests to DeepSeek by default when available.
+- **Stability & Bug Fixes**:
+  - Fixed `SystemAudioDump EACCES` on macOS (`chmod +x` + `fs.chmodSync` + `.on('error')` guard).
+  - Replaced deprecated Groq model `qwen/qwen3.6-27b` with `llama-3.3-70b-versatile` and added automatic local Vision OCR fallback when Groq image models return `404`.
 
 ---
 

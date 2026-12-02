@@ -728,13 +728,15 @@ export class CheatingDaddyApp extends LitElement {
             const directCredentials = await cheatingDaddy.storage.getCredentials();
             const liveAudioEnabled = prefs.liveAudioEnabled === true;
 
-            if (liveAudioEnabled && (!apiKey || apiKey === '')) {
+            if (liveAudioEnabled && (!apiKey || apiKey === '') && !groqKey) {
+                this.setStatus('Add a Gemini or Groq API key in Home → API Keys (Optional) for Live Audio');
                 const mainView = this.shadowRoot.querySelector('main-view');
                 if (mainView && mainView.triggerApiKeyError) {
                     mainView.triggerApiKeyError();
                 }
                 return;
             } else if (!liveAudioEnabled && !apiKey && !groqKey && !openrouterKey && !directCredentials.xaiApiKey && !directCredentials.deepseekApiKey) {
+                this.setStatus('No API key found — add one in Home → API Keys (Optional)');
                 const mainView = this.shadowRoot.querySelector('main-view');
                 if (mainView && mainView.triggerApiKeyError) {
                     mainView.triggerApiKeyError();
@@ -742,9 +744,11 @@ export class CheatingDaddyApp extends LitElement {
                 return;
             }
 
-            // Live audio enabled: initialize Gemini live session
+            // Live audio enabled: initialize Gemini live session if Gemini key exists, otherwise Groq Whisper STT handles audio
             if (liveAudioEnabled && apiKey) {
                 await cheatingDaddy.initializeGemini(this.selectedProfile, this.selectedLanguage);
+            } else if (groqKey && (liveAudioEnabled || this.selectedProfile === 'interview')) {
+                this.setStatus('Listening (Whisper STT)...');
             } else {
                 this.setStatus('Ready');
             }

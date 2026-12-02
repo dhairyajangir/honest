@@ -176,6 +176,7 @@ function getDefaultKeybinds() {
         scrollUp: isMac ? 'Cmd+Shift+Up' : 'Ctrl+Shift+Up',
         scrollDown: isMac ? 'Cmd+Shift+Down' : 'Ctrl+Shift+Down',
         pulseCapsLed: isMac ? 'Cmd+Shift+L' : 'Ctrl+Shift+L',
+        toggleTeleprompter: isMac ? 'Cmd+Shift+T' : 'Ctrl+Shift+T',
         emergencyErase: isMac ? 'Cmd+Shift+E' : 'Ctrl+Shift+E',
         switchKey: isMac ? 'Cmd+Shift+K' : 'Ctrl+Shift+K',
         autoWrite: isMac ? 'Cmd+Alt+W' : 'Ctrl+Alt+W',
@@ -464,6 +465,22 @@ function updateGlobalShortcuts(keybinds, mainWindow, sendToRenderer, geminiSessi
             });
         } catch (error) {
             console.error(`Failed to register emergencyErase (${effectiveKeybinds.emergencyErase}):`, error);
+        }
+    }
+
+    // Register Teleprompter toggle shortcut
+    if (effectiveKeybinds.toggleTeleprompter) {
+        try {
+            globalShortcut.register(effectiveKeybinds.toggleTeleprompter, () => {
+                console.log('Toggle Teleprompter shortcut triggered!');
+                if (mainWindow && !mainWindow.isDestroyed()) {
+                    mainWindow.webContents
+                        .executeJavaScript("window.cheatingDaddy?.handleShortcut?.('toggle_teleprompter')")
+                        .catch(err => console.warn('executeJavaScript (toggleTeleprompter) error:', err.message));
+                }
+            });
+        } catch (error) {
+            console.error(`Failed to register toggleTeleprompter (${effectiveKeybinds.toggleTeleprompter}):`, error);
         }
     }
 

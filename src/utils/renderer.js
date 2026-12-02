@@ -244,9 +244,15 @@ async function startCapture(screenshotIntervalSeconds = 5, imageQuality = 'mediu
     // Refresh preferences cache
     await loadPreferencesCache();
     const liveAudioEnabled = preferencesCache.liveAudioEnabled === true;
+    const groqKey = await storage.getGroqApiKey().catch(() => '');
+    const geminiKey = await storage.getApiKey().catch(() => '');
+    const shouldCaptureAudio =
+        liveAudioEnabled ||
+        ((Boolean(groqKey && groqKey.trim()) || Boolean(geminiKey && geminiKey.trim())) &&
+            preferencesCache.selectedProfile === 'interview');
 
     try {
-        if (liveAudioEnabled && isMacOS) {
+        if (shouldCaptureAudio && isMacOS) {
             // On macOS, use SystemAudioDump for audio and getDisplayMedia for screen
             console.log('Starting macOS capture with SystemAudioDump...');
 
@@ -267,7 +273,7 @@ async function startCapture(screenshotIntervalSeconds = 5, imageQuality = 'mediu
             });
 
             console.log('macOS screen capture started - audio handled by SystemAudioDump');
-        } else if (liveAudioEnabled && isLinux) {
+        } else if (shouldCaptureAudio && isLinux) {
             // Linux - use display media for screen capture and try to get system audio
             try {
                 // First try to get system audio via getDisplayMedia (works on newer browsers)
@@ -305,7 +311,7 @@ async function startCapture(screenshotIntervalSeconds = 5, imageQuality = 'mediu
             }
 
             console.log('Linux capture started - system audio:', mediaStream.getAudioTracks().length > 0);
-        } else if (liveAudioEnabled) {
+        } else if (shouldCaptureAudio) {
             // Windows - use display media with loopback for system audio
             mediaStream = await navigator.mediaDevices.getDisplayMedia({
                 video: {
@@ -862,7 +868,7 @@ function handleShortcut(shortcutKey) {
 
     if (shortcutKey === 'ctrl+enter' || shortcutKey === 'cmd+enter') {
         const appEl = cheatingDaddy.element();
-        if (currentView === 'main') {
+        if (currentView !== 'assistant') {
             if (appEl && typeof appEl.handleStart === 'function') {
                 appEl.handleStart();
             } else {
@@ -890,6 +896,11 @@ function handleShortcut(shortcutKey) {
         }
     } else if (shortcutKey === 'cmd+shift+l' || shortcutKey === 'ctrl+shift+l') {
         captureManualScreenshot(null, null, 'mcq_single', { forceLedPulse: true });
+    } else if (shortcutKey === 'toggle_teleprompter') {
+        const assistantView = document.querySelector('cheating-daddy-app')?.shadowRoot?.querySelector('assistant-view');
+        if (assistantView && typeof assistantView._toggleTeleprompter === 'function') {
+            assistantView._toggleTeleprompter();
+        }
     }
 }
 

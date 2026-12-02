@@ -664,16 +664,17 @@ export class AssistantView extends LitElement {
             border-radius: var(--radius-sm);
         }
 
-        /* ── Fixed-Angle Right-to-Left Teleprompter ── */
+        /* ── Full-Stage Fixed-Angle Right-to-Left Teleprompter ── */
 
         .teleprompter-dock {
-            flex-shrink: 0;
-            background: rgba(12, 13, 16, 0.96);
-            border-bottom: 1px solid var(--border);
-            padding: 6px 12px 8px 12px;
+            flex: 1;
+            min-height: 0;
+            background: var(--bg-app);
+            padding: 20px 26px;
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            justify-content: center;
+            gap: 18px;
             user-select: none;
         }
 
@@ -681,34 +682,33 @@ export class AssistantView extends LitElement {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
-            min-height: 20px;
+            gap: 12px;
         }
 
         .teleprompter-meta {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
             min-width: 0;
             flex: 1;
         }
 
         .teleprompter-badge {
-            font-size: 9px;
+            font-size: 10px;
             font-weight: 700;
             letter-spacing: 0.08em;
             text-transform: uppercase;
             color: var(--accent);
-            background: rgba(99, 102, 241, 0.14);
-            border: 1px solid rgba(99, 102, 241, 0.35);
-            padding: 1px 6px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            padding: 3px 9px;
             border-radius: 999px;
             flex-shrink: 0;
         }
 
         .teleprompter-transcript {
-            font-size: 11px;
-            color: var(--text-muted);
+            font-size: 13px;
+            color: var(--text-secondary);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -718,52 +718,64 @@ export class AssistantView extends LitElement {
         .teleprompter-controls {
             display: flex;
             align-items: center;
-            gap: 4px;
+            gap: 6px;
             flex-shrink: 0;
         }
 
         .tp-btn {
-            background: var(--bg-elevated);
+            background: var(--bg-surface);
             border: 1px solid var(--border);
             color: var(--text-secondary);
-            font-size: 10px;
+            font-size: 11px;
             font-family: var(--font-mono);
-            padding: 2px 7px;
+            padding: 4px 10px;
             border-radius: var(--radius-sm);
             cursor: pointer;
             line-height: 1.4;
-            transition: background 0.15s, color 0.15s;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
         }
 
         .tp-btn:hover {
             background: var(--bg-hover);
             color: var(--text-primary);
+            border-color: var(--border-strong);
         }
 
         .tp-btn.active {
             color: var(--accent);
-            border-color: rgba(99, 102, 241, 0.45);
+            border-color: var(--accent);
         }
 
         .teleprompter-viewport {
             position: relative;
             width: 100%;
-            height: 30px;
+            min-height: 76px;
+            padding: 16px 0;
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            border-radius: var(--radius-md);
             overflow: hidden;
             display: flex;
             align-items: center;
-            -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
-            mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0%, #000 8%, #000 92%, transparent 100%);
         }
 
         .teleprompter-track {
             display: inline-block;
             white-space: nowrap;
-            font-size: 17px;
+            font-size: var(--teleprompter-font-size, 28px);
             font-weight: 500;
             letter-spacing: 0.01em;
             color: var(--text-primary);
             will-change: transform;
+        }
+
+        .teleprompter-hint {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-align: center;
         }
     `;
 
@@ -785,6 +797,7 @@ export class AssistantView extends LitElement {
         teleprompterEnabled: { type: Boolean, state: true },
         teleprompterPlaying: { type: Boolean, state: true },
         teleprompterSpeed: { type: Number, state: true },
+        teleprompterFontSize: { type: Number, state: true },
     };
 
     constructor() {
@@ -806,6 +819,7 @@ export class AssistantView extends LitElement {
         this.teleprompterEnabled = false;
         this.teleprompterPlaying = true;
         this.teleprompterSpeed = 1.5;
+        this.teleprompterFontSize = 28;
         this._tpOffset = 0;
         this._tpLastIndex = -2;
         this._tpRafId = null;
@@ -1326,6 +1340,9 @@ export class AssistantView extends LitElement {
             if (typeof cfg.teleprompterSpeed === 'number' && cfg.teleprompterSpeed > 0) {
                 this.teleprompterSpeed = cfg.teleprompterSpeed;
             }
+            if (typeof cfg.teleprompterFontSize === 'number' && cfg.teleprompterFontSize >= 14) {
+                this.teleprompterFontSize = cfg.teleprompterFontSize;
+            }
             if (this.selectedProfile === 'interview' && cfg.teleprompterAutoInterview !== false) {
                 this.teleprompterEnabled = true;
             } else if (typeof cfg.teleprompterEnabled === 'boolean') {
@@ -1643,9 +1660,10 @@ export class AssistantView extends LitElement {
 
     _renderTeleprompter() {
         if (!this.teleprompterEnabled) return '';
+        const isMac = Boolean(window.cheatingDaddy?.isMacOS);
         const spokenText = this._toSpokenTeleprompterText(this.getCurrentResponse()) || 'Listening for interview question…';
         return html`
-            <div class="teleprompter-dock">
+            <div class="teleprompter-dock" style="--teleprompter-font-size: ${this.teleprompterFontSize}px">
                 <div class="teleprompter-header">
                     <div class="teleprompter-meta">
                         <span class="teleprompter-badge">Teleprompter</span>
@@ -1654,22 +1672,24 @@ export class AssistantView extends LitElement {
                                 ? html`<span class="teleprompter-transcript" title=${this.liveTranscription}
                                       >Interviewer: “${this.liveTranscription}”</span
                                   >`
-                                : html`<span class="teleprompter-transcript">Fixed-angle right-to-left ticker</span>`
+                                : html`<span class="teleprompter-transcript">Listening in real time…</span>`
                         }
                     </div>
                     <div class="teleprompter-controls">
-                        <button class="tp-btn active" @click=${this._toggleTeleprompterPlay} title="Play / Pause ticker">
-                            ${this.teleprompterPlaying ? '⏸' : '▶'}
-                        </button>
-                        <button class="tp-btn" @click=${this._cycleTeleprompterSpeed} title="Cycle scroll speed">
-                            ${this.teleprompterSpeed}x
+                        <button class="tp-btn active" @click=${this._toggleTeleprompterPlay} title="Play / Pause">
+                            ${this.teleprompterPlaying ? '⏸ Pause' : '▶ Play'}
                         </button>
                         <button class="tp-btn" @click=${() => this._resetTeleprompterPosition()} title="Replay from start">↺</button>
-                        <button class="tp-btn" @click=${this._toggleTeleprompter} title="Hide teleprompter">✕</button>
+                        <button class="tp-btn" @click=${this._toggleTeleprompter} title="Exit Teleprompter (${isMac ? 'Cmd+Shift+T' : 'Ctrl+Shift+T'})">
+                            Exit
+                        </button>
                     </div>
                 </div>
                 <div class="teleprompter-viewport">
                     <span class="teleprompter-track">${spokenText}</span>
+                </div>
+                <div class="teleprompter-hint">
+                    ${isMac ? 'Cmd+Shift+T' : 'Ctrl+Shift+T'} to toggle · Speed &amp; size in Settings → Teleprompter
                 </div>
             </div>
         `;
@@ -1682,7 +1702,7 @@ export class AssistantView extends LitElement {
 
         return html`
             ${this._renderTeleprompter()}
-            <div class="response-container" id="responseContainer"></div>
+            <div class="response-container" id="responseContainer" style=${this.teleprompterEnabled ? 'display:none' : ''}></div>
 
             ${
                 hasValidResponse

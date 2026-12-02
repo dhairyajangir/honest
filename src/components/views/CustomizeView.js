@@ -191,6 +191,9 @@ export class CustomizeView extends LitElement {
         autoWriteSpeed: { type: String },
         autoWriteTarget: { type: String },
         autoWriteDelay: { type: Number },
+        teleprompterAutoInterview: { type: Boolean },
+        teleprompterSpeed: { type: Number },
+        teleprompterFontSize: { type: Number },
         onProfileChange: { type: Function },
         onLanguageChange: { type: Function },
         onImageQualityChange: { type: Function },
@@ -226,6 +229,9 @@ export class CustomizeView extends LitElement {
         this.autoWriteSpeed = '150wpm';
         this.autoWriteTarget = 'auto';
         this.autoWriteDelay = 500;
+        this.teleprompterAutoInterview = true;
+        this.teleprompterSpeed = 1.5;
+        this.teleprompterFontSize = 28;
     }
 
     connectedCallback() {
@@ -241,8 +247,15 @@ export class CustomizeView extends LitElement {
 
     async _loadFromStorage() {
         try {
-            const [prefs, keybinds] = await Promise.all([cheatingDaddy.storage.getPreferences(), cheatingDaddy.storage.getKeybinds()]);
+            const [prefs, keybinds, config] = await Promise.all([
+                cheatingDaddy.storage.getPreferences(),
+                cheatingDaddy.storage.getKeybinds(),
+                cheatingDaddy.storage.getConfig(),
+            ]);
             if (!this.isConnected) return;
+            this.teleprompterAutoInterview = config?.teleprompterAutoInterview !== false;
+            this.teleprompterSpeed = Number(config?.teleprompterSpeed) || 1.5;
+            this.teleprompterFontSize = Number(config?.teleprompterFontSize) || 28;
             this.googleSearchEnabled = prefs.googleSearchEnabled ?? true;
             this.backgroundTransparency = prefs.backgroundTransparency ?? 0.8;
             this.fontSize = prefs.fontSize ?? 20;
@@ -334,6 +347,7 @@ export class CustomizeView extends LitElement {
             switchKey: isMac ? 'Cmd+Shift+K' : 'Ctrl+Shift+K',
             autoWrite: isMac ? 'Cmd+Alt+W' : 'Ctrl+Alt+W',
             autoWriteCancel: isMac ? 'Cmd+Alt+D' : 'Alt+D',
+            toggleTeleprompter: isMac ? 'Cmd+Shift+T' : 'Ctrl+Shift+T',
         };
     }
 
@@ -361,6 +375,11 @@ export class CustomizeView extends LitElement {
                 key: 'autoWriteCancel',
                 name: 'Cancel Auto-Write',
                 description: 'Immediately cancel and stop background auto-writing (Alt+D)',
+            },
+            {
+                key: 'toggleTeleprompter',
+                name: 'Toggle Teleprompter',
+                description: 'Show or hide the full-screen fixed-angle Teleprompter (Cmd+Shift+T)',
             },
             { key: 'previousResponse', name: 'Previous Response', description: 'Move to previous AI response' },
             { key: 'nextResponse', name: 'Next Response', description: 'Move to next AI response' },
@@ -827,12 +846,72 @@ export class CustomizeView extends LitElement {
         `;
     }
 
+    renderTeleprompterSection() {
+        return html`
+            <section class="surface">
+                <div class="surface-title">Teleprompter (Interview Mode)</div>
+                <div class="settings-stack">
+                    <label class="checkbox-row">
+                        <input
+                            type="checkbox"
+                            .checked=${this.teleprompterAutoInterview}
+                            @change=${async e => {
+                                this.teleprompterAutoInterview = e.target.checked;
+                                await cheatingDaddy.storage.updateConfig('teleprompterAutoInterview', this.teleprompterAutoInterview);
+                                this.requestUpdate();
+                            }}
+                        />
+                        <span>Auto-enable full-screen Teleprompter in Job Interview mode</span>
+                    </label>
+                    <div class="form-group">
+                        <div class="slider-header">
+                            <label class="form-label">Scroll Speed</label>
+                            <span class="slider-value">${this.teleprompterSpeed}x</span>
+                        </div>
+                        <input
+                            class="slider-input"
+                            type="range"
+                            min="0.75"
+                            max="2.5"
+                            step="0.25"
+                            .value=${this.teleprompterSpeed}
+                            @input=${async e => {
+                                this.teleprompterSpeed = parseFloat(e.target.value);
+                                await cheatingDaddy.storage.updateConfig('teleprompterSpeed', this.teleprompterSpeed);
+                                this.requestUpdate();
+                            }}
+                        />
+                    </div>
+                    <div class="form-group">
+                        <div class="slider-header">
+                            <label class="form-label">Teleprompter Font Size</label>
+                            <span class="slider-value">${this.teleprompterFontSize}px</span>
+                        </div>
+                        <input
+                            class="slider-input"
+                            type="range"
+                            min="18"
+                            max="44"
+                            step="2"
+                            .value=${this.teleprompterFontSize}
+                            @input=${async e => {
+                                this.teleprompterFontSize = parseInt(e.target.value, 10);
+                                await cheatingDaddy.storage.updateConfig('teleprompterFontSize', this.teleprompterFontSize);
+                                this.requestUpdate();
+                            }}
+                        />
+                    </div>
+                </div>
+            </section>
+        `;
+    }
+
     render() {
         return html`
             <div class="unified-page">
                 <div class="unified-wrap">
                     <div class="page-title">Settings</div>
-                    ${this.renderAudioSection()} ${this.renderLanguageSection()} ${this.renderAppearanceSection()} ${this.renderAutoWriteSection()}
+                    ${this.renderAudioSection()} ${this.renderLanguageSection()} ${this.renderAppearanceSection()} ${this.renderTeleprompterSection()} ${this.renderAutoWriteSection()}
                     ${this.renderKeyboardSection()} ${this.renderPrivacySection()}
                 </div>
             </div>

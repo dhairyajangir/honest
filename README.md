@@ -8,13 +8,13 @@
 
 **Website:** https://dhairyajangir.github.io/honest/
 
-## Download (`v0.0.9`)
+## Download (`v0.1.0`)
 
-- **macOS (Apple Silicon):** [honest-0.0.9-arm64.dmg](https://github.com/dhairyajangir/honest/releases/download/v0.0.9/honest-0.0.9-arm64.dmg)
-- **Windows (x64 Installer):** [honest-0.0.9.Setup.exe](https://github.com/dhairyajangir/honest/releases/download/v0.0.9/honest-0.0.9.Setup.exe)
+- **macOS (Apple Silicon):** [honest-0.1.0-arm64.dmg](https://github.com/dhairyajangir/honest/releases/download/v0.1.0/honest-0.1.0-arm64.dmg)
+- **Windows (x64 Installer):** [honest-0.1.0.Setup.exe](https://github.com/dhairyajangir/honest/releases/download/v0.1.0/honest-0.1.0.Setup.exe)
 - **Latest Release:** https://github.com/dhairyajangir/honest/releases/latest
 - **All Releases:** https://github.com/dhairyajangir/honest/releases
-- **Changelog (`v0.0.1` → `v0.0.9`):** [CHANGELOG.md](./CHANGELOG.md)
+- **Changelog (`v0.0.1` → `v0.1.0`):** [CHANGELOG.md](./CHANGELOG.md)
 
 ## Features
 
@@ -37,6 +37,7 @@
 | `Cmd + Enter` | `Ctrl + Enter` | Start session / Capture screen & answer |
 | `Cmd + Shift + Enter` | `Ctrl + Shift + Enter` | Queue multi-screen capture |
 | `Cmd + Shift + L` | `Ctrl + Shift + L` | Capture MCQ & pulse answer on Caps Lock LED |
+| `Cmd + Shift + T` | `Ctrl + Shift + T` | Toggle full-screen Teleprompter |
 | `Cmd + Alt + W` | `Ctrl + Alt + W` | Start / Pause / Resume Auto-Write |
 | `Cmd + Alt + D` | `Alt + D` | Cancel Auto-Write |
 | `Cmd + Shift + M` | `Ctrl + M` | Toggle click-through mode |

@@ -215,6 +215,7 @@ export class HelpView extends LitElement {
             ['Solve Question / Solve All Queued', this.keybinds.nextStep],
             ['Auto-Write Answer (Pause/Resume)', this.keybinds.autoWrite || (cheatingDaddy.isMacOS ? 'Cmd+Alt+W' : 'Ctrl+Alt+W')],
             ['Cancel Auto-Write', this.keybinds.autoWriteCancel || (cheatingDaddy.isMacOS ? 'Cmd+Alt+D' : 'Alt+D')],
+            ['Toggle Teleprompter', this.keybinds.toggleTeleprompter || (cheatingDaddy.isMacOS ? 'Cmd+Shift+T' : 'Ctrl+Shift+T')],
             ['Pulse Caps Lock LED (MCQ)', this.keybinds.pulseCapsLed || (cheatingDaddy.isMacOS ? 'Cmd+Shift+L' : 'Ctrl+Shift+L')],
             ['Previous Response', this.keybinds.previousResponse],
             ['Next Response', this.keybinds.nextResponse],

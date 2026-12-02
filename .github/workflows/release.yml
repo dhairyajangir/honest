@@ -45,7 +45,7 @@ jobs:
         run: |
           clang -O2 -Wall -Wextra -framework IOKit -framework ApplicationServices -framework CoreGraphics src/native/caps-led.c -o src/assets/caps-led-darwin
           swiftc -O src/native/ocr.swift -o src/assets/ocr-darwin
-          chmod +x src/assets/caps-led-darwin src/assets/ocr-darwin
+          chmod +x src/assets/SystemAudioDump src/assets/caps-led-darwin src/assets/ocr-darwin
 
       - name: Run tests
         run: npm test
