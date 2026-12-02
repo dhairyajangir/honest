@@ -1,5 +1,5 @@
 // renderer.js
-const { ipcRenderer } = require('electron');
+const { ipcRenderer } = window.electronAPI || (window.require ? window.require('electron') : {});
 
 let mediaStream = null;
 let screenshotInterval = null;
@@ -15,8 +15,9 @@ let offscreenCanvas = null;
 let offscreenContext = null;
 let currentImageQuality = 'medium'; // Store current image quality for manual screenshots
 
-const isLinux = process.platform === 'linux';
-const isMacOS = process.platform === 'darwin';
+const runtimePlatform = window.electronAPI?.platform || (typeof process !== 'undefined' ? process.platform : '');
+const isLinux = runtimePlatform === 'linux';
+const isMacOS = runtimePlatform === 'darwin';
 
 // ============ STORAGE API ============
 // Wrapper for IPC-based storage access

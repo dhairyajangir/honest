@@ -15,22 +15,65 @@ export class AICustomizeView extends LitElement {
                 flex: 1;
                 display: flex;
                 flex-direction: column;
+                padding: 0;
+                overflow: hidden;
             }
-            .form-grid {
+            .ai-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 24px;
+                padding: 16px 20px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            }
+            .ai-row-info {
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+            }
+            .ai-row-label {
+                font-size: 13.5px;
+                font-weight: 500;
+                letter-spacing: -0.01em;
+                color: var(--text-primary);
+            }
+            .ai-row-desc {
+                font-size: 12px;
+                color: var(--text-muted);
+            }
+            .ai-editor-wrap {
                 flex: 1;
                 display: flex;
                 flex-direction: column;
+                gap: 10px;
+                padding: 16px 20px 18px;
+                min-height: 0;
             }
-            .form-group.vertical {
-                flex: 1;
+            .ai-editor-top {
                 display: flex;
-                flex-direction: column;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+            }
+            .char-pill {
+                font-family: var(--font-mono);
+                font-variant-numeric: tabular-nums;
+                font-size: 11px;
+                color: var(--text-muted);
+                background: var(--bg-elevated);
+                border: 1px solid rgba(255, 255, 255, 0.08);
+                border-radius: 9999px;
+                padding: 2px 9px;
             }
             textarea.control {
                 flex: 1;
                 resize: none;
                 overflow-y: auto;
-                min-height: 0;
+                min-height: 140px;
+                padding: 12px 14px;
+                line-height: 1.55;
+                font-size: 13px;
+                background: var(--bg-app);
             }
         `,
     ];
@@ -103,28 +146,35 @@ export class AICustomizeView extends LitElement {
         return html`
             <div class="unified-page">
                 <div class="unified-wrap">
-                    <div>
+                    <div class="page-header">
                         <div class="page-title">AI Context</div>
+                        <div class="page-subtitle">Choose your active assistant profile and custom session instructions.</div>
                     </div>
 
                     <section class="surface">
-                        <div class="form-grid">
-                            <div class="form-group">
-                                <label class="form-label">Profile</label>
-                                <select class="control" .value=${this.selectedProfile} @change=${this._handleProfileChange}>
-                                    ${profiles.map(profile => html`<option value=${profile.value}>${profile.label}</option>`)}
-                                </select>
+                        <div class="ai-row">
+                            <div class="ai-row-info">
+                                <span class="ai-row-label">Active Profile</span>
+                                <span class="ai-row-desc">Shapes tone, formatting, and prompt strategy</span>
                             </div>
-                            <div class="form-group vertical">
-                                <label class="form-label">Custom Instructions</label>
-                                <textarea
-                                    class="control"
-                                    placeholder="Resume details, role requirements, constraints..."
-                                    .value=${this._context}
-                                    @input=${e => this._saveContext(e.target.value)}
-                                ></textarea>
-                                <div class="form-help">Sent as context at session start. Keep it short.</div>
+                            <select class="control" .value=${this.selectedProfile} @change=${this._handleProfileChange}>
+                                ${profiles.map(profile => html`<option value=${profile.value}>${profile.label}</option>`)}
+                            </select>
+                        </div>
+                        <div class="ai-editor-wrap">
+                            <div class="ai-editor-top">
+                                <div class="ai-row-info">
+                                    <span class="ai-row-label">Custom Instructions</span>
+                                    <span class="ai-row-desc">Sent as context at session start — auto-saved as you type</span>
+                                </div>
+                                <span class="char-pill">${(this._context || '').length} chars</span>
                             </div>
+                            <textarea
+                                class="control"
+                                placeholder="Resume details, role requirements, preferred answer style, constraints..."
+                                .value=${this._context}
+                                @input=${e => this._saveContext(e.target.value)}
+                            ></textarea>
                         </div>
                     </section>
                 </div>

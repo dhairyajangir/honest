@@ -186,7 +186,8 @@ export class AssistantView extends LitElement {
         .response-actions-left {
             display: flex;
             align-items: center;
-            gap: 8px;
+            flex-wrap: wrap;
+            gap: 6px;
         }
 
         .autowrite-btn {
@@ -979,12 +980,25 @@ export class AssistantView extends LitElement {
         this.handleGlobalKeydown = e => {
             if (e.key === 'Escape' && this.isAutoWriting) {
                 this.handleAutoWriteToggle();
+                return;
+            }
+            if (!this.teleprompterEnabled) return;
+            const target = e.composedPath?.()[0] || e.target;
+            const tag = target?.tagName?.toLowerCase?.();
+            if (tag === 'input' || tag === 'textarea' || target?.isContentEditable) return;
+
+            if (e.code === 'Space' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+                e.preventDefault();
+                this._toggleTeleprompterPlay();
+            } else if (e.key === ']' || e.key === '[') {
+                e.preventDefault();
+                this._stepTeleprompterSpeed(e.key === ']' ? 1 : -1);
             }
         };
         window.addEventListener('keydown', this.handleGlobalKeydown);
 
         if (window.require) {
-            const { ipcRenderer } = window.require('electron');
+            const ipcRenderer = window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer;
 
             this.handlePreviousResponse = () => this.navigateToPreviousResponse();
             this.handleNextResponse = () => this.navigateToNextResponse();
@@ -1033,7 +1047,7 @@ export class AssistantView extends LitElement {
         }
 
         if (window.require) {
-            const { ipcRenderer } = window.require('electron');
+            const ipcRenderer = window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer;
             if (this.handlePreviousResponse) ipcRenderer.removeListener('navigate-previous-response', this.handlePreviousResponse);
             if (this.handleNextResponse) ipcRenderer.removeListener('navigate-next-response', this.handleNextResponse);
             if (this.handleScrollUp) ipcRenderer.removeListener('scroll-response-up', this.handleScrollUp);
@@ -1377,7 +1391,7 @@ export class AssistantView extends LitElement {
         this._tpLastTs = 0;
         const step = ts => {
             this._tpRafId = requestAnimationFrame(step);
-            if (!this.teleprompterEnabled || !this.teleprompterPlaying) {
+            if (!this.teleprompterEnabled || !this.teleprompterPlaying || this._tpHovered) {
                 this._tpLastTs = ts;
                 return;
             }
@@ -1434,6 +1448,23 @@ export class AssistantView extends LitElement {
         try {
             await window.cheatingDaddy?.storage?.updateConfig('teleprompterSpeed', this.teleprompterSpeed);
         } catch (_) {}
+    }
+
+    async _stepTeleprompterSpeed(delta) {
+        const tiers = [0.75, 1, 1.5, 2, 2.5];
+        const currentIdx = tiers.indexOf(this.teleprompterSpeed);
+        const baseIdx = currentIdx === -1 ? 2 : currentIdx;
+        const nextIdx = Math.max(0, Math.min(tiers.length - 1, baseIdx + delta));
+        if (nextIdx === baseIdx) return;
+        this.teleprompterSpeed = tiers[nextIdx];
+        try {
+            await window.cheatingDaddy?.storage?.updateConfig('teleprompterSpeed', this.teleprompterSpeed);
+        } catch (_) {}
+    }
+
+    async _sendQuickFollowUp(prompt) {
+        if (!prompt || typeof this.onSendText !== 'function') return;
+        await this.onSendText(prompt);
     }
 
     updated(changedProperties) {
@@ -1676,8 +1707,11 @@ export class AssistantView extends LitElement {
                         }
                     </div>
                     <div class="teleprompter-controls">
-                        <button class="tp-btn active" @click=${this._toggleTeleprompterPlay} title="Play / Pause">
+                        <button class="tp-btn active" @click=${this._toggleTeleprompterPlay} title="Play / Pause (Space)">
                             ${this.teleprompterPlaying ? '⏸ Pause' : '▶ Play'}
+                        </button>
+                        <button class="tp-btn" @click=${this._cycleTeleprompterSpeed} title="Cycle scroll speed ([ / ])">
+                            ${this.teleprompterSpeed || 1.5}×
                         </button>
                         <button class="tp-btn" @click=${() => this._resetTeleprompterPosition()} title="Replay from start">↺</button>
                         <button class="tp-btn" @click=${this._toggleTeleprompter} title="Exit Teleprompter (${isMac ? 'Cmd+Shift+T' : 'Ctrl+Shift+T'})">
@@ -1685,11 +1719,20 @@ export class AssistantView extends LitElement {
                         </button>
                     </div>
                 </div>
-                <div class="teleprompter-viewport">
+                <div
+                    class="teleprompter-viewport"
+                    title="Hover to pause"
+                    @mouseenter=${() => {
+                        this._tpHovered = true;
+                    }}
+                    @mouseleave=${() => {
+                        this._tpHovered = false;
+                    }}
+                >
                     <span class="teleprompter-track">${spokenText}</span>
                 </div>
                 <div class="teleprompter-hint">
-                    ${isMac ? 'Cmd+Shift+T' : 'Ctrl+Shift+T'} to toggle · Speed &amp; size in Settings → Teleprompter
+                    ${isMac ? 'Cmd+Shift+T' : 'Ctrl+Shift+T'} toggle · Space pause · [ / ] speed · Hover to pause
                 </div>
             </div>
         `;
@@ -1760,6 +1803,27 @@ export class AssistantView extends LitElement {
                                       title="Toggle fixed-angle right-to-left Teleprompter"
                                   >
                                       <span>${this.teleprompterEnabled ? 'Teleprompter On' : 'Teleprompter'}</span>
+                                  </button>
+                                  <button
+                                      class="action-pill-btn"
+                                      @click=${() => this._sendQuickFollowUp('Rewrite the previous answer much more concisely in 2-3 sentences.')}
+                                      title="Make the answer shorter"
+                                  >
+                                      <span>Shorter</span>
+                                  </button>
+                                  <button
+                                      class="action-pill-btn"
+                                      @click=${() => this._sendQuickFollowUp('Format the previous answer as crisp, scannable bullet points.')}
+                                      title="Convert answer to bullet points"
+                                  >
+                                      <span>Bullets</span>
+                                  </button>
+                                  <button
+                                      class="action-pill-btn"
+                                      @click=${() => this._sendQuickFollowUp('Explain the previous answer in simpler, plain-English terms.')}
+                                      title="Simplify explanation"
+                                  >
+                                      <span>Simpler</span>
                                   </button>
                               </div>
                               ${

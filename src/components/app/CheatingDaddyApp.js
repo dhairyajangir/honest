@@ -36,7 +36,7 @@ export class CheatingDaddyApp extends LitElement {
             height: 100vh;
             margin: 0;
             overflow: hidden;
-            border: none;
+            border: 1px solid rgba(255, 255, 255, 0.07);
             border-radius: 14px;
             background: var(--bg-app);
         }
@@ -132,6 +132,177 @@ export class CheatingDaddyApp extends LitElement {
             border-color: var(--border-strong);
         }
 
+        /* ── Top-Right Theme + Hover Opacity Control ── */
+
+        .appearance-control {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            margin-right: 6px;
+        }
+
+        .theme-icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+            border: 1px solid rgba(128, 128, 128, 0.2);
+            border-radius: var(--radius-sm);
+            padding: 4px 7px;
+            cursor: pointer;
+            transition:
+                background 160ms ease,
+                color 160ms ease,
+                border-color 160ms ease;
+        }
+
+        .theme-icon-btn svg {
+            width: 13px;
+            height: 13px;
+            display: block;
+        }
+
+        .theme-icon-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            border-color: rgba(128, 128, 128, 0.36);
+        }
+
+        .top-left-actions {
+            -webkit-app-region: no-drag;
+            padding-left: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .top-icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+            border: 1px solid rgba(128, 128, 128, 0.2);
+            border-radius: var(--radius-sm);
+            padding: 4px 7px;
+            cursor: pointer;
+            transition:
+                background 160ms ease,
+                color 160ms ease,
+                border-color 160ms ease;
+        }
+
+        .top-icon-btn svg {
+            width: 13px;
+            height: 13px;
+            display: block;
+        }
+
+        .top-icon-btn:hover:not(:disabled) {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            border-color: rgba(128, 128, 128, 0.36);
+        }
+
+        .top-icon-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .top-icon-btn.quit:hover {
+            background: #ef4444;
+            color: #ffffff;
+            border-color: #dc2626;
+        }
+
+        .top-update-pill {
+            font-size: 11px;
+            color: var(--text-secondary);
+            padding-left: 2px;
+            white-space: nowrap;
+        }
+
+        .opacity-popover {
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            z-index: 10000;
+            width: 196px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--bg-surface);
+            border: 1px solid rgba(128, 128, 128, 0.22);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 150ms ease;
+        }
+
+        /* Invisible hover bridge so moving pointer from icon to popover stays open */
+        .opacity-popover::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 0;
+            right: 0;
+            height: 8px;
+        }
+
+        .appearance-control:hover .opacity-popover,
+        .appearance-control:focus-within .opacity-popover {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .opacity-popover-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .opacity-popover-val {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            color: var(--text-primary);
+        }
+
+        .opacity-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 5px;
+            border-radius: 9999px;
+            background: linear-gradient(
+                to right,
+                var(--text-primary) 0%,
+                var(--text-primary) var(--pct, 80%),
+                rgba(128, 128, 128, 0.25) var(--pct, 80%),
+                rgba(128, 128, 128, 0.25) 100%
+            );
+            outline: none;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        .opacity-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            background: var(--text-primary);
+            border: 2px solid var(--bg-surface);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+            cursor: pointer;
+        }
+
         .sidebar {
             width: 100%;
             min-width: 0;
@@ -142,7 +313,8 @@ export class CheatingDaddyApp extends LitElement {
             align-items: center;
             justify-content: space-between;
             gap: var(--space-md);
-            padding: 4px var(--space-md) 10px;
+            padding: 6px 20px 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
             flex-shrink: 0;
             transition:
                 height var(--transition),
@@ -181,7 +353,7 @@ export class CheatingDaddyApp extends LitElement {
             padding: 3px;
             border-radius: var(--radius-pill);
             background: var(--bg-surface);
-            border: none;
+            border: 1px solid rgba(255, 255, 255, 0.08);
             -webkit-app-region: no-drag;
             overflow-x: auto;
         }
@@ -190,7 +362,7 @@ export class CheatingDaddyApp extends LitElement {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 5px 12px;
+            padding: 6px 13px;
             border-radius: var(--radius-pill);
             color: var(--text-muted);
             font-size: 12px;
@@ -198,8 +370,9 @@ export class CheatingDaddyApp extends LitElement {
             cursor: pointer;
             white-space: nowrap;
             transition:
-                color var(--transition),
-                background var(--transition);
+                color 160ms ease,
+                background 160ms ease,
+                transform 120ms ease;
             border: none;
             background: none;
             width: auto;
@@ -211,9 +384,16 @@ export class CheatingDaddyApp extends LitElement {
             background: rgba(255, 255, 255, 0.04);
         }
 
+        .nav-item:active {
+            transform: scale(0.98);
+        }
+
         .nav-item.active {
             color: var(--text-primary);
             background: var(--bg-elevated);
+            box-shadow:
+                0 1px 2px rgba(0, 0, 0, 0.28),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.08);
         }
 
         .nav-item svg {
@@ -437,6 +617,8 @@ export class CheatingDaddyApp extends LitElement {
         _liveTranscription: { state: true },
         _whisperDownloading: { state: true },
         _localAiDownloadProgress: { state: true },
+        _theme: { state: true },
+        _opacity: { state: true },
     };
 
     constructor() {
@@ -467,6 +649,8 @@ export class CheatingDaddyApp extends LitElement {
         this._whisperDownloading = false;
         this._localAiDownloadProgress = { active: false, label: '', percentage: null };
         this._localVersion = '';
+        this._theme = 'dark';
+        this._opacity = 0.8;
 
         this._loadFromStorage();
         this._checkForUpdates();
@@ -497,6 +681,8 @@ export class CheatingDaddyApp extends LitElement {
             this.selectedScreenshotInterval = prefs.selectedScreenshotInterval || '5';
             this.selectedImageQuality = prefs.selectedImageQuality || 'medium';
             this.layoutMode = config.layout || 'normal';
+            this._theme = prefs.theme || 'dark';
+            this._opacity = prefs.backgroundTransparency ?? 0.8;
 
             this._storageLoaded = true;
             this.requestUpdate();
@@ -510,8 +696,8 @@ export class CheatingDaddyApp extends LitElement {
     connectedCallback() {
         super.connectedCallback();
 
-        if (window.require) {
-            const { ipcRenderer } = window.require('electron');
+        const ipcRenderer = window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer;
+        if (ipcRenderer) {
             this._onNewResponse = (_, response) => this.addNewResponse(response);
             this._onUpdateResponse = (_, response) => this.updateCurrentResponse(response);
             this._onUpdateStatus = (_, status) => this.setStatus(status);
@@ -553,8 +739,8 @@ export class CheatingDaddyApp extends LitElement {
     disconnectedCallback() {
         super.disconnectedCallback();
         this._stopTimer();
-        if (window.require) {
-            const { ipcRenderer } = window.require('electron');
+        const ipcRenderer = window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer;
+        if (ipcRenderer) {
             if (this._onNewResponse) ipcRenderer.removeListener('new-response', this._onNewResponse);
             if (this._onUpdateResponse) ipcRenderer.removeListener('update-response', this._onUpdateResponse);
             if (this._onUpdateStatus) ipcRenderer.removeListener('update-status', this._onUpdateStatus);
@@ -649,7 +835,7 @@ export class CheatingDaddyApp extends LitElement {
         if (this.currentView === 'assistant') {
             cheatingDaddy.stopCapture();
             if (window.require) {
-                const { ipcRenderer } = window.require('electron');
+                const ipcRenderer = window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer;
                 await ipcRenderer.invoke('close-session');
             }
             this.sessionActive = false;
@@ -668,22 +854,22 @@ export class CheatingDaddyApp extends LitElement {
     }
 
     async _handleMaximize() {
-        if (window.require) {
-            const { ipcRenderer } = window.require('electron');
+        const ipcRenderer = window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer;
+        if (ipcRenderer) {
             await ipcRenderer.invoke('window-maximize');
         }
     }
 
     async _handleAutoSize() {
-        if (window.require) {
-            const { ipcRenderer } = window.require('electron');
+        const ipcRenderer = window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer;
+        if (ipcRenderer) {
             await ipcRenderer.invoke('window-autosize');
         }
     }
 
     async handleHideToggle() {
-        if (window.require) {
-            const { ipcRenderer } = window.require('electron');
+        const ipcRenderer = window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer;
+        if (ipcRenderer) {
             await ipcRenderer.invoke('toggle-window-visibility');
         }
     }
@@ -768,15 +954,15 @@ export class CheatingDaddyApp extends LitElement {
     }
 
     async handleAPIKeyHelp() {
-        if (window.require) {
-            const { ipcRenderer } = window.require('electron');
+        const ipcRenderer = window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer;
+        if (ipcRenderer) {
             await ipcRenderer.invoke('open-external', 'https://github.com/dhairyajangir/honest');
         }
     }
 
     async handleGroqAPIKeyHelp() {
-        if (window.require) {
-            const { ipcRenderer } = window.require('electron');
+        const ipcRenderer = window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer;
+        if (ipcRenderer) {
             await ipcRenderer.invoke('open-external', 'https://console.groq.com/keys');
         }
     }
@@ -810,8 +996,8 @@ export class CheatingDaddyApp extends LitElement {
     }
 
     async handleExternalLinkClick(url) {
-        if (window.require) {
-            const { ipcRenderer } = window.require('electron');
+        const ipcRenderer = window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer;
+        if (ipcRenderer) {
             await ipcRenderer.invoke('open-external', url);
         }
     }
@@ -840,7 +1026,7 @@ export class CheatingDaddyApp extends LitElement {
         super.updated(changedProperties);
 
         if (changedProperties.has('currentView') && window.require) {
-            const { ipcRenderer } = window.require('electron');
+            const ipcRenderer = window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer;
             ipcRenderer.send('view-changed', this.currentView);
         }
     }
@@ -992,9 +1178,7 @@ export class CheatingDaddyApp extends LitElement {
 
         return html`
             <div class="sidebar ${this._isLiveMode() ? 'hidden' : ''}">
-                <div class="sidebar-brand">
-                    <h1>HONEST</h1>
-                </div>
+                <div class="sidebar-brand" aria-hidden="true"></div>
                 <nav class="sidebar-nav">
                     ${items.map(
                         item => html`
@@ -1071,6 +1255,64 @@ export class CheatingDaddyApp extends LitElement {
         `;
     }
 
+    async _toggleThemeMode() {
+        const nextTheme = this._theme === 'light' ? 'dark' : 'light';
+        this._theme = nextTheme;
+        try {
+            await cheatingDaddy.theme.save(nextTheme);
+            const colors = cheatingDaddy.theme.get(nextTheme);
+            cheatingDaddy.theme.applyBackgrounds(colors.background, this._opacity);
+        } catch (e) {
+            console.error('Failed to toggle theme:', e);
+        }
+        this.requestUpdate();
+    }
+
+    async _handleQuickOpacityChange(e) {
+        const val = parseFloat(e.target.value);
+        this._opacity = Number.isFinite(val) ? val : 0.8;
+        try {
+            await cheatingDaddy.storage.updatePreference('backgroundTransparency', this._opacity);
+            const colors = cheatingDaddy.theme.get(this._theme);
+            cheatingDaddy.theme.applyBackgrounds(colors.background, this._opacity);
+        } catch (err) {
+            console.error('Failed to update opacity:', err);
+        }
+        this.requestUpdate();
+    }
+
+    async _handleCheckAndInstallUpdate() {
+        if (this._isUpdating) return;
+        this._isUpdating = true;
+        this._updateStatusText = 'Checking…';
+        this.requestUpdate();
+        try {
+            const res = await cheatingDaddy.installUpdate();
+            if (res && res.upToDate) {
+                this._updateStatusText = `Up to date (v${res.latestVersion})`;
+                this._isUpdating = false;
+            } else if (res && !res.success && res.error) {
+                this._updateStatusText = `Update failed`;
+                this._isUpdating = false;
+            }
+        } catch (err) {
+            this._updateStatusText = `Update failed`;
+            this._isUpdating = false;
+        }
+        this.requestUpdate();
+        setTimeout(() => {
+            if (!this._isUpdating) {
+                this._updateStatusText = '';
+                this.requestUpdate();
+            }
+        }, 4000);
+    }
+
+    async _quitApp() {
+        const ipcRenderer = window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer;
+        await ipcRenderer?.invoke('quit-application');
+    }
+
     render() {
         // Onboarding is fullscreen, no sidebar
         if (this.currentView === 'onboarding') {
@@ -1082,30 +1324,106 @@ export class CheatingDaddyApp extends LitElement {
         return html`
             <div class="app-shell">
                 <div class="top-drag-bar ${isLive ? 'hidden' : ''}">
-                    <div class="traffic-lights">
+                    <div class="top-left-actions">
                         <button
-                            class="traffic-light close"
-                            @click=${() => this.handleClose()}
-                            title="Hide overlay (${cheatingDaddy.isMacOS ? 'Cmd+\\' : 'Ctrl+\\'})"
-                        ></button>
-                        <button
-                            class="traffic-light minimize"
-                            @click=${() => this._handleMinimize()}
-                            title="Hide overlay (${cheatingDaddy.isMacOS ? 'Cmd+\\' : 'Ctrl+\\'})"
-                        ></button>
-                        <button class="traffic-light maximize" @click=${() => this._handleMaximize()} title="Maximize"></button>
-                    </div>
-                    <div class="drag-region"></div>
-                    <div style="-webkit-app-region: no-drag; padding-right: 12px; display: flex; align-items: center;">
-                        <button class="window-action" @click=${() => this._handleAutoSize()} title="Restore a comfortable window size">
-                            Auto-size
+                            class="top-icon-btn quit"
+                            @click=${() => this._quitApp()}
+                            title="Quit App"
+                            aria-label="Quit App"
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                                <line x1="12" y1="2" x2="12" y2="12" />
+                            </svg>
                         </button>
                         <button
-                            class="hide-pill"
+                            class="top-icon-btn"
+                            @click=${() => this.handleOpenExternal('https://github.com/dhairyajangir/honest')}
+                            title="Open HONEST on GitHub"
+                            aria-label="Open GitHub"
+                        >
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
+                            </svg>
+                        </button>
+                        ${
+                            this._updateAvailable || this._isUpdating || this._updateStatusText
+                                ? html`
+                                      <button
+                                          class="top-icon-btn"
+                                          ?disabled=${this._isUpdating}
+                                          @click=${() => this._handleCheckAndInstallUpdate()}
+                                          title=${this._updateStatusText || 'Install Available Update'}
+                                          aria-label="Install Available Update"
+                                      >
+                                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                              <polyline points="7 10 12 15 17 10" />
+                                              <line x1="12" y1="15" x2="12" y2="3" />
+                                          </svg>
+                                      </button>
+                                      ${this._updateStatusText ? html`<span class="top-update-pill">${this._updateStatusText}</span>` : ''}
+                                  `
+                                : ''
+                        }
+                    </div>
+                    <div class="drag-region"></div>
+                    <div style="-webkit-app-region: no-drag; padding-right: 12px; display: flex; align-items: center; gap: 6px;">
+                        <div class="appearance-control" style="margin-right: 0;">
+                            <button
+                                class="theme-icon-btn"
+                                @click=${() => this._toggleThemeMode()}
+                                title=${this._theme === 'light' ? 'Switch to Dark Mode (Hover for Opacity)' : 'Switch to Light Mode (Hover for Opacity)'}
+                                aria-label="Toggle Light/Dark theme"
+                            >
+                                ${
+                                    this._theme === 'light'
+                                        ? html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`
+                                        : html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`
+                                }
+                            </button>
+                            <div class="opacity-popover">
+                                <div class="opacity-popover-head">
+                                    <span>Opacity</span>
+                                    <span class="opacity-popover-val">${Math.round((this._opacity ?? 0.8) * 100)}%</span>
+                                </div>
+                                <input
+                                    class="opacity-slider"
+                                    style="--pct: ${Math.round((this._opacity ?? 0.8) * 100)}%"
+                                    type="range"
+                                    min="0"
+                                    max="1"
+                                    step="0.01"
+                                    .value=${this._opacity ?? 0.8}
+                                    @input=${e => this._handleQuickOpacityChange(e)}
+                                />
+                            </div>
+                        </div>
+                        <button
+                            class="top-icon-btn"
+                            @click=${() => this._handleAutoSize()}
+                            title="Auto-size window"
+                            aria-label="Auto-size window"
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="15 3 21 3 21 9" />
+                                <polyline points="9 21 3 21 3 15" />
+                                <line x1="21" y1="3" x2="14" y2="10" />
+                                <line x1="3" y1="21" x2="10" y2="14" />
+                            </svg>
+                        </button>
+                        <button
+                            class="top-icon-btn"
                             @click=${() => this.handleHideToggle()}
                             title="Hide overlay (${cheatingDaddy.isMacOS ? 'Cmd+\\' : 'Ctrl+\\'})"
+                            aria-label="Hide overlay"
                         >
-                            Hide (${cheatingDaddy.isMacOS ? '⌘\\' : 'Ctrl+\\'})
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                                <line x1="2" y1="2" x2="22" y2="22" />
+                            </svg>
                         </button>
                     </div>
                 </div>

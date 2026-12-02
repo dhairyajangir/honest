@@ -34,8 +34,8 @@ export class HistoryView extends LitElement {
             }
 
             .list-shell {
-                border: 1px solid var(--border);
-                border-radius: var(--radius-md);
+                border: 1px solid rgba(255, 255, 255, 0.08);
+                border-radius: 12px;
                 background: var(--bg-surface);
                 overflow: hidden;
                 flex: 1;
@@ -52,45 +52,54 @@ export class HistoryView extends LitElement {
             .session-card {
                 width: 100%;
                 border: none;
-                border-bottom: 1px solid var(--border);
+                border-bottom: 1px solid rgba(255, 255, 255, 0.07);
                 background: transparent;
                 text-align: left;
-                padding: var(--space-sm) var(--space-md);
+                padding: 14px 18px;
                 cursor: pointer;
-                transition: background var(--transition);
+                transition: background 160ms ease;
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                gap: var(--space-sm);
+                gap: 16px;
+            }
+
+            .session-card:last-child {
+                border-bottom: none;
             }
 
             .session-card:hover {
-                background: var(--bg-hover);
+                background: rgba(255, 255, 255, 0.035);
             }
 
             .session-left {
                 display: flex;
                 flex-direction: column;
-                gap: 2px;
+                gap: 3px;
             }
 
             .session-profile {
                 color: var(--text-primary);
-                font-size: var(--font-size-sm);
+                font-size: 13.5px;
+                font-weight: 500;
+                letter-spacing: -0.01em;
             }
 
             .session-date {
                 color: var(--text-muted);
-                font-size: var(--font-size-xs);
+                font-size: 12px;
             }
 
             .session-badge {
-                color: var(--text-secondary);
-                font-size: var(--font-size-xs);
+                color: var(--text-primary);
+                font-family: var(--font-mono);
+                font-variant-numeric: tabular-nums;
+                font-size: 11.5px;
+                font-weight: 500;
                 background: var(--bg-elevated);
-                border: 1px solid var(--border);
-                border-radius: var(--radius-sm);
-                padding: 2px 8px;
+                border: 1px solid rgba(255, 255, 255, 0.08);
+                border-radius: 9999px;
+                padding: 3px 10px;
                 white-space: nowrap;
             }
 
@@ -447,7 +456,10 @@ export class HistoryView extends LitElement {
     renderListView() {
         const filteredSessions = this.getFilteredSessions();
         return html`
-            <div class="page-title">History</div>
+            <div class="page-header">
+                <div class="page-title">History</div>
+                <div class="page-subtitle">Review past sessions, transcripts, and screen analyses.</div>
+            </div>
 
             <div class="search-wrap">
                 <svg

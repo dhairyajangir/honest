@@ -1,6 +1,21 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v0.1.0`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.0`).
+
+---
+
+## [v1.5.0](https://github.com/dhairyajangir/honest/releases/tag/v1.5.0) — Minimal UI Redesign, Electron Security Hardening & Top-Bar Controls
+
+### What Improved
+- **Minimalist Settings Redesign (`CustomizeView.js`)**: Rebuilt Settings with a sticky category rail (`General`, `API Keys`, `Appearance`, `Teleprompter`, `Auto-Write`, `Caps Lock LED`, `Shortcuts`, `Privacy & Data`), unified hairline-bordered cards, segmented controls, pill toggle switches, aligned precision slider bars with live typography/teleprompter preview strips, filterable shortcuts, and a solid red **Delete all data** button.
+- **Centered Home Launchpad (`MainView.js`)**: Centered Home with a larger, theme-adaptive `HONEST.` wordmark SVG (`src/assets/wordmark.svg`), AI Engine segmented control (`Cloud / API` vs `Local AI`), Session Mode selector with crisp dropdown chevron, and color-only smooth hover transitions. Transferred **API Keys** and **Caps Lock LED** configuration cleanly into **Settings**.
+- **Consistent Minimal UI Across All Views (`sharedPageStyles.js`, `AICustomizeView.js`, `HistoryView.js`, `HelpView.js`)**: Unified typography, spacing, `1px` hairline surfaces, character counter pill in AI Context, and clean session rows in History.
+- **Top-Bar Window Controls (`CheatingDaddyApp.js`)**:
+  - Top-left: Dedicated **Quit**, **GitHub**, and conditional **Update Available** icon buttons (shown only when an update is available), replacing simulated traffic-light dots and removing the redundant top-left `HONEST` label.
+  - Top-right: **Theme Toggle** (Sun/Moon click to switch Light/Dark) with a **hover-revealed Opacity slider** (`0%`–`100%`), plus dedicated **Auto-size** and **Hide** icon buttons.
+- **Teleprompter & Assistant Polish (`AssistantView.js`)**: Added **pause-on-hover**, `Space` play/pause, `[` / `]` speed hotkeys, speed pill button, and one-click follow-up chips (`Shorter`, `Bullets`, `Simpler`).
+- **Electron Security Hardening (`src/preload.js`, `src/utils/window.js`)**: Enabled `contextIsolation: true` and `nodeIntegration: false`, exposing `window.electronAPI` via `contextBridge` with `WeakMap`-tracked IPC listeners across all renderer views.
+- **CI Workflow (`.github/workflows/ci.yml`)**: Added automated `npm test` runs on pushes and pull requests to `main`.
 
 ---
 

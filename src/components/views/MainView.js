@@ -27,23 +27,25 @@ export class MainView extends LitElement {
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: flex-start;
+            justify-content: center;
             overflow-y: auto;
-            padding: 28px var(--space-lg) 40px;
+            padding: 24px var(--space-lg) 32px;
         }
 
         .form-wrapper {
             width: 100%;
-            max-width: 560px;
+            max-width: 580px;
+            margin: auto 0;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 16px;
         }
 
         .page-title {
-            font-size: 24px;
-            font-weight: var(--font-weight-semibold);
-            letter-spacing: -0.02em;
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: -0.025em;
+            line-height: 1.25;
             color: var(--text-primary);
             margin-bottom: 2px;
             display: flex;
@@ -63,9 +65,10 @@ export class MainView extends LitElement {
         }
 
         .page-subtitle {
-            font-size: var(--font-size-sm);
+            font-size: 13px;
             color: var(--text-secondary);
-            margin-bottom: var(--space-sm);
+            line-height: 1.5;
+            margin-bottom: 6px;
         }
 
         /* ── Cloud promo card ── */
@@ -141,27 +144,31 @@ export class MainView extends LitElement {
         }
 
         .config-section {
-            border: none;
-            border-radius: var(--radius-md);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
             background: var(--bg-surface);
             overflow: hidden;
-            transition: background var(--transition);
+            transition:
+                background 160ms ease,
+                border-color 160ms ease;
         }
 
         .config-section:hover {
-            background: #1b1e24;
+            background: rgba(255, 255, 255, 0.025);
+            border-color: rgba(255, 255, 255, 0.14);
         }
 
         .config-section[open] {
             background: var(--bg-surface);
+            border-color: rgba(255, 255, 255, 0.1);
         }
 
         .config-summary {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: var(--space-md);
-            padding: 13px 16px;
+            gap: 16px;
+            padding: 15px 18px;
             cursor: pointer;
             list-style: none;
         }
@@ -201,9 +208,9 @@ export class MainView extends LitElement {
         .config-content {
             display: flex;
             flex-direction: column;
-            gap: var(--space-md);
-            padding: 14px;
-            border-top: 1px solid var(--border);
+            gap: 14px;
+            padding: 16px 18px;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
         }
 
         .config-note {
@@ -342,22 +349,25 @@ export class MainView extends LitElement {
         .start-button {
             position: relative;
             overflow: hidden;
-            background: #e2e5ea;
-            color: #121316;
-            border: none;
-            padding: 12px 20px;
-            border-radius: var(--radius-pill);
-            font-size: var(--font-size-base);
-            font-weight: var(--font-weight-semibold);
+            background: var(--text-primary);
+            color: var(--bg-app);
+            border: 1px solid rgba(128, 128, 128, 0.22);
+            padding: 13px 20px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
             cursor: pointer;
             width: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: var(--space-sm);
+            gap: 8px;
             transition:
-                background var(--transition),
-                opacity var(--transition);
+                background 200ms ease,
+                color 200ms ease,
+                border-color 200ms ease,
+                opacity 160ms ease;
         }
 
         .start-button .btn-label {
@@ -368,8 +378,196 @@ export class MainView extends LitElement {
             gap: var(--space-sm);
         }
 
-        .start-button:hover {
-            background: #ffffff;
+        .start-button:hover:not(.disabled) {
+            background: var(--accent-hover, #ffffff);
+            border-color: rgba(128, 128, 128, 0.35);
+        }
+
+        .start-button:active:not(.disabled) {
+            opacity: 0.92;
+        }
+
+        /* ── Brand Hero & Minimal Home Card ── */
+
+        .brand-hero {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 8px;
+            padding-bottom: 4px;
+        }
+
+        .brand-wordmark {
+            height: 64px;
+            width: auto;
+            max-width: 100%;
+            display: block;
+            user-select: none;
+        }
+
+        .brand-wordmark .wm-letter {
+            font-family: 'Arial Black', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            font-weight: 900;
+            font-size: 168px;
+            fill: var(--bg-app);
+            stroke: var(--text-primary);
+            stroke-width: 5;
+            stroke-linejoin: round;
+            paint-order: stroke fill;
+        }
+
+        .brand-meta {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .home-card {
+            background: var(--bg-surface);
+            border: 1px solid rgba(128, 128, 128, 0.18);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: border-color 180ms ease;
+        }
+
+        .home-card:hover {
+            border-color: rgba(128, 128, 128, 0.28);
+        }
+
+        .home-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 15px 18px;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.14);
+            transition: background 180ms ease;
+        }
+
+        .home-row:last-child {
+            border-bottom: none;
+        }
+
+        .home-row:hover {
+            background: rgba(128, 128, 128, 0.06);
+        }
+
+        .home-row-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .home-row-label {
+            font-size: 13.5px;
+            font-weight: 500;
+            letter-spacing: -0.01em;
+            color: var(--text-primary);
+        }
+
+        .home-row-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .home-row-control {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .home-select {
+            width: 224px;
+            appearance: none;
+            -webkit-appearance: none;
+            background-color: var(--bg-elevated);
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%238b919c' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 10px center;
+            background-repeat: no-repeat;
+            background-size: 14px;
+            color: var(--text-primary);
+            border: 1px solid rgba(128, 128, 128, 0.2);
+            border-radius: 8px;
+            padding: 8px 32px 8px 12px;
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            transition:
+                border-color 180ms ease,
+                background-color 180ms ease,
+                color 180ms ease;
+        }
+
+        .home-select:hover {
+            border-color: rgba(128, 128, 128, 0.36);
+            background-color: var(--bg-hover);
+        }
+
+        .home-select:focus {
+            outline: none;
+            border-color: var(--text-primary);
+        }
+
+        .segmented {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px;
+            border-radius: 9px;
+            background: var(--bg-elevated);
+            border: 1px solid rgba(128, 128, 128, 0.18);
+            gap: 2px;
+        }
+
+        .seg-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition:
+                background 180ms ease,
+                color 180ms ease;
+        }
+
+        .seg-btn:hover:not(.active) {
+            color: var(--text-primary);
+            background: rgba(128, 128, 128, 0.1);
+        }
+
+        .seg-btn.active {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+        }
+
+        .ready-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 11px;
+            border-radius: 9999px;
+            background: var(--bg-elevated);
+            border: 1px solid rgba(128, 128, 128, 0.18);
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .ready-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--success);
         }
 
         .start-button.disabled {
@@ -1220,180 +1418,64 @@ export class MainView extends LitElement {
     }
 
     _renderByokMode() {
+        const providerNames = {
+            auto: 'Auto Router',
+            deepseek: 'DeepSeek',
+            xai: 'xAI (Grok)',
+            groq: 'Groq',
+            openrouter: 'OpenRouter',
+            gemini: 'Gemini',
+        };
+        const activeProvider = providerNames[this._aiResponseProvider] || 'DeepSeek';
         return html`
-            <div class="form-group" style="margin-bottom: 10px;">
-                <label class="form-label" for="home-session-profile">Session Mode</label>
-                <select
-                    id="home-session-profile"
-                    .value=${this.selectedProfile}
-                    @change=${e => this._handleProfileChange(e)}
-                >
-                    <option value="interview">Job Interview (Teleprompter)</option>
-                    <option value="coding">Coding &amp; Technical Interview</option>
-                    <option value="exam">Exam Assistant</option>
-                    <option value="versatile_exam">Versatile Question Master</option>
-                    <option value="sales">Sales Call</option>
-                    <option value="meeting">Business Meeting</option>
-                    <option value="presentation">Presentation</option>
-                    <option value="negotiation">Negotiation</option>
-                </select>
-            </div>
-            <details class="config-section">
-                <summary class="config-summary"><span class="config-summary-text"><span class="config-summary-title">Caps Lock LED</span><span class="config-summary-description">Pulse MCQ answers (A=1, B=2, C=3, D=4) on keyboard LED</span></span>${this._renderConfigChevron()}</summary>
-                <div class="config-content">
-                    <label class="config-checkbox">
-                        <input
-                            type="checkbox"
-                            .checked=${this._ledEnabled}
-                            @change=${async e => {
-                                this._ledEnabled = e.target.checked;
-                                await cheatingDaddy.storage.updateConfig('ledEnabled', this._ledEnabled);
-                            }}
-                        />
-                        <span class="config-checkbox-text">
-                            <span class="config-summary-title">Enable Caps Lock LED signaling</span>
-                            <span class="config-summary-description">Works on macOS (Accessibility permission) & Windows; restores initial Caps Lock state</span>
-                        </span>
-                    </label>
-                    <label class="config-checkbox">
-                        <input
-                            type="checkbox"
-                            .checked=${this._ledAutoPulseMcq}
-                            @change=${async e => {
-                                this._ledAutoPulseMcq = e.target.checked;
-                                await cheatingDaddy.storage.updateConfig('ledAutoPulseMcq', this._ledAutoPulseMcq);
-                            }}
-                        />
-                        <span class="config-checkbox-text">
-                            <span class="config-summary-title">Auto-pulse on MCQ answers</span>
-                            <span class="config-summary-description">Also available anytime via ${cheatingDaddy.isMacOS ? 'Cmd+Shift+L' : 'Ctrl+Shift+L'}</span>
-                        </span>
-                    </label>
-                    <div style="display:flex; align-items:center; gap:10px; margin-top:8px;">
-                        <button
-                            type="button"
-                            class="secondary-btn"
-                            @click=${async () => {
-                                this._ledStatus = 'Pulsing...';
-                                const res = await cheatingDaddy.testCapsLed();
-                                this._ledStatus = res?.success ? 'Ready pulse sent' : res?.error || 'LED test failed';
-                            }}
-                        >
-                            Test Caps Lock LED
-                        </button>
-                        ${this._ledStatus ? html`<span class="form-hint">${this._ledStatus}</span>` : ''}
+            <div class="home-card">
+                <div class="home-row">
+                    <div class="home-row-info">
+                        <span class="home-row-label">AI Engine</span>
+                        <span class="home-row-desc">Choose cloud API routing or offline local models</span>
                     </div>
-                </div>
-            </details>
-
-            <details class="config-section">
-                <summary class="config-summary">
-                    <span class="config-summary-text">
-                        <span class="config-summary-title">API Keys (Optional)</span>
-                        <span class="config-summary-description">Override built-in key with your own Gemini, DeepSeek, Groq, OpenRouter, or xAI key</span>
-                    </span>
-                    ${this._renderConfigChevron()}
-                </summary>
-                <div class="config-content">
-                    <div class="form-group">
-                        <label class="form-label" for="ai-response-provider">Text Response Provider</label>
-                        <select
-                            id="ai-response-provider"
-                            .value=${this._aiResponseProvider}
-                            @change=${async e => {
-                                this._aiResponseProvider = e.target.value;
-                                await cheatingDaddy.storage.updateConfig('aiResponseProvider', this._aiResponseProvider);
-                            }}
-                        >
-                            <option value="auto">Auto (OpenRouter → Groq → xAI → DeepSeek → Gemini)</option>
-                            <option value="deepseek">DeepSeek</option>
-                            <option value="xai">xAI (Grok)</option>
-                            <option value="groq">Groq</option>
-                            <option value="openrouter">OpenRouter</option>
-                            <option value="gemini">Gemini</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="deepseek-key">DeepSeek API Key</label>
-                        <input
-                            id="deepseek-key"
-                            type="password"
-                            placeholder="Optional (uses built-in key if empty)"
-                            autocomplete="off"
-                            .value=${this._deepseekKey}
-                            @input=${async e => {
-                                this._deepseekKey = e.target.value;
-                                await cheatingDaddy.storage.setCredentials({ deepseekApiKey: this._deepseekKey });
-                            }}
-                        />
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="gemini-keys">Gemini API Key(s)</label>
-                        <textarea
-                            id="gemini-keys"
-                            rows="2"
-                            placeholder="Optional — paste one or more keys, one per line"
-                            .value=${this._geminiKeys}
-                            @input=${e => this._saveGeminiKeys(e.target.value)}
-                            class=${this._keyError ? 'error' : ''}
-                            style="font-family:var(--font-mono);font-size:var(--font-size-xs);resize:vertical;min-height:38px"
-                        ></textarea>
-                        <div class="form-hint">
-                            <span class="link" @click=${() => this.onExternalLink('https://aistudio.google.com/apikey')}>Get Gemini key</span>
-                            · Add multiple keys to auto-rotate
+                    <div class="home-row-control">
+                        <div class="segmented" role="group" aria-label="AI Engine">
+                            <button class="seg-btn active" @click=${() => this._saveMode('byok')}>Cloud / API</button>
+                            <button class="seg-btn" @click=${() => this._saveMode('local')}>Local AI</button>
                         </div>
                     </div>
-                    <div class="form-group">
-                        <label class="form-label" for="groq-key">Groq API Key</label>
-                        <input
-                            id="groq-key"
-                            type="password"
-                            placeholder="Optional"
-                            autocomplete="off"
-                            .value=${this._groqKey}
-                            @input=${e => this._saveGroqKey(e.target.value)}
-                        />
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="openrouter-key">OpenRouter API Key</label>
-                        <input
-                            id="openrouter-key"
-                            type="password"
-                            placeholder="Optional"
-                            autocomplete="off"
-                            .value=${this._openrouterKey}
-                            @input=${e => this._saveOpenRouterKey(e.target.value)}
-                        />
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="xai-key">xAI API Key</label>
-                        <input
-                            id="xai-key"
-                            type="password"
-                            placeholder="Optional"
-                            autocomplete="off"
-                            .value=${this._xaiKey}
-                            @input=${async e => {
-                                this._xaiKey = e.target.value;
-                                await cheatingDaddy.storage.setCredentials({ xaiApiKey: this._xaiKey });
-                            }}
-                        />
-                    </div>
-                    <label class="config-checkbox">
-                        <input type="checkbox" .checked=${this._liveAudioEnabled} @change=${e => this._saveLiveAudioEnabled(e.target.checked)} />
-                        <span class="config-checkbox-text">
-                            <span class="config-summary-title">Live audio (Gemini)</span>
-                            <span class="config-summary-description">Requires a Gemini key; off = screen text is answered by the text model</span>
-                        </span>
-                    </label>
                 </div>
-            </details>
-
-            ${this._renderStartButton()} ${this._renderDivider()}
-
-            <div class="mode-links">
-                <button class="mode-link" @click=${() => this._saveMode('local')}>Use local AI</button>
+                <div class="home-row">
+                    <div class="home-row-info">
+                        <span class="home-row-label">Session Mode</span>
+                        <span class="home-row-desc">Tailors system prompt, teleprompter, and provider routing</span>
+                    </div>
+                    <div class="home-row-control">
+                        <select
+                            id="home-session-profile"
+                            class="home-select"
+                            .value=${this.selectedProfile}
+                            @change=${e => this._handleProfileChange(e)}
+                        >
+                            <option value="interview">Job Interview (Teleprompter)</option>
+                            <option value="coding">Coding &amp; Technical Interview</option>
+                            <option value="exam">Exam Assistant</option>
+                            <option value="versatile_exam">Versatile Question Master</option>
+                            <option value="sales">Sales Call</option>
+                            <option value="meeting">Business Meeting</option>
+                            <option value="presentation">Presentation</option>
+                            <option value="negotiation">Negotiation</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="home-row">
+                    <div class="home-row-info">
+                        <span class="home-row-label">Configuration</span>
+                        <span class="home-row-desc">API Keys &amp; Caps Lock LED live in Settings</span>
+                    </div>
+                    <div class="home-row-control">
+                        <span class="ready-pill"><span class="ready-dot"></span>${activeProvider}</span>
+                    </div>
+                </div>
             </div>
+
+            ${this._renderStartButton()}
         `;
     }
 
@@ -1401,18 +1483,50 @@ export class MainView extends LitElement {
 
     _renderLocalMode() {
         return html`
-            <details class="config-section">
-                <summary class="config-summary">
-                    <span class="config-summary-text">
-                        <span class="config-summary-title">Language model</span>
-                        <span class="config-summary-description">Local GGUF model</span>
-                    </span>
-                    ${this._renderConfigChevron()}
-                </summary>
-                <div class="config-content">
-                    <div class="form-group">
-                        <label class="form-label">Model</label>
+            <div class="home-card">
+                <div class="home-row">
+                    <div class="home-row-info">
+                        <span class="home-row-label">AI Engine</span>
+                        <span class="home-row-desc">Runs llama.cpp and whisper.cpp locally on your machine</span>
+                    </div>
+                    <div class="home-row-control">
+                        <div class="segmented" role="group" aria-label="AI Engine">
+                            <button class="seg-btn" @click=${() => this._saveMode('byok')}>Cloud / API</button>
+                            <button class="seg-btn active" @click=${() => this._saveMode('local')}>Local AI</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="home-row">
+                    <div class="home-row-info">
+                        <span class="home-row-label">Session Mode</span>
+                        <span class="home-row-desc">Tailors system prompt and teleprompter behavior</span>
+                    </div>
+                    <div class="home-row-control">
                         <select
+                            id="home-session-profile-local"
+                            class="home-select"
+                            .value=${this.selectedProfile}
+                            @change=${e => this._handleProfileChange(e)}
+                        >
+                            <option value="interview">Job Interview (Teleprompter)</option>
+                            <option value="coding">Coding &amp; Technical Interview</option>
+                            <option value="exam">Exam Assistant</option>
+                            <option value="versatile_exam">Versatile Question Master</option>
+                            <option value="sales">Sales Call</option>
+                            <option value="meeting">Business Meeting</option>
+                            <option value="presentation">Presentation</option>
+                            <option value="negotiation">Negotiation</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="home-row">
+                    <div class="home-row-info">
+                        <span class="home-row-label">Language Model</span>
+                        <span class="home-row-desc">Q4 uses less memory; Q8 preserves higher quality</span>
+                    </div>
+                    <div class="home-row-control" style="flex-direction: column; align-items: flex-end; gap: 6px;">
+                        <select
+                            class="home-select"
                             .value=${this._useCustomLocalLlmModel ? 'custom' : this._localLlmModel}
                             @change=${event => this._selectLocalLlmModel(event.target.value)}
                         >
@@ -1424,49 +1538,33 @@ export class MainView extends LitElement {
                                 ? html`
                                       <input
                                           type="text"
-                                          placeholder="owner/repository:quant or /absolute/model.gguf"
+                                          class="home-select"
+                                          style="cursor:text;"
+                                          placeholder="owner/repo:quant or /model.gguf"
                                           .value=${this._localLlmModel}
                                           @input=${event => this._saveLocalLlmModel(event.target.value)}
                                       />
                                   `
                                 : ''
                         }
-                        <div class="form-hint">Sizes include the vision model. Q4 uses less memory; Q8 preserves more quality.</div>
                     </div>
                 </div>
-            </details>
-
-            <details class="config-section">
-                <summary class="config-summary">
-                    <span class="config-summary-text">
-                        <span class="config-summary-title">Transcription</span>
-                        <span class="config-summary-description">Whisper speech-to-text model</span>
-                    </span>
-                    ${this._renderConfigChevron()}
-                </summary>
-                <div class="config-content">
-                    <div class="form-group">
-                        <div class="whisper-label-row">
-                            <label class="form-label">Whisper Model</label>
-                            ${this.whisperDownloading ? html`<div class="whisper-spinner"></div>` : ''}
-                        </div>
-                        <select .value=${this._whisperModel} @change=${e => this._saveWhisperModel(e.target.value)}>
-                            <option value="tiny.en" ?selected=${this._whisperModel === 'tiny.en'}>Tiny English (75 MB, fastest)</option>
+                <div class="home-row">
+                    <div class="home-row-info">
+                        <span class="home-row-label">Whisper Model ${this.whisperDownloading ? '· Downloading…' : ''}</span>
+                        <span class="home-row-desc">Local speech-to-text downloaded automatically on first use</span>
+                    </div>
+                    <div class="home-row-control">
+                        <select class="home-select" .value=${this._whisperModel} @change=${e => this._saveWhisperModel(e.target.value)}>
+                            <option value="tiny.en" ?selected=${this._whisperModel === 'tiny.en'}>Tiny English (75 MB)</option>
                             <option value="base.en" ?selected=${this._whisperModel === 'base.en'}>Base English (142 MB)</option>
-                            <option value="small.en" ?selected=${this._whisperModel === 'small.en'}>Small English (466 MB, most accurate)</option>
+                            <option value="small.en" ?selected=${this._whisperModel === 'small.en'}>Small English (466 MB)</option>
                         </select>
-                        <div class="form-hint">${this.whisperDownloading ? 'Downloading model...' : 'Downloaded automatically on first use'}</div>
                     </div>
                 </div>
-            </details>
-
-            ${this._renderStartButton()} ${this._renderDivider()}
-
-            <!-- Cloud promo intentionally removed from the active UI. -->
-
-            <div class="mode-links">
-                <button class="mode-link" @click=${() => this._saveMode('byok')}>Use own API keys</button>
             </div>
+
+            ${this._renderStartButton()}
         `;
     }
 
@@ -1485,17 +1583,42 @@ export class MainView extends LitElement {
 
         return html`
             <div class="form-wrapper">
-                ${
-                    this._mode === 'local'
-                        ? html`
-                              <div class="title-row">
-                                  <div class="page-title">HONEST <span class="mode-suffix">Local AI</span></div>
-                                  <button class="help-btn" @click=${this._openLocalHelp} aria-label="Open Local AI help">${helpIcon}</button>
-                              </div>
-                          `
-                        : html` <div class="page-title">${html`HONEST <span class="mode-suffix">BYOK</span>`}</div> `
-                }
-                <div class="page-subtitle">${this._mode === 'byok' ? 'Bring your own API keys' : 'Run models locally on your machine'}</div>
+                <div class="brand-hero">
+                    <svg class="brand-wordmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 240" role="img" aria-label="HONEST.">
+                        <text x="14" y="206" class="wm-letter">H</text>
+                        <g transform="translate(226, 146)">
+                            <ellipse cx="0" cy="0" rx="68" ry="66" fill="var(--bg-app)" stroke="var(--text-primary)" stroke-width="5" />
+                            <rect x="-38" y="-12" width="24" height="7" rx="2" fill="var(--text-primary)" />
+                            <path d="M-36 -5 A10 8 0 0 0 -16 -5 Z" fill="var(--text-primary)" />
+                            <rect x="14" y="-12" width="24" height="7" rx="2" fill="var(--text-primary)" />
+                            <path d="M16 -5 A10 8 0 0 0 36 -5 Z" fill="var(--text-primary)" />
+                            <rect x="-18" y="20" width="36" height="7" rx="3.5" fill="var(--text-primary)" />
+                        </g>
+                        <g transform="translate(292, 46)">
+                            <path
+                                d="M0 -34 Q4 -4 34 0 Q4 4 0 34 Q-4 4 -34 0 Q-4 -4 0 -34 Z"
+                                fill="var(--text-muted)"
+                                stroke="var(--text-primary)"
+                                stroke-width="4"
+                                stroke-linejoin="round"
+                            />
+                            <line x1="-26" y1="26" x2="26" y2="-26" stroke="var(--text-primary)" stroke-width="9" stroke-linecap="round" />
+                            <line x1="-26" y1="26" x2="26" y2="-26" stroke="var(--bg-app)" stroke-width="4" stroke-linecap="round" />
+                        </g>
+                        <text x="304" y="206" class="wm-letter" letter-spacing="-4">NEST</text>
+                        <circle cx="888" cy="186" r="24" fill="var(--text-secondary)" stroke="var(--text-primary)" stroke-width="4" />
+                    </svg>
+                    <div class="brand-meta">
+                        <span class="page-subtitle" style="margin-bottom: 0;">
+                            ${this._mode === 'byok' ? 'Real-time stealth assistant powered by your API keys' : 'Run language and speech models locally on your machine'}
+                        </span>
+                        ${
+                            this._mode === 'local'
+                                ? html`<button class="help-btn" @click=${this._openLocalHelp} aria-label="Open Local AI help">${helpIcon}</button>`
+                                : ''
+                        }
+                    </div>
+                </div>
 
                 <!-- Cloud mode render branch intentionally disabled. -->
                 ${this._mode === 'byok' ? this._renderByokMode() : ''} ${this._mode === 'local' ? this._renderLocalMode() : ''}

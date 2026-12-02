@@ -8,23 +8,24 @@ export class HelpView extends LitElement {
             .shortcut-grid {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
-                gap: var(--space-sm);
+                gap: 8px;
             }
 
             .shortcut-row {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                gap: var(--space-sm);
-                padding: var(--space-sm);
-                border: 1px solid var(--border);
-                border-radius: var(--radius-sm);
+                gap: 12px;
+                padding: 10px 14px;
+                border: 1px solid rgba(255, 255, 255, 0.07);
+                border-radius: 9px;
                 background: var(--bg-elevated);
             }
 
             .shortcut-label {
-                color: var(--text-secondary);
-                font-size: var(--font-size-xs);
+                color: var(--text-primary);
+                font-size: 12.5px;
+                font-weight: 500;
             }
 
             .shortcut-keys {
@@ -35,10 +36,11 @@ export class HelpView extends LitElement {
             }
 
             .key {
-                border: 1px solid var(--border);
-                border-radius: var(--radius-sm);
-                padding: 2px 6px;
-                font-size: var(--font-size-xs);
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                border-radius: 6px;
+                padding: 2px 7px;
+                font-size: 11px;
+                font-weight: 500;
                 color: var(--text-primary);
                 background: var(--bg-surface);
                 font-family: var(--font-mono);
@@ -62,27 +64,55 @@ export class HelpView extends LitElement {
             .link-row {
                 display: flex;
                 flex-wrap: wrap;
-                gap: var(--space-sm);
+                gap: 10px;
             }
 
             .link-button {
-                border: 1px solid var(--border);
-                border-radius: var(--radius-sm);
-                padding: 8px 10px;
+                border: 1px solid rgba(255, 255, 255, 0.08);
+                border-radius: 8px;
+                padding: 8px 14px;
                 background: var(--bg-elevated);
                 color: var(--text-primary);
-                font-size: var(--font-size-sm);
+                font-size: 12.5px;
+                font-weight: 500;
                 cursor: pointer;
                 transition:
-                    border-color var(--transition),
-                    color var(--transition),
-                    background var(--transition);
+                    border-color 160ms ease,
+                    background 160ms ease,
+                    transform 120ms ease;
             }
 
             .link-button:hover {
-                color: var(--text-primary);
-                border-color: var(--accent);
-                background: rgba(63, 125, 229, 0.14);
+                border-color: rgba(255, 255, 255, 0.18);
+                background: rgba(255, 255, 255, 0.06);
+            }
+
+            .link-button:active {
+                transform: scale(0.98);
+            }
+
+            .quit-button {
+                border: 1px solid #dc2626;
+                border-radius: 8px;
+                padding: 8px 14px;
+                background: #ef4444;
+                color: #ffffff;
+                font-size: 12.5px;
+                font-weight: 600;
+                cursor: pointer;
+                transition:
+                    background 160ms ease,
+                    border-color 160ms ease,
+                    transform 120ms ease;
+            }
+
+            .quit-button:hover {
+                background: #dc2626;
+                border-color: #b91c1c;
+            }
+
+            .quit-button:active {
+                transform: scale(0.98);
             }
 
             @media (max-width: 820px) {
@@ -196,10 +226,8 @@ export class HelpView extends LitElement {
     }
 
     async _quitApp() {
-        if (window.require) {
-            const { ipcRenderer } = window.require('electron');
-            await ipcRenderer.invoke('quit-application');
-        }
+        const ipcRenderer = window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer;
+        await ipcRenderer?.invoke('quit-application');
     }
 
     render() {
@@ -227,20 +255,10 @@ export class HelpView extends LitElement {
         return html`
             <div class="unified-page">
                 <div class="unified-wrap">
-                    <div class="page-title">Help</div>
-
-                    <section class="surface">
-                        <div class="surface-title">Support</div>
-                        <div class="link-row">
-                            <button class="link-button" @click=${() => this._open('https://github.com/dhairyajangir/honest')}>GitHub</button>
-                            <button class="link-button" ?disabled=${this._isUpdating} @click=${this._handleCheckAndInstallUpdate}>
-                                ${this._updateStatus || 'Check & Install Update'}
-                            </button>
-                            <button class="link-button" style="color: #f14c4c; border-color: rgba(241, 76, 76, 0.4);" @click=${this._quitApp}>
-                                Quit App
-                            </button>
-                        </div>
-                    </section>
+                    <div class="page-header">
+                        <div class="page-title">Help</div>
+                        <div class="page-subtitle">Active global keyboard shortcuts and key combinations.</div>
+                    </div>
 
                     <section class="surface">
                         <div class="surface-title">Keyboard Shortcuts</div>

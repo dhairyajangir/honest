@@ -1,153 +1,609 @@
 import { html, css, LitElement } from '../../assets/lit-core-2.7.4.min.js';
 import { unifiedPageStyles } from './sharedPageStyles.js';
 
+const SETTINGS_SECTIONS = [
+    { id: 'general', label: 'General', subtitle: 'Audio capture, screenshot quality, and speech recognition language.' },
+    { id: 'apikeys', label: 'API Keys', subtitle: 'Provider routing, personal API keys, and live Gemini audio.' },
+    { id: 'appearance', label: 'Appearance', subtitle: 'Theme palette, overlay transparency, and response typography.' },
+    { id: 'teleprompter', label: 'Teleprompter', subtitle: 'Right-to-left stage behavior, scroll pace, and reading size.' },
+    { id: 'autowrite', label: 'Auto-Write', subtitle: 'Simulated typing cadence, content filtering, and launch delay.' },
+    { id: 'hardware', label: 'Caps Lock LED', subtitle: 'Discreet keyboard LED signaling for MCQ answers.' },
+    { id: 'shortcuts', label: 'Shortcuts', subtitle: 'Global hotkeys for stealth control, capture, and navigation.' },
+    { id: 'privacy', label: 'Privacy & Data', subtitle: 'Reset preferences to defaults or wipe local storage.' },
+];
+
 export class CustomizeView extends LitElement {
     static styles = [
         unifiedPageStyles,
         css`
-            .danger-surface {
-                border-color: var(--danger);
+            :host {
+                display: block;
+                height: 100%;
+                --hairline: rgba(255, 255, 255, 0.08);
+                --hairline-hover: rgba(255, 255, 255, 0.16);
+                --surface-subtle: rgba(255, 255, 255, 0.035);
             }
 
-            .warning-callout {
-                position: relative;
-                margin-top: 4px;
-                padding: 8px 12px;
-                border: 1px solid var(--danger);
-                border-radius: var(--radius-sm);
-                color: var(--danger);
-                font-size: var(--font-size-xs);
-                line-height: 1.4;
-                background: rgba(239, 68, 68, 0.06);
+            .settings-shell {
+                height: 100%;
+                overflow-y: auto;
+                background: var(--bg-app);
+                padding: 28px 28px 44px;
             }
 
-            .warning-callout::before {
-                content: '';
-                position: absolute;
-                top: -6px;
-                left: 16px;
-                width: 10px;
-                height: 10px;
-                background: var(--bg-surface);
-                border-top: 1px solid var(--danger);
-                border-left: 1px solid var(--danger);
-                transform: rotate(45deg);
+            .settings-container {
+                width: 100%;
+                max-width: 840px;
+                margin: 0 auto;
+                display: grid;
+                grid-template-columns: 176px minmax(0, 1fr);
+                gap: 32px;
+                align-items: start;
             }
 
-            .toggle-row {
-                display: flex;
-                align-items: center;
-                gap: var(--space-sm);
-                padding: var(--space-sm);
-                border: 1px solid var(--border);
-                border-radius: var(--radius-sm);
-                background: var(--bg-elevated);
-            }
+            /* ── Left Category Rail ── */
 
-            .toggle-input {
-                width: 14px;
-                height: 14px;
-                accent-color: var(--text-primary);
-                cursor: pointer;
-            }
-
-            .toggle-label {
-                color: var(--text-primary);
-                font-size: var(--font-size-sm);
-                cursor: pointer;
-                user-select: none;
-            }
-
-            .slider-wrap {
+            .settings-rail {
+                position: sticky;
+                top: 0;
                 display: flex;
                 flex-direction: column;
-                align-items: stretch;
-                gap: var(--space-xs);
+                gap: 4px;
             }
 
-            .slider-header {
+            .rail-heading {
+                font-size: 11px;
+                font-weight: 600;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: var(--text-muted);
+                padding: 2px 12px 10px;
+            }
+
+            .rail-item {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                width: 100%;
+                padding: 9px 12px;
+                border: none;
+                border-radius: 9px;
+                background: transparent;
+                color: var(--text-secondary);
+                font-size: 13px;
+                font-weight: 500;
+                letter-spacing: -0.01em;
+                text-align: left;
+                cursor: pointer;
+                transition:
+                    background 160ms cubic-bezier(0.16, 1, 0.3, 1),
+                    color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+                    transform 120ms ease;
+            }
+
+            .rail-item svg {
+                width: 15px;
+                height: 15px;
+                flex-shrink: 0;
+                opacity: 0.68;
+                transition: opacity 160ms ease;
+            }
+
+            .rail-item:hover {
+                background: var(--surface-subtle);
+                color: var(--text-primary);
+            }
+
+            .rail-item:hover svg {
+                opacity: 0.95;
+            }
+
+            .rail-item:active {
+                transform: scale(0.985);
+            }
+
+            .rail-item.active {
+                background: var(--bg-elevated);
+                color: var(--text-primary);
+                box-shadow: inset 0 0 0 1px var(--hairline);
+            }
+
+            .rail-item.active svg {
+                opacity: 1;
+            }
+
+            /* ── Right Content Column ── */
+
+            .settings-main {
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 18px;
+            }
+
+            .section-header {
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+                padding-bottom: 4px;
+            }
+
+            .section-title {
+                font-size: 20px;
+                font-weight: 600;
+                letter-spacing: -0.025em;
+                line-height: 1.25;
+                color: var(--text-primary);
+            }
+
+            .section-subtitle {
+                font-size: 13px;
+                color: var(--text-secondary);
+                line-height: 1.5;
+            }
+
+            /* ── Card & Unified Setting Rows ── */
+
+            .settings-card {
+                background: var(--bg-surface);
+                border: 1px solid var(--hairline);
+                border-radius: 12px;
+                overflow: hidden;
+            }
+
+            .settings-card.danger-card {
+                border-color: rgba(239, 68, 68, 0.25);
+            }
+
+            .setting-row {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                gap: var(--space-sm);
+                gap: 24px;
+                padding: 16px 20px;
+                border-bottom: 1px solid var(--hairline);
             }
 
-            .slider-value {
-                font-family: var(--font-mono);
-                font-size: var(--font-size-xs);
-                color: var(--text-secondary);
+            .setting-row:last-child {
+                border-bottom: none;
+            }
+
+            .setting-row.with-preview {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 14px;
+            }
+
+            .setting-row-top {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 24px;
+            }
+
+            .setting-info {
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+                min-width: 0;
+                flex: 1;
+            }
+
+            .setting-label {
+                font-size: 13.5px;
+                font-weight: 500;
+                letter-spacing: -0.01em;
+                color: var(--text-primary);
+                line-height: 1.35;
+            }
+
+            .setting-desc {
+                font-size: 12px;
+                color: var(--text-muted);
+                line-height: 1.45;
+            }
+
+            .setting-control {
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                justify-content: flex-end;
+                gap: 10px;
+            }
+
+            /* ── Selects & Status Pill ── */
+
+            .minimal-select {
+                width: 216px;
+                appearance: none;
+                -webkit-appearance: none;
+                background-color: var(--bg-elevated);
+                background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%238b919c' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+                background-position: right 10px center;
+                background-repeat: no-repeat;
+                background-size: 14px;
+                color: var(--text-primary);
+                border: 1px solid var(--hairline);
+                border-radius: 8px;
+                padding: 8px 32px 8px 12px;
+                font-size: 12.5px;
+                font-weight: 500;
+                letter-spacing: -0.005em;
+                cursor: pointer;
+                transition:
+                    border-color 160ms ease,
+                    background-color 160ms ease;
+            }
+
+            .minimal-select:hover {
+                border-color: var(--hairline-hover);
+            }
+
+            .minimal-select:focus {
+                outline: none;
+                border-color: var(--text-primary);
+            }
+
+            .minimal-input,
+            .minimal-textarea {
+                width: 240px;
                 background: var(--bg-elevated);
-                border: 1px solid var(--border);
-                border-radius: var(--radius-sm);
-                padding: 2px 8px;
+                color: var(--text-primary);
+                border: 1px solid var(--hairline);
+                border-radius: 8px;
+                padding: 8px 12px;
+                font-size: 12.5px;
+                font-family: var(--font-mono);
+                cursor: text;
+                user-select: text;
+                transition:
+                    border-color 160ms ease,
+                    background 160ms ease;
+            }
+
+            .minimal-input::placeholder,
+            .minimal-textarea::placeholder {
+                color: var(--text-muted);
+                font-family: var(--font);
+            }
+
+            .minimal-input:hover,
+            .minimal-textarea:hover {
+                border-color: var(--hairline-hover);
+            }
+
+            .minimal-input:focus,
+            .minimal-textarea:focus {
+                outline: none;
+                border-color: var(--text-primary);
+                background: var(--bg-app);
+            }
+
+            .minimal-textarea {
+                width: 100%;
+                min-height: 68px;
+                resize: vertical;
+                line-height: 1.45;
+            }
+
+            .inline-link {
+                color: var(--text-secondary);
+                text-decoration: underline;
+                text-underline-offset: 2px;
+                cursor: pointer;
+                transition: color 140ms ease;
+            }
+
+            .inline-link:hover {
+                color: var(--text-primary);
+            }
+
+            .status-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                padding: 6px 12px;
+                border-radius: 9999px;
+                background: var(--bg-elevated);
+                border: 1px solid var(--hairline);
+                color: var(--text-primary);
+                font-size: 12px;
+                font-weight: 500;
+            }
+
+            .status-dot {
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: var(--success);
+            }
+
+            /* ── Segmented Control ── */
+
+            .segmented {
+                display: inline-flex;
+                align-items: center;
+                padding: 3px;
+                border-radius: 9px;
+                background: var(--bg-elevated);
+                border: 1px solid var(--hairline);
+                gap: 2px;
+            }
+
+            .seg-btn {
+                border: none;
+                background: transparent;
+                color: var(--text-secondary);
+                font-size: 12px;
+                font-weight: 500;
+                padding: 5px 12px;
+                border-radius: 6px;
+                cursor: pointer;
+                transition:
+                    background 160ms cubic-bezier(0.16, 1, 0.3, 1),
+                    color 160ms ease,
+                    transform 120ms ease;
+            }
+
+            .seg-btn:hover:not(.active) {
+                color: var(--text-primary);
+            }
+
+            .seg-btn:active {
+                transform: scale(0.97);
+            }
+
+            .seg-btn.active {
+                background: var(--bg-surface);
+                color: var(--text-primary);
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), inset 0 0 0 1px var(--hairline);
+            }
+
+            /* ── Pill Toggle Switch ── */
+
+            .switch-btn {
+                position: relative;
+                width: 40px;
+                height: 22px;
+                padding: 0;
+                border-radius: 9999px;
+                border: 1px solid var(--hairline);
+                background: var(--bg-elevated);
+                cursor: pointer;
+                transition:
+                    background 180ms cubic-bezier(0.16, 1, 0.3, 1),
+                    border-color 180ms ease;
+            }
+
+            .switch-btn[aria-checked='true'] {
+                background: var(--text-primary);
+                border-color: var(--text-primary);
+            }
+
+            .switch-thumb {
+                position: absolute;
+                top: 2px;
+                left: 2px;
+                width: 16px;
+                height: 16px;
+                border-radius: 50%;
+                background: var(--text-secondary);
+                transition:
+                    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+                    background 180ms ease;
+            }
+
+            .switch-btn[aria-checked='true'] .switch-thumb {
+                transform: translateX(18px);
+                background: var(--bg-app);
+            }
+
+            /* ── Precision Aligned Slider Bar ── */
+
+            .slider-control-group {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                width: 248px;
+            }
+
+            .slider-track-wrap {
+                position: relative;
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
             }
 
             .slider-input {
                 -webkit-appearance: none;
                 appearance: none;
                 width: 100%;
-                height: 4px;
-                border-radius: 2px;
-                background: var(--border);
+                height: 6px;
+                border-radius: 9999px;
+                background: linear-gradient(
+                    to right,
+                    var(--text-primary) 0%,
+                    var(--text-primary) var(--pct, 50%),
+                    rgba(255, 255, 255, 0.1) var(--pct, 50%),
+                    rgba(255, 255, 255, 0.1) 100%
+                );
+                box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
                 outline: none;
                 cursor: pointer;
+                margin: 0;
             }
 
             .slider-input::-webkit-slider-thumb {
                 -webkit-appearance: none;
                 appearance: none;
-                width: 14px;
-                height: 14px;
+                width: 15px;
+                height: 15px;
                 border-radius: 50%;
                 background: var(--text-primary);
-                border: none;
+                border: 2px solid var(--bg-surface);
+                box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.18);
+                cursor: pointer;
+                transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
             }
 
-            .slider-input::-moz-range-thumb {
-                width: 14px;
-                height: 14px;
-                border-radius: 50%;
-                background: var(--text-primary);
-                border: none;
+            .slider-input::-webkit-slider-thumb:hover {
+                transform: scale(1.15);
             }
 
-            .keybind-row {
+            .slider-input::-webkit-slider-thumb:active {
+                transform: scale(1.05);
+            }
+
+            .slider-scale {
+                display: flex;
+                justify-content: space-between;
+                font-size: 10px;
+                font-family: var(--font-mono);
+                color: var(--text-muted);
+                opacity: 0.75;
+                line-height: 1;
+            }
+
+            .slider-badge {
+                width: 54px;
+                text-align: center;
+                font-family: var(--font-mono);
+                font-variant-numeric: tabular-nums;
+                font-size: 12px;
+                font-weight: 500;
+                color: var(--text-primary);
+                background: var(--bg-elevated);
+                border: 1px solid var(--hairline);
+                border-radius: 7px;
+                padding: 5px 6px;
+                flex-shrink: 0;
+            }
+
+            /* ── Live Typography & Teleprompter Preview ── */
+
+            .preview-strip {
+                padding: 13px 16px;
+                border-radius: 9px;
+                background: var(--bg-app);
+                border: 1px solid var(--hairline);
+                color: var(--text-primary);
+                line-height: 1.45;
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+                letter-spacing: -0.01em;
+            }
+
+            /* ── Shortcuts Toolbar & Recorder ── */
+
+            .shortcuts-toolbar {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                padding: var(--space-sm) 0;
-                border-bottom: 1px solid var(--border);
+                gap: 12px;
             }
 
-            .keybind-row:last-of-type {
-                border-bottom: none;
+            .search-input {
+                flex: 1;
+                max-width: 280px;
+                background: var(--bg-surface);
+                color: var(--text-primary);
+                border: 1px solid var(--hairline);
+                border-radius: 8px;
+                padding: 8px 12px;
+                font-size: 12.5px;
+                cursor: text;
+                user-select: text;
+                transition: border-color 160ms ease;
             }
 
-            .keybind-name {
+            .search-input::placeholder {
+                color: var(--text-muted);
+            }
+
+            .search-input:focus {
+                outline: none;
+                border-color: var(--text-primary);
+            }
+
+            .ghost-btn {
+                background: var(--bg-surface);
                 color: var(--text-secondary);
-                font-size: var(--font-size-sm);
+                border: 1px solid var(--hairline);
+                border-radius: 8px;
+                padding: 7px 13px;
+                font-size: 12px;
+                font-weight: 500;
+                cursor: pointer;
+                transition:
+                    background 160ms ease,
+                    color 160ms ease,
+                    border-color 160ms ease,
+                    transform 120ms ease;
+            }
+
+            .ghost-btn:hover {
+                background: var(--bg-elevated);
+                color: var(--text-primary);
+                border-color: var(--hairline-hover);
+            }
+
+            .ghost-btn:active {
+                transform: scale(0.98);
             }
 
             .keybind-input {
-                width: 140px;
+                width: 164px;
                 text-align: center;
                 font-family: var(--font-mono);
-                font-size: var(--font-size-xs);
+                font-size: 11.5px;
+                font-weight: 500;
+                color: var(--text-primary);
+                background: var(--bg-elevated);
+                border: 1px solid var(--hairline);
+                border-radius: 7px;
+                padding: 6px 10px;
+                cursor: pointer;
+                transition:
+                    border-color 160ms ease,
+                    background 160ms ease;
             }
+
+            .keybind-input:hover {
+                border-color: var(--hairline-hover);
+            }
+
+            .keybind-input:focus {
+                outline: none;
+                border-color: var(--text-primary);
+                background: var(--bg-app);
+            }
+
+            /* ── Danger Zone & Status ── */
 
             .danger-button {
-                border: 1px solid var(--danger);
-                color: var(--danger);
-                background: transparent;
-                border-radius: var(--radius-sm);
-                padding: 9px 12px;
-                font-size: var(--font-size-sm);
+                border: 1px solid #dc2626;
+                color: #ffffff;
+                background: #ef4444;
+                border-radius: 8px;
+                padding: 8px 15px;
+                font-size: 12.5px;
+                font-weight: 600;
                 cursor: pointer;
-                transition: background var(--transition);
+                transition:
+                    background 160ms ease,
+                    border-color 160ms ease,
+                    transform 120ms ease;
             }
 
-            .danger-button:hover {
-                background: rgba(241, 76, 76, 0.11);
+            .danger-button:hover:not(:disabled) {
+                background: #dc2626;
+                border-color: #b91c1c;
+            }
+
+            .danger-button:active:not(:disabled) {
+                transform: scale(0.98);
             }
 
             .danger-button:disabled {
@@ -155,22 +611,69 @@ export class CustomizeView extends LitElement {
                 cursor: not-allowed;
             }
 
-            .status {
-                margin-top: var(--space-sm);
-                padding: var(--space-sm);
-                border-radius: var(--radius-sm);
-                border: 1px solid var(--border);
-                font-size: var(--font-size-xs);
+            .status-banner {
+                padding: 11px 14px;
+                border-radius: 9px;
+                font-size: 12.5px;
+                border: 1px solid var(--hairline);
+                background: var(--bg-surface);
             }
 
-            .status.success {
-                border-color: var(--success);
+            .status-banner.success {
+                border-color: rgba(34, 197, 94, 0.35);
                 color: var(--success);
             }
 
-            .status.error {
-                border-color: var(--danger);
+            .status-banner.error {
+                border-color: rgba(239, 68, 68, 0.35);
                 color: var(--danger);
+            }
+
+            /* ── Responsive Compact Mode (< 660px) ── */
+
+            @media (max-width: 660px) {
+                .settings-shell {
+                    padding: 16px 16px 32px;
+                }
+
+                .settings-container {
+                    grid-template-columns: 1fr;
+                    gap: 18px;
+                }
+
+                .settings-rail {
+                    position: static;
+                    flex-direction: row;
+                    overflow-x: auto;
+                    gap: 4px;
+                    padding-bottom: 4px;
+                }
+
+                .rail-heading {
+                    display: none;
+                }
+
+                .rail-item {
+                    width: auto;
+                    white-space: nowrap;
+                    padding: 7px 11px;
+                }
+
+                .setting-row,
+                .setting-row-top {
+                    flex-direction: column;
+                    align-items: stretch;
+                    gap: 12px;
+                }
+
+                .setting-control {
+                    justify-content: flex-start;
+                }
+
+                .minimal-select,
+                .slider-control-group {
+                    width: 100%;
+                }
             }
         `,
     ];
@@ -202,6 +705,18 @@ export class CustomizeView extends LitElement {
         isRestoring: { type: Boolean },
         clearStatusMessage: { type: String },
         clearStatusType: { type: String },
+        activeSection: { type: String, state: true },
+        shortcutFilter: { type: String, state: true },
+        aiResponseProvider: { type: String, state: true },
+        deepseekKey: { type: String, state: true },
+        geminiKeys: { type: String, state: true },
+        groqKey: { type: String, state: true },
+        openrouterKey: { type: String, state: true },
+        xaiKey: { type: String, state: true },
+        liveAudioEnabled: { type: Boolean, state: true },
+        ledEnabled: { type: Boolean, state: true },
+        ledAutoPulseMcq: { type: Boolean, state: true },
+        ledStatus: { type: String, state: true },
     };
 
     constructor() {
@@ -232,12 +747,26 @@ export class CustomizeView extends LitElement {
         this.teleprompterAutoInterview = true;
         this.teleprompterSpeed = 1.5;
         this.teleprompterFontSize = 28;
+        this.activeSection = 'general';
+        this.shortcutFilter = '';
+        this.aiResponseProvider = 'deepseek';
+        this.deepseekKey = '';
+        this.geminiKeys = '';
+        this.groqKey = '';
+        this.openrouterKey = '';
+        this.xaiKey = '';
+        this.liveAudioEnabled = false;
+        this.ledEnabled = true;
+        this.ledAutoPulseMcq = true;
+        this.ledStatus = '';
+    }
+
+    _getIpc() {
+        return window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer || null;
     }
 
     connectedCallback() {
         super.connectedCallback();
-        // Reload on every (re)mount - this view is rebuilt on navigation, so a
-        // constructor-only load showed stale values after navigating away and back.
         this._loadFromStorage();
     }
 
@@ -247,15 +776,29 @@ export class CustomizeView extends LitElement {
 
     async _loadFromStorage() {
         try {
-            const [prefs, keybinds, config] = await Promise.all([
+            const [prefs, keybinds, config, creds, storedGeminiKeys, legacyGeminiKey, groqKey, openrouterKey] = await Promise.all([
                 cheatingDaddy.storage.getPreferences(),
                 cheatingDaddy.storage.getKeybinds(),
                 cheatingDaddy.storage.getConfig(),
+                cheatingDaddy.storage.getCredentials().catch(() => ({})),
+                cheatingDaddy.storage.getGeminiApiKeys().catch(() => []),
+                cheatingDaddy.storage.getApiKey().catch(() => ''),
+                cheatingDaddy.storage.getGroqApiKey().catch(() => ''),
+                cheatingDaddy.storage.getOpenRouterApiKey().catch(() => ''),
             ]);
             if (!this.isConnected) return;
             this.teleprompterAutoInterview = config?.teleprompterAutoInterview !== false;
             this.teleprompterSpeed = Number(config?.teleprompterSpeed) || 1.5;
             this.teleprompterFontSize = Number(config?.teleprompterFontSize) || 28;
+            this.aiResponseProvider = config?.aiResponseProvider || 'deepseek';
+            this.ledEnabled = config?.ledEnabled !== false;
+            this.ledAutoPulseMcq = config?.ledAutoPulseMcq !== false;
+            this.deepseekKey = creds?.deepseekApiKey || '';
+            this.xaiKey = creds?.xaiApiKey || '';
+            this.geminiKeys = storedGeminiKeys.length > 0 ? storedGeminiKeys.join('\n') : legacyGeminiKey || '';
+            this.groqKey = groqKey || '';
+            this.openrouterKey = openrouterKey || '';
+            this.liveAudioEnabled = prefs.liveAudioEnabled === true;
             this.googleSearchEnabled = prefs.googleSearchEnabled ?? true;
             this.backgroundTransparency = prefs.backgroundTransparency ?? 0.8;
             this.fontSize = prefs.fontSize ?? 20;
@@ -353,52 +896,30 @@ export class CustomizeView extends LitElement {
 
     getKeybindActions() {
         return [
-            { key: 'moveUp', name: 'Move Window Up', description: 'Move the app window up' },
-            { key: 'moveDown', name: 'Move Window Down', description: 'Move the app window down' },
-            { key: 'moveLeft', name: 'Move Window Left', description: 'Move the app window left' },
-            { key: 'moveRight', name: 'Move Window Right', description: 'Move the app window right' },
-            { key: 'toggleVisibility', name: 'Toggle Visibility', description: 'Show or hide the app window' },
-            { key: 'toggleClickThrough', name: 'Toggle Click-through', description: 'Enable or disable click-through mode' },
-            { key: 'switchKey', name: 'Switch API Key', description: 'Rotate to next configured API key' },
-            { key: 'multiScreenshot', name: 'Queue Screenshot', description: 'Capture screenshot without answering (Shift+Ctrl+Enter)' },
-            {
-                key: 'nextStep',
-                name: 'Solve Question / Solve All',
-                description: 'Solve all queued screenshots or capture current screen (Ctrl+Enter)',
-            },
-            {
-                key: 'autoWrite',
-                name: 'Auto-Write Answer',
-                description: 'Automatically write coding or subjective answer into focused window (Ctrl+Alt+W)',
-            },
-            {
-                key: 'autoWriteCancel',
-                name: 'Cancel Auto-Write',
-                description: 'Immediately cancel and stop background auto-writing (Alt+D)',
-            },
-            {
-                key: 'toggleTeleprompter',
-                name: 'Toggle Teleprompter',
-                description: 'Show or hide the full-screen fixed-angle Teleprompter (Cmd+Shift+T)',
-            },
-            { key: 'previousResponse', name: 'Previous Response', description: 'Move to previous AI response' },
-            { key: 'nextResponse', name: 'Next Response', description: 'Move to next AI response' },
-            { key: 'scrollUp', name: 'Scroll Response Up', description: 'Scroll response content upward' },
-            { key: 'scrollDown', name: 'Scroll Response Down', description: 'Scroll response content downward' },
-            {
-                key: 'emergencyErase',
-                name: 'Emergency Erase',
-                description: 'Wipe all sensitive data and close app immediately (press twice within 2s)',
-            },
+            { key: 'toggleVisibility', name: 'Toggle Visibility', description: 'Show or hide the overlay window' },
+            { key: 'toggleClickThrough', name: 'Toggle Click-through', description: 'Pass mouse clicks through to apps behind' },
+            { key: 'toggleTeleprompter', name: 'Toggle Teleprompter', description: 'Open or close the full-stage Teleprompter' },
+            { key: 'nextStep', name: 'Solve Question / Solve All', description: 'Capture screen or solve all queued shots' },
+            { key: 'multiScreenshot', name: 'Queue Screenshot', description: 'Stage a screenshot without answering yet' },
+            { key: 'autoWrite', name: 'Auto-Write Answer', description: 'Type the extracted answer into the focused app' },
+            { key: 'autoWriteCancel', name: 'Cancel Auto-Write', description: 'Stop background auto-typing immediately' },
+            { key: 'switchKey', name: 'Switch API Key', description: 'Rotate to the next configured API key' },
+            { key: 'previousResponse', name: 'Previous Response', description: 'Navigate to the previous answer' },
+            { key: 'nextResponse', name: 'Next Response', description: 'Navigate to the next answer' },
+            { key: 'scrollUp', name: 'Scroll Response Up', description: 'Scroll the answer pane upward' },
+            { key: 'scrollDown', name: 'Scroll Response Down', description: 'Scroll the answer pane downward' },
+            { key: 'moveUp', name: 'Move Window Up', description: 'Nudge the overlay window up' },
+            { key: 'moveDown', name: 'Move Window Down', description: 'Nudge the overlay window down' },
+            { key: 'moveLeft', name: 'Move Window Left', description: 'Nudge the overlay window left' },
+            { key: 'moveRight', name: 'Move Window Right', description: 'Nudge the overlay window right' },
+            { key: 'emergencyErase', name: 'Emergency Erase', description: 'Wipe sensitive data and quit (press twice in 2s)' },
         ];
     }
 
     async saveKeybinds() {
         await cheatingDaddy.storage.setKeybinds(this.keybinds);
-        if (window.require) {
-            const { ipcRenderer } = window.require('electron');
-            ipcRenderer.send('update-keybinds', this.keybinds);
-        }
+        const ipcRenderer = this._getIpc();
+        ipcRenderer?.send('update-keybinds', this.keybinds);
     }
 
     handleProfileSelect(e) {
@@ -416,6 +937,12 @@ export class CustomizeView extends LitElement {
         this.onImageQualityChange(this.selectedImageQuality);
     }
 
+    setImageQuality(quality) {
+        this.selectedImageQuality = quality;
+        this.onImageQualityChange(quality);
+        this.requestUpdate();
+    }
+
     handleLayoutModeSelect(e) {
         this.layoutMode = e.target.value;
         this.onLayoutModeChange(this.layoutMode);
@@ -426,7 +953,7 @@ export class CustomizeView extends LitElement {
         await cheatingDaddy.storage.updatePreference('customPrompt', this.customPrompt);
     }
 
-    async handleAudioModeSelect(e) {
+    async handleAudioModeSelect() {
         this.audioMode = 'speaker_only';
         await cheatingDaddy.storage.updatePreference('audioMode', 'speaker_only');
         this.requestUpdate();
@@ -442,13 +969,11 @@ export class CustomizeView extends LitElement {
     async handleGoogleSearchChange(e) {
         this.googleSearchEnabled = e.target.checked;
         await cheatingDaddy.storage.updatePreference('googleSearchEnabled', this.googleSearchEnabled);
-        if (window.require) {
-            try {
-                const { ipcRenderer } = window.require('electron');
-                await ipcRenderer.invoke('update-google-search-setting', this.googleSearchEnabled);
-            } catch (error) {
-                console.error('Failed to notify main process:', error);
-            }
+        try {
+            const ipcRenderer = this._getIpc();
+            await ipcRenderer?.invoke('update-google-search-setting', this.googleSearchEnabled);
+        } catch (error) {
+            console.error('Failed to notify main process:', error);
         }
         this.requestUpdate();
     }
@@ -483,7 +1008,7 @@ export class CustomizeView extends LitElement {
     }
 
     handleKeybindFocus(e) {
-        e.target.placeholder = 'Press key combination...';
+        e.target.placeholder = 'Press keys…';
         e.target.select();
     }
 
@@ -535,10 +1060,8 @@ export class CustomizeView extends LitElement {
     async resetKeybinds() {
         this.keybinds = this.getDefaultKeybinds();
         await cheatingDaddy.storage.setKeybinds(null);
-        if (window.require) {
-            const { ipcRenderer } = window.require('electron');
-            ipcRenderer.send('update-keybinds', this.keybinds);
-        }
+        const ipcRenderer = this._getIpc();
+        ipcRenderer?.send('update-keybinds', this.keybinds);
         this.requestUpdate();
     }
 
@@ -549,7 +1072,6 @@ export class CustomizeView extends LitElement {
         this.clearStatusType = '';
         this.requestUpdate();
         try {
-            // Restore all preferences to defaults
             const defaults = {
                 customPrompt: '',
                 selectedProfile: 'interview',
@@ -569,16 +1091,15 @@ export class CustomizeView extends LitElement {
             for (const [key, value] of Object.entries(defaults)) {
                 await cheatingDaddy.storage.updatePreference(key, value);
             }
+            await cheatingDaddy.storage.updateConfig('teleprompterAutoInterview', true);
+            await cheatingDaddy.storage.updateConfig('teleprompterSpeed', 1.5);
+            await cheatingDaddy.storage.updateConfig('teleprompterFontSize', 28);
 
-            // Restore keybinds
             this.keybinds = this.getDefaultKeybinds();
             await cheatingDaddy.storage.setKeybinds(null);
-            if (window.require) {
-                const { ipcRenderer } = window.require('electron');
-                ipcRenderer.send('update-keybinds', this.keybinds);
-            }
+            const ipcRenderer = this._getIpc();
+            ipcRenderer?.send('update-keybinds', this.keybinds);
 
-            // Apply to local state
             this.selectedProfile = defaults.selectedProfile;
             this.selectedLanguage = defaults.selectedLanguage;
             this.selectedImageQuality = defaults.selectedImageQuality;
@@ -592,13 +1113,14 @@ export class CustomizeView extends LitElement {
             this.autoWriteSpeed = defaults.autoWriteSpeed;
             this.autoWriteTarget = defaults.autoWriteTarget;
             this.autoWriteDelay = defaults.autoWriteDelay;
+            this.teleprompterAutoInterview = true;
+            this.teleprompterSpeed = 1.5;
+            this.teleprompterFontSize = 28;
 
-            // Notify parent callbacks
             this.onProfileChange(defaults.selectedProfile);
             this.onLanguageChange(defaults.selectedLanguage);
             this.onImageQualityChange(defaults.selectedImageQuality);
 
-            // Apply visual changes
             this.updateBackgroundAppearance();
             this.updateFontSize();
             await cheatingDaddy.theme.save(defaults.theme);
@@ -630,10 +1152,8 @@ export class CustomizeView extends LitElement {
                 this.clearStatusMessage = 'Closing application...';
                 this.requestUpdate();
                 setTimeout(async () => {
-                    if (window.require) {
-                        const { ipcRenderer } = window.require('electron');
-                        await ipcRenderer.invoke('quit-application');
-                    }
+                    const ipcRenderer = this._getIpc();
+                    await ipcRenderer?.invoke('quit-application');
                 }, 1000);
             }, 2000);
         } catch (error) {
@@ -644,117 +1164,6 @@ export class CustomizeView extends LitElement {
             this.isClearing = false;
             this.requestUpdate();
         }
-    }
-
-    renderAudioSection() {
-        return html`
-            <section class="surface">
-                <div class="surface-title">Audio Input</div>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label class="form-label">Audio Mode</label>
-                        <div class="control">Speaker Only (Microphone disabled)</div>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Image Quality</label>
-                        <select class="control" .value=${this.selectedImageQuality} @change=${this.handleImageQualitySelect}>
-                            <option value="high">High Quality</option>
-                            <option value="medium">Medium Quality</option>
-                            <option value="low">Low Quality</option>
-                        </select>
-                    </div>
-                </div>
-            </section>
-        `;
-    }
-
-    renderLanguageSection() {
-        return html`
-            <section class="surface">
-                <div class="surface-title">Language</div>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label class="form-label">Speech Language</label>
-                        <select class="control" .value=${this.selectedLanguage} @change=${this.handleLanguageSelect}>
-                            ${this.getLanguages().map(language => html`<option value=${language.value}>${language.name}</option>`)}
-                        </select>
-                    </div>
-                </div>
-            </section>
-        `;
-    }
-
-    renderAppearanceSection() {
-        return html`
-            <section class="surface">
-                <div class="surface-title">Appearance</div>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label class="form-label">Theme</label>
-                        <select class="control" .value=${this.theme} @change=${this.handleThemeChange}>
-                            ${this.getThemes().map(theme => html`<option value=${theme.value}>${theme.name}</option>`)}
-                        </select>
-                    </div>
-                    <div class="form-group slider-wrap">
-                        <div class="slider-header">
-                            <label class="form-label">Background Transparency</label>
-                            <span class="slider-value">${Math.round(this.backgroundTransparency * 100)}%</span>
-                        </div>
-                        <input
-                            class="slider-input"
-                            type="range"
-                            min="0"
-                            max="1"
-                            step="0.01"
-                            .value=${this.backgroundTransparency}
-                            @input=${this.handleBackgroundTransparencyChange}
-                        />
-                    </div>
-                    <div class="form-group slider-wrap">
-                        <div class="slider-header">
-                            <label class="form-label">Response Font Size</label>
-                            <span class="slider-value">${this.fontSize}px</span>
-                        </div>
-                        <input
-                            class="slider-input"
-                            type="range"
-                            min="12"
-                            max="32"
-                            step="1"
-                            .value=${this.fontSize}
-                            @input=${this.handleFontSizeChange}
-                        />
-                    </div>
-                </div>
-            </section>
-        `;
-    }
-
-    renderKeyboardSection() {
-        return html`
-            <section class="surface">
-                <div class="surface-title">Keyboard Shortcuts</div>
-                ${this.getKeybindActions().map(
-                    action => html`
-                        <div class="keybind-row">
-                            <span class="keybind-name">${action.name}</span>
-                            <input
-                                type="text"
-                                class="control keybind-input"
-                                .value=${this.keybinds[action.key]}
-                                data-action=${action.key}
-                                @keydown=${this.handleKeybindInput}
-                                @focus=${this.handleKeybindFocus}
-                                readonly
-                            />
-                        </div>
-                    `
-                )}
-                <div style="margin-top: var(--space-sm);">
-                    <button class="control" style="width:auto;padding:8px 10px;" @click=${this.resetKeybinds}>Reset to defaults</button>
-                </div>
-            </section>
-        `;
     }
 
     async handleAutoWriteModeChange(e) {
@@ -775,144 +1184,662 @@ export class CustomizeView extends LitElement {
         this.requestUpdate();
     }
 
-    async handleAutoWriteDelayChange(e) {
-        this.autoWriteDelay = Number(e.target.value);
+    async setAutoWriteDelay(delay) {
+        this.autoWriteDelay = Number(delay);
         await cheatingDaddy.storage.updatePreference('autoWriteDelay', this.autoWriteDelay);
         this.requestUpdate();
     }
 
-    renderAutoWriteSection() {
+    _sliderPct(value, min, max) {
+        const clamped = Math.max(min, Math.min(max, Number(value)));
+        return `${Math.round(((clamped - min) / (max - min)) * 100)}%`;
+    }
+
+    _renderAlignedSlider({ value, min, max, step, minLabel, maxLabel, badgeText, onInput }) {
         return html`
-            <section class="surface">
-                <div class="surface-title">Auto-Write Automation</div>
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label class="form-label">Writing Mode</label>
-                        <select class="control" .value=${this.autoWriteMode} @change=${this.handleAutoWriteModeChange}>
-                            <option value="type">Simulated Typing (Background keystrokes - undetectable, no clipboard)</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Typing Speed</label>
-                        <select class="control" .value=${this.autoWriteSpeed} @change=${this.handleAutoWriteSpeedChange}>
-                            <option value="150wpm">150 WPM (150 words per minute - 80ms - Recommended)</option>
-                            <option value="slow">Slow & Natural (110ms + human pauses - recommended for exams)</option>
-                            <option value="realistic">Realistic Human (65ms + natural cadence)</option>
-                            <option value="fast">Fast (25ms)</option>
-                            <option value="turbo">Turbo (2ms)</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Content Filter</label>
-                        <select class="control" .value=${this.autoWriteTarget} @change=${this.handleAutoWriteTargetChange}>
-                            <option value="auto">Smart Auto (Code for coding problems, cleaned text for subjective)</option>
-                            <option value="code">Code Only (Extracts solution code block only)</option>
-                            <option value="subjective">Subjective Only (Cleaned explanation text)</option>
-                            <option value="full">Full Response (Raw markdown text)</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Start Delay</label>
-                        <select class="control" .value=${String(this.autoWriteDelay)} @change=${this.handleAutoWriteDelayChange}>
-                            <option value="250">0.25 seconds</option>
-                            <option value="500">0.5 seconds (recommended)</option>
-                            <option value="1000">1.0 second</option>
-                            <option value="2000">2.0 seconds</option>
-                        </select>
+            <div class="slider-control-group">
+                <div class="slider-track-wrap">
+                    <input
+                        class="slider-input"
+                        style="--pct: ${this._sliderPct(value, min, max)}"
+                        type="range"
+                        min=${String(min)}
+                        max=${String(max)}
+                        step=${String(step)}
+                        .value=${value}
+                        @input=${onInput}
+                    />
+                    <div class="slider-scale">
+                        <span>${minLabel}</span>
+                        <span>${maxLabel}</span>
                     </div>
                 </div>
-            </section>
+                <span class="slider-badge">${badgeText}</span>
+            </div>
         `;
     }
 
-    renderPrivacySection() {
+    _renderSectionIcon(id) {
+        switch (id) {
+            case 'general':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
+            case 'apikeys':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>`;
+            case 'hardware':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>`;
+            case 'appearance':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 8l5 5"/><path d="M12 13l4 4"/></svg>`;
+            case 'teleprompter':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10"/><path d="M7 14h6"/></svg>`;
+            case 'autowrite':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+            case 'shortcuts':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>`;
+            case 'privacy':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
+            default:
+                return '';
+        }
+    }
+
+    renderGeneralSection() {
         return html`
-            <section class="surface danger-surface">
-                <div class="surface-title danger">Privacy and Data</div>
-                <div style="display:flex;gap:var(--space-sm);flex-wrap:wrap;">
-                    <button class="danger-button" @click=${this.restoreAllSettings} ?disabled=${this.isRestoring}>
-                        ${this.isRestoring ? 'Restoring...' : 'Restore all settings'}
-                    </button>
-                    <button class="danger-button" @click=${this.clearLocalData} ?disabled=${this.isClearing}>
-                        ${this.isClearing ? 'Clearing...' : 'Delete all data'}
-                    </button>
+            <div class="settings-card">
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Audio Capture Mode</span>
+                        <span class="setting-desc">Captures system audio only — microphone stays muted</span>
+                    </div>
+                    <div class="setting-control">
+                        <span class="status-pill"><span class="status-dot"></span>Speaker Only</span>
+                    </div>
                 </div>
-                ${
-                    this.clearStatusMessage
-                        ? html` <div class="status ${this.clearStatusType === 'success' ? 'success' : 'error'}">${this.clearStatusMessage}</div> `
-                        : ''
-                }
-            </section>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Screenshot Quality</span>
+                        <span class="setting-desc">Balance visual clarity against payload size and speed</span>
+                    </div>
+                    <div class="setting-control">
+                        <div class="segmented" role="group" aria-label="Screenshot Quality">
+                            ${['low', 'medium', 'high'].map(
+                                q => html`
+                                    <button
+                                        class="seg-btn ${this.selectedImageQuality === q ? 'active' : ''}"
+                                        @click=${() => this.setImageQuality(q)}
+                                    >
+                                        ${q.charAt(0).toUpperCase() + q.slice(1)}
+                                    </button>
+                                `
+                            )}
+                        </div>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Speech Recognition Language</span>
+                        <span class="setting-desc">Primary language used by live audio transcription</span>
+                    </div>
+                    <div class="setting-control">
+                        <select class="minimal-select" .value=${this.selectedLanguage} @change=${this.handleLanguageSelect}>
+                            ${this.getLanguages().map(language => html`<option value=${language.value}>${language.name}</option>`)}
+                        </select>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    renderAppearanceSection() {
+        return html`
+            <div class="settings-card">
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Color Theme</span>
+                        <span class="setting-desc">Applies across the overlay, assistant, and teleprompter</span>
+                    </div>
+                    <div class="setting-control">
+                        <select class="minimal-select" .value=${this.theme} @change=${this.handleThemeChange}>
+                            ${this.getThemes().map(theme => html`<option value=${theme.value}>${theme.name}</option>`)}
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Overlay Opacity</span>
+                        <span class="setting-desc">Adjust background transparency for stealth visibility</span>
+                    </div>
+                    <div class="setting-control">
+                        ${this._renderAlignedSlider({
+                            value: this.backgroundTransparency,
+                            min: 0,
+                            max: 1,
+                            step: 0.01,
+                            minLabel: '0%',
+                            maxLabel: '100%',
+                            badgeText: `${Math.round(this.backgroundTransparency * 100)}%`,
+                            onInput: this.handleBackgroundTransparencyChange,
+                        })}
+                    </div>
+                </div>
+                <div class="setting-row with-preview">
+                    <div class="setting-row-top">
+                        <div class="setting-info">
+                            <span class="setting-label">Response Font Size</span>
+                            <span class="setting-desc">Base text scale for AI answers in the assistant view</span>
+                        </div>
+                        <div class="setting-control">
+                            ${this._renderAlignedSlider({
+                                value: this.fontSize,
+                                min: 12,
+                                max: 32,
+                                step: 1,
+                                minLabel: '12px',
+                                maxLabel: '32px',
+                                badgeText: `${this.fontSize}px`,
+                                onInput: this.handleFontSizeChange,
+                            })}
+                        </div>
+                    </div>
+                    <div class="preview-strip" style="font-size: ${this.fontSize}px;">
+                        Preview: Clear, concise answers at ${this.fontSize}px.
+                    </div>
+                </div>
+            </div>
         `;
     }
 
     renderTeleprompterSection() {
         return html`
-            <section class="surface">
-                <div class="surface-title">Teleprompter (Interview Mode)</div>
-                <div class="settings-stack">
-                    <label class="checkbox-row">
-                        <input
-                            type="checkbox"
-                            .checked=${this.teleprompterAutoInterview}
-                            @change=${async e => {
-                                this.teleprompterAutoInterview = e.target.checked;
+            <div class="settings-card">
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Auto-enable in Interview Mode</span>
+                        <span class="setting-desc">Automatically launch full-stage Teleprompter for Job Interviews</span>
+                    </div>
+                    <div class="setting-control">
+                        <button
+                            class="switch-btn"
+                            role="switch"
+                            aria-checked=${String(Boolean(this.teleprompterAutoInterview))}
+                            @click=${async () => {
+                                this.teleprompterAutoInterview = !this.teleprompterAutoInterview;
                                 await cheatingDaddy.storage.updateConfig('teleprompterAutoInterview', this.teleprompterAutoInterview);
                                 this.requestUpdate();
                             }}
-                        />
-                        <span>Auto-enable full-screen Teleprompter in Job Interview mode</span>
-                    </label>
-                    <div class="form-group">
-                        <div class="slider-header">
-                            <label class="form-label">Scroll Speed</label>
-                            <span class="slider-value">${this.teleprompterSpeed}x</span>
-                        </div>
-                        <input
-                            class="slider-input"
-                            type="range"
-                            min="0.75"
-                            max="2.5"
-                            step="0.25"
-                            .value=${this.teleprompterSpeed}
-                            @input=${async e => {
+                        >
+                            <span class="switch-thumb"></span>
+                        </button>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Scroll Speed</span>
+                        <span class="setting-desc">Right-to-left reading pace (also adjustable with [ and ])</span>
+                    </div>
+                    <div class="setting-control">
+                        ${this._renderAlignedSlider({
+                            value: this.teleprompterSpeed,
+                            min: 0.75,
+                            max: 2.5,
+                            step: 0.25,
+                            minLabel: '0.75×',
+                            maxLabel: '2.5×',
+                            badgeText: `${this.teleprompterSpeed}×`,
+                            onInput: async e => {
                                 this.teleprompterSpeed = parseFloat(e.target.value);
                                 await cheatingDaddy.storage.updateConfig('teleprompterSpeed', this.teleprompterSpeed);
                                 this.requestUpdate();
-                            }}
-                        />
+                            },
+                        })}
                     </div>
-                    <div class="form-group">
-                        <div class="slider-header">
-                            <label class="form-label">Teleprompter Font Size</label>
-                            <span class="slider-value">${this.teleprompterFontSize}px</span>
+                </div>
+                <div class="setting-row with-preview">
+                    <div class="setting-row-top">
+                        <div class="setting-info">
+                            <span class="setting-label">Teleprompter Font Size</span>
+                            <span class="setting-desc">Large, high-contrast type for effortless eye tracking</span>
                         </div>
+                        <div class="setting-control">
+                            ${this._renderAlignedSlider({
+                                value: this.teleprompterFontSize,
+                                min: 18,
+                                max: 44,
+                                step: 2,
+                                minLabel: '18px',
+                                maxLabel: '44px',
+                                badgeText: `${this.teleprompterFontSize}px`,
+                                onInput: async e => {
+                                    this.teleprompterFontSize = parseInt(e.target.value, 10);
+                                    await cheatingDaddy.storage.updateConfig('teleprompterFontSize', this.teleprompterFontSize);
+                                    this.requestUpdate();
+                                },
+                            })}
+                        </div>
+                    </div>
+                    <div class="preview-strip" style="font-size: ${Math.min(this.teleprompterFontSize, 30)}px; font-weight: 500;">
+                        Speak naturally — reading at ${this.teleprompterFontSize}px · ${this.teleprompterSpeed}×
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    renderAutoWriteSection() {
+        return html`
+            <div class="settings-card">
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Writing Mode</span>
+                        <span class="setting-desc">Sends simulated keystrokes directly without touching clipboard</span>
+                    </div>
+                    <div class="setting-control">
+                        <select class="minimal-select" .value=${this.autoWriteMode} @change=${this.handleAutoWriteModeChange}>
+                            <option value="type">Simulated Typing</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Typing Speed</span>
+                        <span class="setting-desc">Human-like cadence vs. rapid completion</span>
+                    </div>
+                    <div class="setting-control">
+                        <select class="minimal-select" .value=${this.autoWriteSpeed} @change=${this.handleAutoWriteSpeedChange}>
+                            <option value="150wpm">150 WPM (Recommended)</option>
+                            <option value="slow">Slow &amp; Natural (110ms)</option>
+                            <option value="realistic">Realistic Human (65ms)</option>
+                            <option value="fast">Fast (25ms)</option>
+                            <option value="turbo">Turbo (2ms)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Content Filter</span>
+                        <span class="setting-desc">Choose which part of the AI answer gets typed</span>
+                    </div>
+                    <div class="setting-control">
+                        <select class="minimal-select" .value=${this.autoWriteTarget} @change=${this.handleAutoWriteTargetChange}>
+                            <option value="auto">Smart Auto (Code / Cleaned Text)</option>
+                            <option value="code">Code Block Only</option>
+                            <option value="subjective">Subjective Explanation Only</option>
+                            <option value="full">Full Raw Response</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Start Delay</span>
+                        <span class="setting-desc">Grace window before typing begins</span>
+                    </div>
+                    <div class="setting-control">
+                        <div class="segmented" role="group" aria-label="Start Delay">
+                            ${[250, 500, 1000, 2000].map(
+                                ms => html`
+                                    <button
+                                        class="seg-btn ${Number(this.autoWriteDelay) === ms ? 'active' : ''}"
+                                        @click=${() => this.setAutoWriteDelay(ms)}
+                                    >
+                                        ${ms >= 1000 ? `${ms / 1000}s` : `${ms}ms`}
+                                    </button>
+                                `
+                            )}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    renderShortcutsSection() {
+        const query = (this.shortcutFilter || '').trim().toLowerCase();
+        const actions = this.getKeybindActions().filter(
+            a => !query || a.name.toLowerCase().includes(query) || a.description.toLowerCase().includes(query)
+        );
+        return html`
+            <div class="shortcuts-toolbar">
+                <input
+                    class="search-input"
+                    type="text"
+                    placeholder="Filter shortcuts…"
+                    .value=${this.shortcutFilter}
+                    @input=${e => {
+                        this.shortcutFilter = e.target.value;
+                    }}
+                />
+                <button class="ghost-btn" @click=${this.resetKeybinds}>Reset defaults</button>
+            </div>
+            <div class="settings-card">
+                ${actions.map(
+                    action => html`
+                        <div class="setting-row">
+                            <div class="setting-info">
+                                <span class="setting-label">${action.name}</span>
+                                <span class="setting-desc">${action.description}</span>
+                            </div>
+                            <div class="setting-control">
+                                <input
+                                    type="text"
+                                    class="keybind-input"
+                                    .value=${this.keybinds[action.key] || ''}
+                                    data-action=${action.key}
+                                    @keydown=${this.handleKeybindInput}
+                                    @focus=${this.handleKeybindFocus}
+                                    readonly
+                                />
+                            </div>
+                        </div>
+                    `
+                )}
+            </div>
+        `;
+    }
+
+    renderPrivacySection() {
+        return html`
+            <div class="settings-card danger-card">
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Restore Default Settings</span>
+                        <span class="setting-desc">Reset theme, shortcuts, teleprompter, and auto-write preferences</span>
+                    </div>
+                    <div class="setting-control">
+                        <button class="ghost-btn" @click=${this.restoreAllSettings} ?disabled=${this.isRestoring}>
+                            ${this.isRestoring ? 'Restoring…' : 'Restore defaults'}
+                        </button>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Delete All Local Data</span>
+                        <span class="setting-desc">Permanently erase saved keys, history, and config, then quit</span>
+                    </div>
+                    <div class="setting-control">
+                        <button class="danger-button" @click=${this.clearLocalData} ?disabled=${this.isClearing}>
+                            ${this.isClearing ? 'Clearing…' : 'Delete all data'}
+                        </button>
+                    </div>
+                </div>
+            </div>
+            ${
+                this.clearStatusMessage
+                    ? html`<div class="status-banner ${this.clearStatusType === 'success' ? 'success' : 'error'}">${this.clearStatusMessage}</div>`
+                    : ''
+            }
+        `;
+    }
+
+    renderApiKeysSection() {
+        return html`
+            <div class="settings-card">
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Text Response Provider</span>
+                        <span class="setting-desc">Primary model router for answers (Exam Assistant prefers DeepSeek)</span>
+                    </div>
+                    <div class="setting-control">
+                        <select
+                            class="minimal-select"
+                            .value=${this.aiResponseProvider}
+                            @change=${async e => {
+                                this.aiResponseProvider = e.target.value;
+                                await cheatingDaddy.storage.updateConfig('aiResponseProvider', this.aiResponseProvider);
+                            }}
+                        >
+                            <option value="auto">Auto (OpenRouter → Groq → xAI → DeepSeek → Gemini)</option>
+                            <option value="deepseek">DeepSeek</option>
+                            <option value="xai">xAI (Grok)</option>
+                            <option value="groq">Groq</option>
+                            <option value="openrouter">OpenRouter</option>
+                            <option value="gemini">Gemini</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">DeepSeek API Key</span>
+                        <span class="setting-desc">Optional override — uses built-in key when empty</span>
+                    </div>
+                    <div class="setting-control">
                         <input
-                            class="slider-input"
-                            type="range"
-                            min="18"
-                            max="44"
-                            step="2"
-                            .value=${this.teleprompterFontSize}
+                            class="minimal-input"
+                            type="password"
+                            placeholder="sk-..."
+                            autocomplete="off"
+                            .value=${this.deepseekKey}
                             @input=${async e => {
-                                this.teleprompterFontSize = parseInt(e.target.value, 10);
-                                await cheatingDaddy.storage.updateConfig('teleprompterFontSize', this.teleprompterFontSize);
-                                this.requestUpdate();
+                                this.deepseekKey = e.target.value;
+                                await cheatingDaddy.storage.setCredentials({ deepseekApiKey: this.deepseekKey });
                             }}
                         />
                     </div>
                 </div>
-            </section>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Groq API Key</span>
+                        <span class="setting-desc">Used for Whisper Large V3 Turbo STT and Groq chat models</span>
+                    </div>
+                    <div class="setting-control">
+                        <input
+                            class="minimal-input"
+                            type="password"
+                            placeholder="gsk_..."
+                            autocomplete="off"
+                            .value=${this.groqKey}
+                            @input=${async e => {
+                                this.groqKey = e.target.value;
+                                await cheatingDaddy.storage.setGroqApiKey(this.groqKey);
+                            }}
+                        />
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">OpenRouter API Key</span>
+                        <span class="setting-desc">Optional key for OpenRouter fallback routing</span>
+                    </div>
+                    <div class="setting-control">
+                        <input
+                            class="minimal-input"
+                            type="password"
+                            placeholder="sk-or-..."
+                            autocomplete="off"
+                            .value=${this.openrouterKey}
+                            @input=${async e => {
+                                this.openrouterKey = e.target.value;
+                                await cheatingDaddy.storage.setOpenRouterApiKey(this.openrouterKey);
+                            }}
+                        />
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">xAI API Key</span>
+                        <span class="setting-desc">Optional key for Grok models</span>
+                    </div>
+                    <div class="setting-control">
+                        <input
+                            class="minimal-input"
+                            type="password"
+                            placeholder="xai-..."
+                            autocomplete="off"
+                            .value=${this.xaiKey}
+                            @input=${async e => {
+                                this.xaiKey = e.target.value;
+                                await cheatingDaddy.storage.setCredentials({ xaiApiKey: this.xaiKey });
+                            }}
+                        />
+                    </div>
+                </div>
+                <div class="setting-row with-preview">
+                    <div class="setting-row-top">
+                        <div class="setting-info">
+                            <span class="setting-label">Gemini API Key(s)</span>
+                            <span class="setting-desc">
+                                Paste one or more keys (one per line) to auto-rotate ·
+                                <span
+                                    class="inline-link"
+                                    @click=${() => this._getIpc()?.invoke('open-external', 'https://aistudio.google.com/apikey')}
+                                    >Get Gemini key</span
+                                >
+                            </span>
+                        </div>
+                    </div>
+                    <textarea
+                        class="minimal-textarea"
+                        placeholder="AIza..."
+                        .value=${this.geminiKeys}
+                        @input=${async e => {
+                            this.geminiKeys = e.target.value;
+                            const keys = this.geminiKeys
+                                .split(/[\n,;]+/)
+                                .map(k => k.trim())
+                                .filter(Boolean);
+                            await cheatingDaddy.storage.setGeminiApiKeys(keys);
+                        }}
+                    ></textarea>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Live Audio (Gemini)</span>
+                        <span class="setting-desc">Requires a Gemini key; off = screen text is answered by the text model</span>
+                    </div>
+                    <div class="setting-control">
+                        <button
+                            class="switch-btn"
+                            role="switch"
+                            aria-checked=${String(Boolean(this.liveAudioEnabled))}
+                            @click=${async () => {
+                                this.liveAudioEnabled = !this.liveAudioEnabled;
+                                await cheatingDaddy.storage.updatePreference('liveAudioEnabled', this.liveAudioEnabled);
+                                this.requestUpdate();
+                            }}
+                        >
+                            <span class="switch-thumb"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
         `;
     }
 
-    render() {
+    renderHardwareSection() {
+        const shortcutHint = cheatingDaddy.isMacOS ? 'Cmd+Shift+L' : 'Ctrl+Shift+L';
         return html`
-            <div class="unified-page">
-                <div class="unified-wrap">
-                    <div class="page-title">Settings</div>
-                    ${this.renderAudioSection()} ${this.renderLanguageSection()} ${this.renderAppearanceSection()} ${this.renderTeleprompterSection()} ${this.renderAutoWriteSection()}
-                    ${this.renderKeyboardSection()} ${this.renderPrivacySection()}
+            <div class="settings-card">
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Enable Caps Lock LED Signaling</span>
+                        <span class="setting-desc">Pulses MCQ answers (A=1, B=2, C=3, D=4) and restores initial LED state</span>
+                    </div>
+                    <div class="setting-control">
+                        <button
+                            class="switch-btn"
+                            role="switch"
+                            aria-checked=${String(Boolean(this.ledEnabled))}
+                            @click=${async () => {
+                                this.ledEnabled = !this.ledEnabled;
+                                await cheatingDaddy.storage.updateConfig('ledEnabled', this.ledEnabled);
+                                this.requestUpdate();
+                            }}
+                        >
+                            <span class="switch-thumb"></span>
+                        </button>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Auto-pulse on MCQ Answers</span>
+                        <span class="setting-desc">Triggers automatically on MCQ results (manual trigger: ${shortcutHint})</span>
+                    </div>
+                    <div class="setting-control">
+                        <button
+                            class="switch-btn"
+                            role="switch"
+                            aria-checked=${String(Boolean(this.ledAutoPulseMcq))}
+                            @click=${async () => {
+                                this.ledAutoPulseMcq = !this.ledAutoPulseMcq;
+                                await cheatingDaddy.storage.updateConfig('ledAutoPulseMcq', this.ledAutoPulseMcq);
+                                this.requestUpdate();
+                            }}
+                        >
+                            <span class="switch-thumb"></span>
+                        </button>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Test Hardware Signal</span>
+                        <span class="setting-desc">${this.ledStatus || 'Verify Accessibility permission and keyboard LED response'}</span>
+                    </div>
+                    <div class="setting-control">
+                        <button
+                            class="ghost-btn"
+                            @click=${async () => {
+                                this.ledStatus = 'Pulsing…';
+                                const res = await cheatingDaddy.testCapsLed();
+                                this.ledStatus = res?.success ? 'Ready pulse sent' : res?.error || 'LED test failed';
+                                this.requestUpdate();
+                            }}
+                        >
+                            Test Caps Lock LED
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    renderActiveSection() {
+        switch (this.activeSection) {
+            case 'apikeys':
+                return this.renderApiKeysSection();
+            case 'hardware':
+                return this.renderHardwareSection();
+            case 'appearance':
+                return this.renderAppearanceSection();
+            case 'teleprompter':
+                return this.renderTeleprompterSection();
+            case 'autowrite':
+                return this.renderAutoWriteSection();
+            case 'shortcuts':
+                return this.renderShortcutsSection();
+            case 'privacy':
+                return this.renderPrivacySection();
+            case 'general':
+            default:
+                return this.renderGeneralSection();
+        }
+    }
+
+    render() {
+        const meta = SETTINGS_SECTIONS.find(s => s.id === this.activeSection) || SETTINGS_SECTIONS[0];
+        return html`
+            <div class="settings-shell">
+                <div class="settings-container">
+                    <nav class="settings-rail" aria-label="Settings sections">
+                        <div class="rail-heading">Settings</div>
+                        ${SETTINGS_SECTIONS.map(
+                            section => html`
+                                <button
+                                    class="rail-item ${this.activeSection === section.id ? 'active' : ''}"
+                                    @click=${() => {
+                                        this.activeSection = section.id;
+                                    }}
+                                >
+                                    ${this._renderSectionIcon(section.id)}
+                                    <span>${section.label}</span>
+                                </button>
+                            `
+                        )}
+                    </nav>
+                    <main class="settings-main">
+                        <header class="section-header">
+                            <h1 class="section-title">${meta.label}</h1>
+                            <p class="section-subtitle">${meta.subtitle}</p>
+                        </header>
+                        ${this.renderActiveSection()}
+                    </main>
                 </div>
             </div>
         `;

@@ -8,13 +8,13 @@
 
 **Website:** https://dhairyajangir.github.io/honest/
 
-## Download (`v0.1.0`)
+## Download (`v1.5.0`)
 
-- **macOS (Apple Silicon):** [honest-0.1.0-arm64.dmg](https://github.com/dhairyajangir/honest/releases/download/v0.1.0/honest-0.1.0-arm64.dmg)
-- **Windows (x64 Installer):** [honest-0.1.0.Setup.exe](https://github.com/dhairyajangir/honest/releases/download/v0.1.0/honest-0.1.0.Setup.exe)
+- **macOS (Apple Silicon):** [honest-1.5.0-arm64.dmg](https://github.com/dhairyajangir/honest/releases/download/v1.5.0/honest-1.5.0-arm64.dmg)
+- **Windows (x64 Installer):** [honest-1.5.0.Setup.exe](https://github.com/dhairya/.gemini/antigravity/releases/download/v1.5.0/honest-1.5.0.Setup.exe)
 - **Latest Release:** https://github.com/dhairyajangir/honest/releases/latest
 - **All Releases:** https://github.com/dhairyajangir/honest/releases
-- **Changelog (`v0.0.1` → `v0.1.0`):** [CHANGELOG.md](./CHANGELOG.md)
+- **Changelog (`v0.0.1` → `v1.5.0`):** [CHANGELOG.md](./CHANGELOG.md)
 
 ## Features
 
@@ -22,7 +22,7 @@
 - **Adaptive Session Memory**: Persists interview & session Q&A history and feeds recurring domain topics and context into future sessions so answers improve with every use.
 
 - **Borderless Stealth Overlay**: Clean, low-contrast floating window hidden from the Dock, `Cmd+Tab`, Mission Control, and screen sharing.
-- **Zero-Setup + Optional BYOK**: Ready to use out-of-the-box, with a collapsible **API Keys (Optional)** section to add your own **DeepSeek**, **Gemini**, **Groq**, **OpenRouter**, or **xAI** keys, plus offline **Local AI** (`llama.cpp` + `whisper.cpp`).
+- **Zero-Setup + Optional BYOK**: Ready to use out-of-the-box, with **Settings → API Keys** to add your own **DeepSeek**, **Gemini**, **Groq**, **OpenRouter**, or **xAI** keys, plus offline **Local AI** (`llama.cpp` + `whisper.cpp`).
 - **Built-in Cross-Platform Vision OCR**: Extracts screen text natively via **macOS Vision** (`ocr-darwin`) and **Windows OCR** (`Windows.Media.Ocr`) with multi-layer screen capture fallbacks.
 - **Caps Lock LED Signaling (macOS & Windows)**: Pulses MCQ answers directly on your keyboard's Caps Lock LED (`A=1`, `B=2`, `C=3`, `D=4`, `E=5`, `5` long pulses on error) and restores the initial Caps Lock state.
 - **Focus-Safe Auto-Write (macOS & Windows)**: Types answers into the active field and **automatically pauses** if the cursor, focused field, mouse click, or active window changes.
