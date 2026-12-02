@@ -2,6 +2,7 @@ const { BrowserWindow, ipcMain } = require('electron');
 const { spawn } = require('child_process');
 const capsLed = require('./capsLed');
 const ocr = require('./ocr');
+const sessionMemory = require('./sessionMemory');
 
 // @google/genai is a large dependency and is not needed until a session actually
 // starts, so it is loaded on first use rather than during app boot.
@@ -453,7 +454,7 @@ async function sendToConfiguredTextProvider(text) {
 }
 
 function sendFinalTranscriptionToGroq() {
-    if (!hasGroqKey() || groqRequestStartedForTurn) {
+    if (groqRequestStartedForTurn) {
         return;
     }
 
@@ -462,8 +463,16 @@ function sendFinalTranscriptionToGroq() {
         return;
     }
 
-    groqRequestStartedForTurn = true;
-    sendToGroq(transcription);
+    if (hasGroqKey()) {
+        groqRequestStartedForTurn = true;
+        sendToGroq(transcription);
+        return;
+    }
+
+    if (directProvider()) {
+        groqRequestStartedForTurn = true;
+        sendToConfiguredTextProvider(transcription);
+    }
 }
 
 function trimConversationHistoryForGemma(history, maxChars = 42000) {
@@ -526,17 +535,23 @@ function getGroqReasoningOptions(model, disableThinking) {
 }
 
 function getEffectiveSystemPrompt() {
-    if (currentSystemPrompt) return currentSystemPrompt;
-    try {
-        const { getPreferences } = require('../storage');
-        const prefs = getPreferences();
-        const profile = prefs.selectedProfile || currentProfile || 'exam';
-        const customPrompt = (prefs.customPrompt || '').trim();
-        const googleSearchEnabled = prefs.googleSearchEnabled === true;
-        return getSystemPrompt(profile, customPrompt, googleSearchEnabled);
-    } catch (_) {
-        return 'You are an ultra-fast assessment solver. Rules:\n1. For MCQs, state only the correct option on line 1 immediately.\n2. For Subjective, give concise, on-point answers.\n3. For Coding, provide the most optimized answer shown on screen.\nZero fluff, zero pleasantries.';
+    let basePrompt = currentSystemPrompt;
+    let profile = currentProfile || 'interview';
+    if (!basePrompt) {
+        try {
+            const { getPreferences } = require('../storage');
+            const prefs = getPreferences();
+            profile = prefs.selectedProfile || currentProfile || 'interview';
+            const customPrompt = (prefs.customPrompt || '').trim();
+            const googleSearchEnabled = prefs.googleSearchEnabled === true;
+            basePrompt = getSystemPrompt(profile, customPrompt, googleSearchEnabled);
+        } catch (_) {
+            basePrompt =
+                'You are an ultra-fast assessment solver. Rules:\n1. For MCQs, state only the correct option on line 1 immediately.\n2. For Subjective, give concise, on-point answers.\n3. For Coding, provide the most optimized answer shown on screen.\nZero fluff, zero pleasantries.';
+        }
     }
+    const learned = sessionMemory.getLearnedContextForProfile(profile);
+    return learned ? `${basePrompt}\n\n${learned}` : basePrompt;
 }
 
 // Shared OpenAI-compatible chat completions streaming (used by Groq and OpenRouter)
@@ -1250,6 +1265,9 @@ async function initializeGeminiSession(
                     }
 
                     if (message.serverContent?.inputTranscription) {
+                        if (currentTranscription.trim() !== '') {
+                            sendToRenderer('live-transcription', currentTranscription.trim());
+                        }
                         sendFinalTranscriptionToGroq();
                     }
 

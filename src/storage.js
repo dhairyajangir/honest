@@ -22,6 +22,9 @@ const DEFAULT_CONFIG = {
     ledEnabled: true,
     ledAutoPulseMcq: true,
     ledStealthOnly: false,
+    teleprompterEnabled: false,
+    teleprompterSpeed: 1.5,
+    teleprompterAutoInterview: true,
 };
 
 const DEFAULT_CREDENTIALS = {
