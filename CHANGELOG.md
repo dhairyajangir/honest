@@ -1,6 +1,15 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v0.0.8`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v0.0.9`).
+
+---
+
+## [v0.0.9](https://github.com/dhairyajangir/honest/releases/tag/v0.0.9) — Real-Time Right-to-Left Teleprompter & Adaptive Session Memory
+
+### What Improved
+- **Fixed-Angle Right-to-Left Teleprompter**: Added a fixed-position horizontal teleprompter dock in `AssistantView.js` (auto-enabled in **Job Interview** mode and toggleable anytime) that smoothly scrolls ready-to-speak answers **from right to left (`←`)** via `requestAnimationFrame` (`0.75x`–`2.5x` speed, Play/Pause, Replay), keeping your eyes on a single fixed angle.
+- **Real-Time Interview Transcription & Fast Routing**: `src/utils/gemini.js` now streams `live-transcription` updates to the Teleprompter header as the interviewer speaks and routes transcribed questions to Groq or DeepSeek (`sendToConfiguredTextProvider`) for fast real-time answers.
+- **Adaptive Session Memory (`src/utils/sessionMemory.js`)**: Extracts recurring topics and recent Q&A history from saved sessions and injects a compact `<learned_session_memory>` context block into future prompts so responses become more tailored after every session.
 
 ---
 

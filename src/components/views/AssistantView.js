@@ -663,12 +663,115 @@ export class AssistantView extends LitElement {
             object-fit: contain;
             border-radius: var(--radius-sm);
         }
+
+        /* ── Fixed-Angle Right-to-Left Teleprompter ── */
+
+        .teleprompter-dock {
+            flex-shrink: 0;
+            background: rgba(12, 13, 16, 0.96);
+            border-bottom: 1px solid var(--border);
+            padding: 6px 12px 8px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            user-select: none;
+        }
+
+        .teleprompter-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            min-height: 20px;
+        }
+
+        .teleprompter-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .teleprompter-badge {
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--accent);
+            background: rgba(99, 102, 241, 0.14);
+            border: 1px solid rgba(99, 102, 241, 0.35);
+            padding: 1px 6px;
+            border-radius: 999px;
+            flex-shrink: 0;
+        }
+
+        .teleprompter-transcript {
+            font-size: 11px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+
+        .teleprompter-controls {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .tp-btn {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 10px;
+            font-family: var(--font-mono);
+            padding: 2px 7px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            line-height: 1.4;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .tp-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .tp-btn.active {
+            color: var(--accent);
+            border-color: rgba(99, 102, 241, 0.45);
+        }
+
+        .teleprompter-viewport {
+            position: relative;
+            width: 100%;
+            height: 30px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%);
+        }
+
+        .teleprompter-track {
+            display: inline-block;
+            white-space: nowrap;
+            font-size: 17px;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+            color: var(--text-primary);
+            will-change: transform;
+        }
     `;
 
     static properties = {
         responses: { type: Array },
         currentResponseIndex: { type: Number },
         selectedProfile: { type: String },
+        liveTranscription: { type: String },
         onSendText: { type: Function },
         shouldAnimateResponse: { type: Boolean },
         isAnalyzing: { type: Boolean, state: true },
@@ -679,6 +782,9 @@ export class AssistantView extends LitElement {
         autoWriteProgress: { type: Number, state: true },
         autoWriteStatus: { type: String, state: true },
         _copySuccess: { type: Boolean, state: true },
+        teleprompterEnabled: { type: Boolean, state: true },
+        teleprompterPlaying: { type: Boolean, state: true },
+        teleprompterSpeed: { type: Number, state: true },
     };
 
     constructor() {
@@ -686,6 +792,7 @@ export class AssistantView extends LitElement {
         this.responses = [];
         this.currentResponseIndex = -1;
         this.selectedProfile = 'interview';
+        this.liveTranscription = '';
         this.onSendText = () => {};
         this.isAnalyzing = false;
         this.stagedCount = 0;
@@ -696,6 +803,14 @@ export class AssistantView extends LitElement {
         this.autoWriteStatus = '';
         this._copySuccess = false;
         this._animFrame = null;
+        this.teleprompterEnabled = false;
+        this.teleprompterPlaying = true;
+        this.teleprompterSpeed = 1.5;
+        this._tpOffset = 0;
+        this._tpLastIndex = -2;
+        this._tpRafId = null;
+        this._tpLastTs = 0;
+        this._loadTeleprompterConfig();
     }
 
     getProfileNames() {
@@ -1194,12 +1309,132 @@ export class AssistantView extends LitElement {
     firstUpdated() {
         super.firstUpdated();
         this._renderResponseNow();
+        if (this.teleprompterEnabled) {
+            this._startTeleprompterLoop();
+        }
+    }
+
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        this._stopTeleprompterLoop();
+    }
+
+    async _loadTeleprompterConfig() {
+        try {
+            if (!window.cheatingDaddy?.storage) return;
+            const cfg = await window.cheatingDaddy.storage.getConfig();
+            if (typeof cfg.teleprompterSpeed === 'number' && cfg.teleprompterSpeed > 0) {
+                this.teleprompterSpeed = cfg.teleprompterSpeed;
+            }
+            if (this.selectedProfile === 'interview' && cfg.teleprompterAutoInterview !== false) {
+                this.teleprompterEnabled = true;
+            } else if (typeof cfg.teleprompterEnabled === 'boolean') {
+                this.teleprompterEnabled = cfg.teleprompterEnabled;
+            }
+        } catch (_) {}
+    }
+
+    _toSpokenTeleprompterText(raw) {
+        if (!raw || typeof raw !== 'string') return '';
+        return raw
+            .replace(/```[\s\S]*?```/g, ' [code block] ')
+            .replace(/[*_`>#]/g, '')
+            .replace(/^\s*[-+]\s+/gm, ' • ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    _resetTeleprompterPosition() {
+        const viewport = this.shadowRoot?.querySelector('.teleprompter-viewport');
+        const vpWidth = viewport ? viewport.clientWidth : 420;
+        this._tpOffset = -Math.round(vpWidth * 0.65);
+        this._tpLastTs = 0;
+        const track = this.shadowRoot?.querySelector('.teleprompter-track');
+        if (track) {
+            track.style.transform = `translate3d(${-this._tpOffset}px, 0, 0)`;
+        }
+    }
+
+    _startTeleprompterLoop() {
+        if (this._tpRafId) return;
+        this._tpLastTs = 0;
+        const step = ts => {
+            this._tpRafId = requestAnimationFrame(step);
+            if (!this.teleprompterEnabled || !this.teleprompterPlaying) {
+                this._tpLastTs = ts;
+                return;
+            }
+            const dt = this._tpLastTs ? Math.min(0.05, (ts - this._tpLastTs) / 1000) : 0;
+            this._tpLastTs = ts;
+            const viewport = this.shadowRoot?.querySelector('.teleprompter-viewport');
+            const track = this.shadowRoot?.querySelector('.teleprompter-track');
+            if (!viewport || !track) return;
+
+            const pxPerSec = 100 * (this.teleprompterSpeed || 1.5);
+            this._tpOffset += pxPerSec * dt;
+
+            const trackWidth = track.scrollWidth || 0;
+            const vpWidth = viewport.clientWidth || 420;
+            if (trackWidth > 0 && this._tpOffset > trackWidth + 40) {
+                this._tpOffset = -Math.round(vpWidth * 0.75);
+            }
+            track.style.transform = `translate3d(${-this._tpOffset}px, 0, 0)`;
+        };
+        this._tpRafId = requestAnimationFrame(step);
+    }
+
+    _stopTeleprompterLoop() {
+        if (this._tpRafId) {
+            cancelAnimationFrame(this._tpRafId);
+            this._tpRafId = null;
+        }
+    }
+
+    async _toggleTeleprompter() {
+        this.teleprompterEnabled = !this.teleprompterEnabled;
+        if (this.teleprompterEnabled) {
+            this.teleprompterPlaying = true;
+            this.updateComplete.then(() => {
+                this._resetTeleprompterPosition();
+                this._startTeleprompterLoop();
+            });
+        } else {
+            this._stopTeleprompterLoop();
+        }
+        try {
+            await window.cheatingDaddy?.storage?.updateConfig('teleprompterEnabled', this.teleprompterEnabled);
+        } catch (_) {}
+    }
+
+    _toggleTeleprompterPlay() {
+        this.teleprompterPlaying = !this.teleprompterPlaying;
+    }
+
+    async _cycleTeleprompterSpeed() {
+        const tiers = [0.75, 1, 1.5, 2, 2.5];
+        const idx = tiers.indexOf(this.teleprompterSpeed);
+        this.teleprompterSpeed = tiers[(idx + 1) % tiers.length];
+        try {
+            await window.cheatingDaddy?.storage?.updateConfig('teleprompterSpeed', this.teleprompterSpeed);
+        } catch (_) {}
     }
 
     updated(changedProperties) {
         super.updated(changedProperties);
         if (changedProperties.has('responses') || changedProperties.has('currentResponseIndex')) {
             this.updateResponseContent();
+            if (this.teleprompterEnabled && this._tpLastIndex !== this.currentResponseIndex) {
+                this._tpLastIndex = this.currentResponseIndex;
+                this._resetTeleprompterPosition();
+            }
+        }
+        if (changedProperties.has('teleprompterEnabled')) {
+            if (this.teleprompterEnabled) {
+                this._resetTeleprompterPosition();
+                this._startTeleprompterLoop();
+            } else {
+                this._stopTeleprompterLoop();
+            }
         }
 
         if (changedProperties.has('isAnalyzing')) {
@@ -1406,12 +1641,47 @@ export class AssistantView extends LitElement {
         }
     }
 
+    _renderTeleprompter() {
+        if (!this.teleprompterEnabled) return '';
+        const spokenText = this._toSpokenTeleprompterText(this.getCurrentResponse()) || 'Listening for interview question…';
+        return html`
+            <div class="teleprompter-dock">
+                <div class="teleprompter-header">
+                    <div class="teleprompter-meta">
+                        <span class="teleprompter-badge">Teleprompter</span>
+                        ${
+                            this.liveTranscription
+                                ? html`<span class="teleprompter-transcript" title=${this.liveTranscription}
+                                      >Interviewer: “${this.liveTranscription}”</span
+                                  >`
+                                : html`<span class="teleprompter-transcript">Fixed-angle right-to-left ticker</span>`
+                        }
+                    </div>
+                    <div class="teleprompter-controls">
+                        <button class="tp-btn active" @click=${this._toggleTeleprompterPlay} title="Play / Pause ticker">
+                            ${this.teleprompterPlaying ? '⏸' : '▶'}
+                        </button>
+                        <button class="tp-btn" @click=${this._cycleTeleprompterSpeed} title="Cycle scroll speed">
+                            ${this.teleprompterSpeed}x
+                        </button>
+                        <button class="tp-btn" @click=${() => this._resetTeleprompterPosition()} title="Replay from start">↺</button>
+                        <button class="tp-btn" @click=${this._toggleTeleprompter} title="Hide teleprompter">✕</button>
+                    </div>
+                </div>
+                <div class="teleprompter-viewport">
+                    <span class="teleprompter-track">${spokenText}</span>
+                </div>
+            </div>
+        `;
+    }
+
     render() {
         const hasMultipleResponses = this.responses.length > 1;
         const hasValidResponse = this.responses.length > 0 && this.currentResponseIndex >= 0;
         const isMac = Boolean(window.cheatingDaddy?.isMacOS);
 
         return html`
+            ${this._renderTeleprompter()}
             <div class="response-container" id="responseContainer"></div>
 
             ${
@@ -1463,6 +1733,13 @@ export class AssistantView extends LitElement {
                                           <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
                                       </svg>
                                       <span>${this._copySuccess ? 'Copied!' : 'Copy'}</span>
+                                  </button>
+                                  <button
+                                      class="action-pill-btn ${this.teleprompterEnabled ? 'active' : ''}"
+                                      @click=${this._toggleTeleprompter}
+                                      title="Toggle fixed-angle right-to-left Teleprompter"
+                                  >
+                                      <span>${this.teleprompterEnabled ? 'Teleprompter On' : 'Teleprompter'}</span>
                                   </button>
                               </div>
                               ${

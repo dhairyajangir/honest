@@ -434,6 +434,7 @@ export class CheatingDaddyApp extends LitElement {
         _updateAvailable: { state: true },
         _updateStatusText: { state: true },
         _isUpdating: { state: true },
+        _liveTranscription: { state: true },
         _whisperDownloading: { state: true },
         _localAiDownloadProgress: { state: true },
     };
@@ -462,6 +463,7 @@ export class CheatingDaddyApp extends LitElement {
         this._updateAvailable = false;
         this._updateStatusText = '';
         this._isUpdating = false;
+        this._liveTranscription = '';
         this._whisperDownloading = false;
         this._localAiDownloadProgress = { active: false, label: '', percentage: null };
         this._localVersion = '';
@@ -532,6 +534,9 @@ export class CheatingDaddyApp extends LitElement {
                     this._isUpdating = false;
                 }
             };
+            this._onLiveTranscription = (_, text) => {
+                this._liveTranscription = typeof text === 'string' ? text : '';
+            };
 
             ipcRenderer.on('new-response', this._onNewResponse);
             ipcRenderer.on('update-response', this._onUpdateResponse);
@@ -541,6 +546,7 @@ export class CheatingDaddyApp extends LitElement {
             ipcRenderer.on('whisper-downloading', this._onWhisperDownloading);
             ipcRenderer.on('local-ai-download-progress', this._onLocalAiDownloadProgress);
             ipcRenderer.on('updater:status', this._onUpdaterStatus);
+            ipcRenderer.on('live-transcription', this._onLiveTranscription);
         }
     }
 
@@ -557,6 +563,7 @@ export class CheatingDaddyApp extends LitElement {
             if (this._onWhisperDownloading) ipcRenderer.removeListener('whisper-downloading', this._onWhisperDownloading);
             if (this._onLocalAiDownloadProgress) ipcRenderer.removeListener('local-ai-download-progress', this._onLocalAiDownloadProgress);
             if (this._onUpdaterStatus) ipcRenderer.removeListener('updater:status', this._onUpdaterStatus);
+            if (this._onLiveTranscription) ipcRenderer.removeListener('live-transcription', this._onLiveTranscription);
         }
     }
 
@@ -898,6 +905,7 @@ export class CheatingDaddyApp extends LitElement {
                         .responses=${this.responses}
                         .currentResponseIndex=${this.currentResponseIndex}
                         .selectedProfile=${this.selectedProfile}
+                        .liveTranscription=${this._liveTranscription}
                         .onSendText=${msg => this.handleSendText(msg)}
                         .shouldAnimateResponse=${this.shouldAnimateResponse}
                         @response-index-changed=${this.handleResponseIndexChanged}
