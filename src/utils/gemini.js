@@ -3,6 +3,7 @@ const { spawn } = require('child_process');
 const capsLed = require('./capsLed');
 const ocr = require('./ocr');
 const sessionMemory = require('./sessionMemory');
+const groqWhisper = require('./groqWhisper');
 
 // @google/genai is a large dependency and is not needed until a session actually
 // starts, so it is loaded on first use rather than during app boot.
@@ -416,10 +417,18 @@ async function sendToDirectProvider(text, images = [], preferredName = null) {
     }
 }
 
+function shouldPreferDeepSeek() {
+    const preferred = getConfig().aiResponseProvider || 'auto';
+    if (preferred === 'deepseek') return true;
+    if (preferred !== 'auto') return false;
+    const profile = getPreferences().selectedProfile || currentProfile || '';
+    return profile === 'exam' || profile === 'versatile_exam';
+}
+
 async function sendToConfiguredTextProvider(text) {
     const preferred = getConfig().aiResponseProvider || 'auto';
 
-    if (preferred === 'deepseek' && directProvider('deepseek')) {
+    if (shouldPreferDeepSeek() && directProvider('deepseek')) {
         return sendToDirectProvider(text, [], 'deepseek');
     }
     if (preferred === 'xai' && directProvider('xai')) {
@@ -451,6 +460,64 @@ async function sendToConfiguredTextProvider(text) {
         return sendImageToGeminiHttp([], text);
     }
     return { success: false, error: 'No text provider configured' };
+}
+
+let groqWhisperStream = null;
+let groqSttInFlight = false;
+
+function getOrCreateGroqWhisperStream() {
+    if (groqWhisperStream) return groqWhisperStream;
+    groqWhisperStream = groqWhisper.createGroqWhisperStream({
+        sampleRate: 24000,
+        onUtterance: async wavBuffer => {
+            const groqKey = getGroqApiKey();
+            const geminiKey = getApiKey();
+            if ((!groqKey && !geminiKey) || groqSttInFlight) return;
+            groqSttInFlight = true;
+            try {
+                sendToRenderer('update-status', 'Transcribing...');
+                const lang = getPreferences().selectedLanguage || 'en-US';
+                let transcript = '';
+                if (groqKey) {
+                    transcript = await groqWhisper.transcribeWithGroqWhisper(wavBuffer, groqKey, {
+                        language: lang,
+                        model: groqWhisper.DEFAULT_GROQ_WHISPER_MODEL,
+                    });
+                } else if (geminiKey) {
+                    transcript = await groqWhisper.transcribeWithGemini(wavBuffer, geminiKey, {
+                        language: lang,
+                        model: groqWhisper.DEFAULT_GEMINI_STT_MODEL,
+                    });
+                }
+                if (transcript) {
+                    console.log('[STT] Transcript:', transcript);
+                    sendToRenderer('live-transcription', transcript);
+                    await sendToConfiguredTextProvider(transcript);
+                } else {
+                    sendToRenderer('update-status', 'Listening...');
+                }
+            } catch (err) {
+                console.warn('[STT] Error:', err.message);
+                sendToRenderer('update-status', 'Listening...');
+            } finally {
+                groqSttInFlight = false;
+            }
+        },
+    });
+    return groqWhisperStream;
+}
+
+function processGroqSttAudio(pcmBuffer) {
+    if (!hasGroqKey() && !getApiKey()) return;
+    getOrCreateGroqWhisperStream().pushPcm(pcmBuffer);
+}
+
+function resetGroqSttStream() {
+    if (groqWhisperStream) {
+        groqWhisperStream.reset();
+        groqWhisperStream = null;
+    }
+    groqSttInFlight = false;
 }
 
 function sendFinalTranscriptionToGroq() {
@@ -677,7 +744,7 @@ async function sendToGroq(transcription) {
     }
 
     const config = getConfig();
-    const modelToUse = config.groqModel;
+    let modelToUse = config.groqModel || 'llama-3.3-70b-versatile';
 
     console.log(`Sending to Groq (${modelToUse}):`, transcription.substring(0, 100) + '...');
     logTransportEvent('groq.text.request', {
@@ -695,7 +762,7 @@ async function sendToGroq(transcription) {
     }
 
     try {
-        const result = await streamOpenAiCompletions({
+        let result = await streamOpenAiCompletions({
             endpoint: 'https://api.groq.com/openai/v1/chat/completions',
             apiKey: groqApiKey,
             model: modelToUse,
@@ -704,6 +771,20 @@ async function sendToGroq(transcription) {
             label: 'Groq',
             prefix: 'groq.text',
         });
+
+        if (!result.ok && result.status === 404 && modelToUse !== 'llama-3.3-70b-versatile') {
+            console.warn(`Groq model '${modelToUse}' returned 404, falling back to llama-3.3-70b-versatile`);
+            modelToUse = 'llama-3.3-70b-versatile';
+            result = await streamOpenAiCompletions({
+                endpoint: 'https://api.groq.com/openai/v1/chat/completions',
+                apiKey: groqApiKey,
+                model: modelToUse,
+                messages: [{ role: 'system', content: getEffectiveSystemPrompt() }, ...groqConversationHistory],
+                extraBody: getGroqReasoningOptions(modelToUse, config.disableGroqThinking),
+                label: 'Groq',
+                prefix: 'groq.text',
+            });
+        }
 
         if (!result.ok) {
             sendToRenderer('update-status', `Groq error: ${result.status}`);
@@ -799,6 +880,13 @@ async function sendImageToGroq(base64Data, prompt, emitToRenderer = true) {
         });
 
         if (!result.ok) {
+            if (result.status === 404) {
+                console.warn(`Groq image model '${model}' returned 404, falling back to local OCR + text model`);
+                const ocrFallback = await sendImagesViaOcr(imageList, prompt, hasGroqKey() ? 'groq' : 'deepseek');
+                if (ocrFallback && ocrFallback.success) {
+                    return ocrFallback;
+                }
+            }
             return { success: false, error: `Groq error: ${result.status}` };
         }
 
@@ -1531,6 +1619,11 @@ async function startMacOSAudioCapture(geminiSessionRef) {
 
     console.log('SystemAudioDump path:', systemAudioPath);
 
+    try {
+        const fs = require('fs');
+        fs.chmodSync(systemAudioPath, 0o755);
+    } catch (_) {}
+
     const spawnOptions = {
         stdio: ['ignore', 'pipe', 'pipe'],
         env: {
@@ -1539,6 +1632,9 @@ async function startMacOSAudioCapture(geminiSessionRef) {
     };
 
     systemAudioProc = spawn(systemAudioPath, [], spawnOptions);
+    systemAudioProc.on('error', err => {
+        console.error('SystemAudioDump spawn error:', err.message);
+    });
 
     if (!systemAudioProc.pid) {
         console.error('Failed to start SystemAudioDump');
@@ -1568,6 +1664,8 @@ async function startMacOSAudioCapture(geminiSessionRef) {
                 sendCloudAudio(monoChunk);
             } else if (currentProviderMode === 'local') {
                 getLocalAi().processLocalAudio(monoChunk);
+            } else if (!geminiSessionRef?.current && (hasGroqKey() || getApiKey())) {
+                processGroqSttAudio(monoChunk);
             } else {
                 const base64Data = monoChunk.toString('base64');
                 sendAudioToGemini(base64Data, geminiSessionRef);
@@ -2054,7 +2152,17 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
                 return { success: false, error: error.message };
             }
         }
-        if (!geminiSessionRef.current) return { success: false, error: 'No active Gemini session' };
+        if (!geminiSessionRef.current) {
+            if (hasGroqKey() || getApiKey()) {
+                try {
+                    processGroqSttAudio(Buffer.from(data, 'base64'));
+                    return { success: true };
+                } catch (err) {
+                    return { success: false, error: err.message };
+                }
+            }
+            return { success: false, error: 'No active Gemini session' };
+        }
         try {
             await geminiSessionRef.current.sendRealtimeInput({
                 audio: { data: data, mimeType: mimeType },
@@ -2107,8 +2215,8 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
                     return await getLocalAi().sendLocalImage(imageArg, prompt);
                 }
 
-                // If user explicitly prefers DeepSeek, use direct vision if model supports it (e.g. deepseek-flash), else local Vision OCR -> DeepSeek
-                if (getConfig().aiResponseProvider === 'deepseek' && directProvider('deepseek')) {
+                // If user prefers DeepSeek or is in Exam Assistant mode, use direct vision if supported, else local Vision OCR -> DeepSeek
+                if (shouldPreferDeepSeek() && directProvider('deepseek')) {
                     const ds = directProvider('deepseek');
                     if (ds.supportsVision) {
                         const directRes = await sendToDirectProvider(prompt, images, 'deepseek');
@@ -2194,7 +2302,7 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
 
             if (normalizedImages.length > 0) {
                 const imageArg = normalizedImages.length === 1 ? normalizedImages[0] : normalizedImages;
-                if (getConfig().aiResponseProvider === 'deepseek' && directProvider('deepseek')) {
+                if (shouldPreferDeepSeek() && directProvider('deepseek')) {
                     const ds = directProvider('deepseek');
                     if (ds.supportsVision) {
                         const directRes = await sendToDirectProvider(prompt, normalizedImages, 'deepseek');
@@ -2326,6 +2434,7 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
     ipcMain.handle('close-session', async event => {
         try {
             stopMacOSAudioCapture();
+            resetGroqSttStream();
 
             if (currentProviderMode === 'cloud') {
                 closeCloud();
