@@ -12,8 +12,8 @@ const DEFAULT_CONFIG = {
     layout: 'normal',
     windowBounds: null,
     geminiLiveModel: 'gemini-3.5-flash-lite',
-    groqModel: 'qwen/qwen3.6-27b',
-    groqImageModel: 'qwen/qwen3.6-27b',
+    groqModel: 'llama-3.3-70b-versatile',
+    groqImageModel: 'meta-llama/llama-4-scout-17b-16e-instruct',
     disableGroqThinking: true,
     openrouterModel: 'google/gemma-4-26b-a4b-it:free',
     openrouterImageModel: 'openrouter/free',
@@ -24,6 +24,7 @@ const DEFAULT_CONFIG = {
     ledStealthOnly: false,
     teleprompterEnabled: false,
     teleprompterSpeed: 1.5,
+    teleprompterFontSize: 28,
     teleprompterAutoInterview: true,
 };
 
@@ -353,6 +354,12 @@ function getConfig() {
     const merged = { ...DEFAULT_CONFIG, ...saved };
     if (merged.openrouterImageModel === 'nvidia/nemotron-nano-12b-v2-vl:free') {
         merged.openrouterImageModel = DEFAULT_CONFIG.openrouterImageModel;
+    }
+    if (!merged.groqModel || merged.groqModel === 'qwen/qwen3.6-27b') {
+        merged.groqModel = DEFAULT_CONFIG.groqModel;
+    }
+    if (!merged.groqImageModel || merged.groqImageModel === 'qwen/qwen3.6-27b') {
+        merged.groqImageModel = DEFAULT_CONFIG.groqImageModel;
     }
     if (
         !merged.geminiLiveModel ||
