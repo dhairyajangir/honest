@@ -891,6 +891,8 @@ export class CustomizeView extends LitElement {
             autoWrite: isMac ? 'Cmd+Alt+W' : 'Ctrl+Alt+W',
             autoWriteCancel: isMac ? 'Cmd+Alt+D' : 'Alt+D',
             toggleTeleprompter: isMac ? 'Cmd+Shift+T' : 'Ctrl+Shift+T',
+            increaseOpacity: isMac ? 'Cmd+Shift+=' : 'Ctrl+Shift+=',
+            decreaseOpacity: isMac ? 'Cmd+Shift+-' : 'Ctrl+Shift+-',
         };
     }
 
@@ -899,6 +901,8 @@ export class CustomizeView extends LitElement {
             { key: 'toggleVisibility', name: 'Toggle Visibility', description: 'Show or hide the overlay window' },
             { key: 'toggleClickThrough', name: 'Toggle Click-through', description: 'Pass mouse clicks through to apps behind' },
             { key: 'toggleTeleprompter', name: 'Toggle Teleprompter', description: 'Open or close the full-stage Teleprompter' },
+            { key: 'increaseOpacity', name: 'Increase Opacity', description: 'Make the overlay window more opaque (+10%)' },
+            { key: 'decreaseOpacity', name: 'Decrease Opacity', description: 'Make the overlay window more transparent (-10%)' },
             { key: 'nextStep', name: 'Solve Question / Solve All', description: 'Capture screen or solve all queued shots' },
             { key: 'multiScreenshot', name: 'Queue Screenshot', description: 'Stage a screenshot without answering yet' },
             { key: 'autoWrite', name: 'Auto-Write Answer', description: 'Type the extracted answer into the focused app' },
