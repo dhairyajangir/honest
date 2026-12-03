@@ -45,6 +45,13 @@ a:focus-visible {
   background-color: var(--bg);
 }
 
+.hero-stage[data-ascii-waves] {
+  --ascii-wave-bg: var(--bg);
+  --ascii-wave-ink: #b0b0b0;
+  --ascii-wave-scrim: none;
+  --ascii-wave-z-index: 0;
+}
+
 .hero-stage::before {
   content: "";
   position: absolute;
