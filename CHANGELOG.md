@@ -2,16 +2,16 @@
 
 All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.1`).
 
-### Multi-Category Progression (`v0.0.2` → `v1.5.1`)
+### Multi-Category Progression (`v1.5.1` → `v0.0.2`)
 
 | Version | Fastness | Cheaper | Responsiveness | Key Milestone |
 |---|---|---|---|---|
-| `v0.0.2` | `████░░░░░░` 4/10 | `█████░░░░░` 5/10 | `████░░░░░░` 4/10 | One-click in-app auto-updater |
-| `v0.0.5` | `██████░░░░` 6/10 | `███████░░░` 7/10 | `█████░░░░░` 5/10 | Zero-setup global keys + Windows OCR |
-| `v0.0.9` | `███████░░░` 7/10 | `████████░░` 8/10 | `███████░░░` 7/10 | Right-to-left Teleprompter + Session Memory |
-| `v0.1.0` | `█████████░` 9/10 | `█████████░` 9/10 | `████████░░` 8/10 | Whisper-turbo / Gemini Flash STT + DeepSeek Exam routing |
-| `v1.5.0` | `█████████░` 9/10 | `█████████░` 9/10 | `██████████` 10/10 | Minimalist UI redesign, hover opacity, `contextIsolation` |
 | `v1.5.1` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Portable Windows `.zip` + CI code-signing support |
+| `v1.5.0` | `█████████░` 9/10 | `█████████░` 9/10 | `██████████` 10/10 | Minimalist UI redesign, hover opacity, `contextIsolation` |
+| `v0.1.0` | `█████████░` 9/10 | `█████████░` 9/10 | `████████░░` 8/10 | Whisper-turbo / Gemini Flash STT + DeepSeek Exam routing |
+| `v0.0.9` | `███████░░░` 7/10 | `████████░░` 8/10 | `███████░░░` 7/10 | Right-to-left Teleprompter + Session Memory |
+| `v0.0.5` | `██████░░░░` 6/10 | `███████░░░` 7/10 | `█████░░░░░` 5/10 | Zero-setup global keys + Windows OCR |
+| `v0.0.2` | `████░░░░░░` 4/10 | `█████░░░░░` 5/10 | `████░░░░░░` 4/10 | One-click in-app auto-updater |
 
 ---
 
