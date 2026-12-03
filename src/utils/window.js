@@ -178,6 +178,8 @@ function getDefaultKeybinds() {
         scrollDown: isMac ? 'Cmd+Shift+Down' : 'Ctrl+Shift+Down',
         pulseCapsLed: isMac ? 'Cmd+Shift+L' : 'Ctrl+Shift+L',
         toggleTeleprompter: isMac ? 'Cmd+Shift+T' : 'Ctrl+Shift+T',
+        increaseOpacity: isMac ? 'Cmd+Shift+=' : 'Ctrl+Shift+=',
+        decreaseOpacity: isMac ? 'Cmd+Shift+-' : 'Ctrl+Shift+-',
         emergencyErase: isMac ? 'Cmd+Shift+E' : 'Ctrl+Shift+E',
         switchKey: isMac ? 'Cmd+Shift+K' : 'Ctrl+Shift+K',
         autoWrite: isMac ? 'Cmd+Alt+W' : 'Ctrl+Alt+W',
@@ -482,6 +484,37 @@ function updateGlobalShortcuts(keybinds, mainWindow, sendToRenderer, geminiSessi
             });
         } catch (error) {
             console.error(`Failed to register toggleTeleprompter (${effectiveKeybinds.toggleTeleprompter}):`, error);
+        }
+    }
+
+    // Register Increase / Decrease Opacity shortcuts
+    const adjustOpacity = delta => {
+        try {
+            const prefs = storage.getPreferences();
+            const current = typeof prefs.backgroundTransparency === 'number' ? prefs.backgroundTransparency : 0.8;
+            const next = Math.round(Math.max(0, Math.min(1, current + delta)) * 100) / 100;
+            storage.updatePreference('backgroundTransparency', next);
+            if (typeof sendToRenderer === 'function') {
+                sendToRenderer('opacity-changed', next);
+            }
+        } catch (err) {
+            console.warn('adjustOpacity error:', err.message);
+        }
+    };
+
+    if (effectiveKeybinds.increaseOpacity) {
+        try {
+            globalShortcut.register(effectiveKeybinds.increaseOpacity, () => adjustOpacity(0.1));
+        } catch (error) {
+            console.error(`Failed to register increaseOpacity (${effectiveKeybinds.increaseOpacity}):`, error);
+        }
+    }
+
+    if (effectiveKeybinds.decreaseOpacity) {
+        try {
+            globalShortcut.register(effectiveKeybinds.decreaseOpacity, () => adjustOpacity(-0.1));
+        } catch (error) {
+            console.error(`Failed to register decreaseOpacity (${effectiveKeybinds.decreaseOpacity}):`, error);
         }
     }
 

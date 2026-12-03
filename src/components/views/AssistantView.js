@@ -671,11 +671,11 @@ export class AssistantView extends LitElement {
             flex: 1;
             min-height: 0;
             background: var(--bg-app);
-            padding: 20px 26px;
+            padding: 10px 24px 16px;
             display: flex;
             flex-direction: column;
-            justify-content: center;
-            gap: 18px;
+            justify-content: flex-start;
+            gap: 12px;
             user-select: none;
         }
 
@@ -1695,6 +1695,18 @@ export class AssistantView extends LitElement {
         const spokenText = this._toSpokenTeleprompterText(this.getCurrentResponse()) || 'Listening for interview question…';
         return html`
             <div class="teleprompter-dock" style="--teleprompter-font-size: ${this.teleprompterFontSize}px">
+                <div
+                    class="teleprompter-viewport"
+                    title="Hover to pause"
+                    @mouseenter=${() => {
+                        this._tpHovered = true;
+                    }}
+                    @mouseleave=${() => {
+                        this._tpHovered = false;
+                    }}
+                >
+                    <span class="teleprompter-track">${spokenText}</span>
+                </div>
                 <div class="teleprompter-header">
                     <div class="teleprompter-meta">
                         <span class="teleprompter-badge">Teleprompter</span>
@@ -1718,18 +1730,6 @@ export class AssistantView extends LitElement {
                             Exit
                         </button>
                     </div>
-                </div>
-                <div
-                    class="teleprompter-viewport"
-                    title="Hover to pause"
-                    @mouseenter=${() => {
-                        this._tpHovered = true;
-                    }}
-                    @mouseleave=${() => {
-                        this._tpHovered = false;
-                    }}
-                >
-                    <span class="teleprompter-track">${spokenText}</span>
                 </div>
                 <div class="teleprompter-hint">
                     ${isMac ? 'Cmd+Shift+T' : 'Ctrl+Shift+T'} toggle · Space pause · [ / ] speed · Hover to pause

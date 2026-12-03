@@ -213,6 +213,8 @@ export class HelpView extends LitElement {
             switchKey: isMac ? 'Cmd+Shift+K' : 'Ctrl+Shift+K',
             autoWrite: isMac ? 'Cmd+Alt+W' : 'Ctrl+Alt+W',
             autoWriteCancel: isMac ? 'Cmd+Alt+D' : 'Alt+D',
+            increaseOpacity: isMac ? 'Cmd+Shift+=' : 'Ctrl+Shift+=',
+            decreaseOpacity: isMac ? 'Cmd+Shift+-' : 'Ctrl+Shift+-',
         };
     }
 
@@ -244,6 +246,8 @@ export class HelpView extends LitElement {
             ['Auto-Write Answer (Pause/Resume)', this.keybinds.autoWrite || (cheatingDaddy.isMacOS ? 'Cmd+Alt+W' : 'Ctrl+Alt+W')],
             ['Cancel Auto-Write', this.keybinds.autoWriteCancel || (cheatingDaddy.isMacOS ? 'Cmd+Alt+D' : 'Alt+D')],
             ['Toggle Teleprompter', this.keybinds.toggleTeleprompter || (cheatingDaddy.isMacOS ? 'Cmd+Shift+T' : 'Ctrl+Shift+T')],
+            ['Increase Opacity (+10%)', this.keybinds.increaseOpacity || (cheatingDaddy.isMacOS ? 'Cmd+Shift+=' : 'Ctrl+Shift+=')],
+            ['Decrease Opacity (-10%)', this.keybinds.decreaseOpacity || (cheatingDaddy.isMacOS ? 'Cmd+Shift+-' : 'Ctrl+Shift+-')],
             ['Pulse Caps Lock LED (MCQ)', this.keybinds.pulseCapsLed || (cheatingDaddy.isMacOS ? 'Cmd+Shift+L' : 'Ctrl+Shift+L')],
             ['Previous Response', this.keybinds.previousResponse],
             ['Next Response', this.keybinds.nextResponse],
