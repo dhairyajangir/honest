@@ -343,9 +343,13 @@ h2 {
 }
 
 @media (max-width: 560px) {
+  .hero-stage[data-ascii-waves] {
+    --hero-blend-height: clamp(88px, 14vh, 132px);
+  }
+
   .hero {
     min-height: 78vh;
-    padding: 60px 20px;
+    padding: 48px 20px 96px;
   }
 
   .downloads {
