@@ -8,13 +8,13 @@
 
 **Website:** https://dhairyajangir.github.io/honest/
 
-## Download (`v1.5.0`)
+## Download (`v1.5.1`)
 
-- **macOS (Apple Silicon):** [honest-1.5.0-arm64.dmg](https://github.com/dhairyajangir/honest/releases/download/v1.5.0/honest-1.5.0-arm64.dmg)
-- **Windows (x64 Installer):** [honest-1.5.0.Setup.exe](https://github.com/dhairya/.gemini/antigravity/releases/download/v1.5.0/honest-1.5.0.Setup.exe)
+- **macOS (Apple Silicon):** [honest-1.5.1-arm64.dmg](https://github.com/dhairyajangir/honest/releases/download/v1.5.1/honest-1.5.1-arm64.dmg)
+- **Windows (x64 Installer):** [honest-1.5.1.Setup.exe](https://github.com/dhairya/.gemini/antigravity/releases/download/v1.5.1/honest-1.5.1.Setup.exe)
 - **Latest Release:** https://github.com/dhairyajangir/honest/releases/latest
 - **All Releases:** https://github.com/dhairyajangir/honest/releases
-- **Changelog (`v0.0.1` → `v1.5.0`):** [CHANGELOG.md](./CHANGELOG.md)
+- **Changelog (`v0.0.1` → `v1.5.1`):** [CHANGELOG.md](./CHANGELOG.md)
 
 ## Features
 
