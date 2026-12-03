@@ -72,8 +72,8 @@ module.exports = {
                 background: 'src/assets/dmg-background.png',
                 iconSize: 112,
                 contents: opts => [
-                    { x: 180, y: 175, type: 'file', path: opts.appPath },
-                    { x: 460, y: 175, type: 'link', path: '/Applications' },
+                    { x: 180, y: 196, type: 'file', path: opts.appPath },
+                    { x: 460, y: 196, type: 'link', path: '/Applications' },
                 ],
                 additionalDMGOptions: {
                     window: {
