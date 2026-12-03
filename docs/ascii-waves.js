@@ -17,16 +17,9 @@
  *
  * Set --ascii-wave-scrim: none for the full pattern.
  *
- * For HONEST, save this file beside docs/index.html and put the attribute
- * on .hero-stage. Add this rule to docs/style.css to place the canvas over
- * the existing static image and under the site's existing gradient:
- *
- *   .hero-stage[data-ascii-waves] {
- *     --ascii-wave-bg: var(--bg);
- *     --ascii-wave-ink: #b0b0b0;
- *     --ascii-wave-scrim: none;
- *     --ascii-wave-z-index: 0;
- *   }
+ * For HONEST, replace docs/ascii-waves.js with this file. Keep the existing
+ * script tag and data-ascii-waves on .hero-stage. When #about follows the
+ * hero, this file adds the blur and fade into the footer automatically.
  *
  * For client-rendered pages, call AsciiWaves.mount(element) after rendering
  * and call the returned cleanup function before removing the element.
@@ -36,6 +29,55 @@
 
   const mounted = new WeakMap();
   const glyphs = [".", "-", "+", "o", "O", "@"];
+
+  function installHonestTransition() {
+    if (document.getElementById("honest-ascii-wave-transition")) return;
+
+    const style = document.createElement("style");
+    style.id = "honest-ascii-wave-transition";
+    style.textContent = `
+      .hero-stage:has(> .ascii-wave-layer):has(+ #about) {
+        --ascii-wave-bg: var(--bg, #090909);
+        --ascii-wave-ink: #b0b0b0;
+        --ascii-wave-scrim: none;
+        --ascii-wave-z-index: 0;
+        --hero-blend-height: clamp(136px, 19vw, 224px);
+        --hero-blend-color: var(--bg-footer, #101010);
+      }
+
+      .hero-stage:has(> .ascii-wave-layer):has(+ #about)::after {
+        background:
+          linear-gradient(
+            to bottom,
+            transparent 0,
+            transparent calc(100% - var(--hero-blend-height)),
+            color-mix(in srgb, var(--hero-blend-color) 32%, transparent)
+              calc(100% - var(--hero-blend-height) * .52),
+            var(--hero-blend-color) calc(100% - 12px),
+            var(--hero-blend-color) 100%
+          ),
+          radial-gradient(ellipse 68% 64% at 50% 48%, rgba(9, 9, 9, .72) 0%, rgba(9, 9, 9, .38) 58%, rgba(9, 9, 9, .88) 100%),
+          linear-gradient(to bottom, rgba(9, 9, 9, .25), transparent 20%);
+      }
+
+      .hero-stage:has(+ #about) > .ascii-wave-layer::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: var(--hero-blend-height);
+        pointer-events: none;
+        -webkit-backdrop-filter: blur(5px);
+        backdrop-filter: blur(5px);
+        -webkit-mask-image: linear-gradient(to bottom, transparent 8%, #000 78%);
+        mask-image: linear-gradient(to bottom, transparent 8%, #000 78%);
+      }
+
+      .hero-stage:has(> .ascii-wave-layer) + #about {
+        border-top: 0;
+      }
+    `;
+    document.head.append(style);
+  }
 
   function mount(hero) {
     if (mounted.has(hero)) return mounted.get(hero);
@@ -51,6 +93,7 @@
     hero.style.isolation = "isolate";
 
     const layer = document.createElement("div");
+    layer.className = "ascii-wave-layer";
     layer.setAttribute("aria-hidden", "true");
     Object.assign(layer.style, {
       position: "absolute",
@@ -75,6 +118,9 @@
     });
     layer.append(canvas, scrim);
     hero.prepend(layer);
+    if (hero.nextElementSibling?.id === "about" && hero.classList.contains("hero-stage")) {
+      installHonestTransition();
+    }
 
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     const atlas = document.createElement("canvas");
@@ -150,7 +196,7 @@
           const primary = Math.sin(u * 4.8 + swell + 1.42 * crossSwell);
           const secondary = Math.sin(u * 8.7 - ripple + 0.56 * primary);
           const lift = primary * 0.69 + secondary * 0.31;
-          const y = depth + lift * amplitude;
+          const y = depth - lift * amplitude;
           if (y < -stamp || y > height + stamp) continue;
 
           const drift = Math.sin(u * 4 + v * 10 - phase * 0.8) * gap * 2.1;
