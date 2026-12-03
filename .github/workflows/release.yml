@@ -71,13 +71,15 @@ jobs:
           "
 
       - name: Prepare Windows code-signing certificate (optional)
-        if: matrix.platform == 'win32' && secrets.WINDOWS_CERT_BASE64 != ''
+        if: matrix.platform == 'win32'
         shell: bash
         env:
           WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
         run: |
-          echo "$WINDOWS_CERT_BASE64" | base64 --decode > "${RUNNER_TEMP}/win-cert.pfx"
-          echo "WINDOWS_CERTIFICATE_FILE=${RUNNER_TEMP}/win-cert.pfx" >> "$GITHUB_ENV"
+          if [ -n "$WINDOWS_CERT_BASE64" ]; then
+            echo "$WINDOWS_CERT_BASE64" | base64 --decode > "${RUNNER_TEMP}/win-cert.pfx"
+            echo "WINDOWS_CERTIFICATE_FILE=${RUNNER_TEMP}/win-cert.pfx" >> "$GITHUB_ENV"
+          fi
 
       - name: Build installers
         env:
