@@ -1,17 +1,29 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.1`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.2`).
 
-### Multi-Category Progression (`v1.5.1` → `v0.0.2`)
+### Multi-Category Progression (`v1.5.2` → `v0.0.2`)
 
 | Version | Fastness | Cheaper | Responsiveness | Key Milestone |
 |---|---|---|---|---|
+| `v1.5.2` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Circular update ring, top-aligned Teleprompter, opacity hotkeys, custom DMG & animated ASCII hero |
 | `v1.5.1` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Portable Windows `.zip` + CI code-signing support |
 | `v1.5.0` | `█████████░` 9/10 | `█████████░` 9/10 | `██████████` 10/10 | Minimalist UI redesign, hover opacity, `contextIsolation` |
 | `v0.1.0` | `█████████░` 9/10 | `█████████░` 9/10 | `████████░░` 8/10 | Whisper-turbo / Gemini Flash STT + DeepSeek Exam routing |
 | `v0.0.9` | `███████░░░` 7/10 | `████████░░` 8/10 | `███████░░░` 7/10 | Right-to-left Teleprompter + Session Memory |
 | `v0.0.5` | `██████░░░░` 6/10 | `███████░░░` 7/10 | `█████░░░░░` 5/10 | Zero-setup global keys + Windows OCR |
 | `v0.0.2` | `████░░░░░░` 4/10 | `█████░░░░░` 5/10 | `████░░░░░░` 4/10 | One-click in-app auto-updater |
+
+---
+
+## [v1.5.2](https://github.com/dhairyajangir/honest/releases/tag/v1.5.2) — Top-Aligned Teleprompter, Circular Update Ring, Opacity Shortcuts & Custom DMG
+
+| Category | `v1.5.1` | `v1.5.2` |
+|---|---|---|
+| **Fastness** | Manual opacity adjustment via hover slider or Settings | **Global Opacity Shortcuts** (`Cmd+Shift+=` / `Cmd+Shift+-` or `Ctrl+Shift+=` / `Ctrl+Shift+-`) for instant `±10%` adjustment |
+| **Cheaper** | Same $0/low-cost DeepSeek, Groq & Gemini routing | Same **$0/low-cost** routing + dependency-free animated ASCII canvas on website |
+| **Responsiveness** | Middle-screen Teleprompter + text update percentage + duplicate red button | **Top-aligned Teleprompter** near camera, **SVG circular update progress ring**, single clean update icon, **Retina `@2x` dot-matrix DMG installer**, and **Bricolage Grotesque + Instrument Serif Italic** hero |
+| **Verification** | `85 / 85` tests passing | `85 / 85` tests passing |
 
 ---
 
