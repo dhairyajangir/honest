@@ -2,57 +2,56 @@
 
 All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.1`).
 
+### Release Progression Stats (`v0.0.2` → `v1.5.1`)
+
+```mermaid
+xychart-beta
+    title "Release Progression: Files Changed (Bar) & Lines Added (Line)"
+    x-axis ["v0.0.2", "v0.0.3", "v0.0.4", "v0.0.5", "v0.0.6", "v0.0.7", "v0.0.8", "v0.0.9", "v0.1.0", "v1.5.0", "v1.5.1"]
+    y-axis "Lines Added" 0 --> 2500
+    bar [9, 2, 3, 8, 4, 3, 4, 10, 17, 17, 2]
+    line [561, 21, 4, 139, 5, 106, 73, 521, 633, 2407, 9]
+```
+
 ---
 
 ## [v1.5.1](https://github.com/dhairyajangir/honest/releases/tag/v1.5.1) — Portable Windows ZIP & Release Code-Signing Support
 
-### Compared to `v1.5.0`
-- **Windows Distribution Reliability**: Adds a **portable Windows `.zip`** (`@electron-forge/maker-zip`) alongside `Setup.exe` so Windows users who hit Squirrel `SquirrelTemp` installer errors can extract and launch `honest.exe` directly without running `Setup.exe`.
-- **CI Code-Signing Readiness**: Adds optional Windows Authenticode signing (`WINDOWS_CERT_BASE64` / `WINDOWS_CERT_PASSWORD`) to `forge.config.js` and `.github/workflows/release.yml`.
-
-### What Changed
-- **Portable Windows Build (`forge.config.js`, `package.json`)**: Added `@electron-forge/maker-zip` for `win32`.
-- **Optional Authenticode Signing (`forge.config.js`, `.github/workflows/release.yml`)**: Automatically signs Windows binaries and `Setup.exe` when `WINDOWS_CERT_BASE64` and `WINDOWS_CERT_PASSWORD` secrets are configured.
+| Attribute | `v1.5.0` | `v1.5.1` |
+|---|---|---|
+| **Windows Distribution** | `Setup.exe` (Squirrel installer) only | `Setup.exe` **+ Portable `honest-win32-x64-1.5.1.zip`** |
+| **macOS Distribution** | `honest-1.5.0-arm64.dmg` | `honest-1.5.1-arm64.dmg` |
+| **Squirrel Failure Fallback** | None | Extract `.zip` and launch `honest.exe` directly |
+| **CI Code Signing** | Unsigned only | Conditional Windows Authenticode signing (`WINDOWS_CERT_BASE64`) |
+| **Unit Tests** | `85 / 85` passing | `85 / 85` passing |
 
 ---
 
 ## [v1.5.0](https://github.com/dhairyajangir/honest/releases/tag/v1.5.0) — Minimal UI Redesign, Electron Security Hardening & Top-Bar Controls
 
-### Compared to `v0.1.0`
-- **Settings & Home Architecture**: Replaced `v0.1.0`'s single long-scrolling Settings stack and cluttered Home `<details>` accordions with a clean **sidebar-rail Settings** (`8` focused categories, pill switches, segmented controls, aligned sliders with live previews, and solid red **Delete all data**) and a **centered Home launchpad** featuring the theme-adaptive `HONEST.` wordmark.
-- **Instant Top-Bar Controls**: Moved **Quit**, **GitHub**, conditional **Update Available**, **Light/Dark Theme toggle**, **Hover Opacity slider (`0%`–`100%`)**, **Auto-size**, and **Hide** directly into dedicated top-bar icon buttons instead of buried text pills or Help buttons.
-- **Security**: Upgraded from `nodeIntegration: true` / `contextIsolation: false` in `v0.1.0` to **`contextIsolation: true` + `nodeIntegration: false`** backed by `src/preload.js`.
-- **Teleprompter & Assistant**: Added pause-on-hover, `Space` / `[` / `]` hotkeys, and one-click follow-up chips (`Shorter`, `Bullets`, `Simpler`) over `v0.1.0`.
-
-### What Changed
-- **Minimalist Settings Redesign (`CustomizeView.js`)**: Rebuilt Settings with a sticky category rail (`General`, `API Keys`, `Appearance`, `Teleprompter`, `Auto-Write`, `Caps Lock LED`, `Shortcuts`, `Privacy & Data`), unified hairline-bordered cards, segmented controls, pill toggle switches, aligned precision slider bars with live typography/teleprompter preview strips, filterable shortcuts, and a solid red **Delete all data** button.
-- **Centered Home Launchpad (`MainView.js`)**: Centered Home with a larger, theme-adaptive `HONEST.` wordmark SVG (`src/assets/wordmark.svg`), AI Engine segmented control (`Cloud / API` vs `Local AI`), Session Mode selector with crisp dropdown chevron, and color-only smooth hover transitions. Transferred **API Keys** and **Caps Lock LED** configuration cleanly into **Settings**.
-- **Consistent Minimal UI Across All Views (`sharedPageStyles.js`, `AICustomizeView.js`, `HistoryView.js`, `HelpView.js`)**: Unified typography, spacing, `1px` hairline surfaces, character counter pill in AI Context, and clean session rows in History.
-- **Top-Bar Window Controls (`CheatingDaddyApp.js`)**:
-  - Top-left: Dedicated **Quit**, **GitHub**, and conditional **Update Available** icon buttons (shown only when an update is available), replacing simulated traffic-light dots and removing the redundant top-left `HONEST` label.
-  - Top-right: **Theme Toggle** (Sun/Moon click to switch Light/Dark) with a **hover-revealed Opacity slider** (`0%`–`100%`), plus dedicated **Auto-size** and **Hide** icon buttons.
-- **Teleprompter & Assistant Polish (`AssistantView.js`)**: Added **pause-on-hover**, `Space` play/pause, `[` / `]` speed hotkeys, speed pill button, and one-click follow-up chips (`Shorter`, `Bullets`, `Simpler`).
-- **Electron Security Hardening (`src/preload.js`, `src/utils/window.js`)**: Enabled `contextIsolation: true` and `nodeIntegration: false`, exposing `window.electronAPI` via `contextBridge` with `WeakMap`-tracked IPC listeners across all renderer views.
-- **CI Workflow (`.github/workflows/ci.yml`)**: Added automated `npm test` runs on pushes and pull requests to `main`.
+| Attribute | `v0.1.0` | `v1.5.0` |
+|---|---|---|
+| **Settings Layout** | Single long vertical scroll | **8-tab Sidebar Rail** + aligned sliders & live previews |
+| **Home Launchpad** | Stacked `<details>` accordions + icon | **Centered Launchpad** + theme-adaptive `HONEST.` wordmark + segmented engine |
+| **API Keys & Caps Lock LED** | Buried on Home | Dedicated **Settings → API Keys** & **Caps Lock LED** tabs |
+| **Top-Bar Controls** | Traffic lights + text pills | **Quit / GitHub / Conditional Update** (left) + **Theme/Opacity (`0–100%`) / Auto-size / Hide** (right) |
+| **Teleprompter Controls** | Play/Pause + Replay | **Pause-on-hover**, `Space` / `[` / `]` hotkeys, speed pill, follow-up chips |
+| **Electron Security** | `nodeIntegration: true`, `contextIsolation: false` | **`contextIsolation: true`**, `nodeIntegration: false`, `src/preload.js` bridge |
+| **CI Automation** | Release workflow only | Added `.github/workflows/ci.yml` (`npm test` on PR/push) |
 
 ---
 
-## [v0.1.0](https://github.com/dhairyajangir/honest/releases/tag/v0.1.0) — Full-Stage Teleprompter, Real-Time Whisper/Gemini STT & Routing Fixes
+## [v0.1.0](https://github.com/dhairya/.gemini/antigravity/scratch/honest/releases/tag/v0.1.0) — Full-Stage Teleprompter, Real-Time Whisper/Gemini STT & Routing Fixes
 
-### Compared to `v0.0.9`
-- **Teleprompter Stage**: Upgraded `v0.0.9`'s small top-only teleprompter strip to a **full-stage, theme-aware Teleprompter** with Settings integration and a global `Cmd+Shift+T` / `Ctrl+Shift+T` shortcut.
-- **Speech-to-Text**: Replaced WebSocket-only Live audio dependency with **Groq `whisper-large-v3-turbo`** and **Gemini `gemini-flash-latest`** REST STT (`src/utils/groqWhisper.js`) + VAD chunking.
-- **Reliability**: Fixed macOS `SystemAudioDump EACCES`, deprecated Groq `404` models, and routed **Exam Assistant** directly to DeepSeek by default.
-
-### What Changed
-- **Full-Stage Theme-Aware Teleprompter (`AssistantView.js`)**: Redesigned the Teleprompter to cover the full assistant stage with a centered, high-contrast right-to-left reading lane, edge fade, and live interviewer transcript, matching both Light and Dark system themes via CSS variables.
-- **Teleprompter Settings & Shortcut (`Cmd+Shift+T` / `Ctrl+Shift+T`)**: Moved **Auto-enable in Job Interview mode**, **Scroll Speed** (`0.75x`–`2.5x`), and **Teleprompter Font Size** (`18px`–`44px`) into **Settings → Teleprompter**, and added a customizable global `toggleTeleprompter` shortcut (`Cmd+Shift+T` / `Ctrl+Shift+T`).
-- **Real-Time Speech-to-Text (`src/utils/groqWhisper.js`)**: Added energy-based VAD + WAV chunking supporting both **Groq `whisper-large-v3-turbo`** and **Gemini `gemini-flash-latest`** (`generateContent` REST) for real-time Interview transcription without requiring Gemini Live WebSockets.
-- **Session Mode on Home & Universal `Cmd+Enter`**: Added a **Session Mode** selector directly on **Home** and enabled `Cmd+Enter` / `Ctrl+Enter` to start a session from any tab.
-- **Exam Assistant Defaults to DeepSeek**: `shouldPreferDeepSeek()` in `src/utils/gemini.js` routes **Exam Assistant** (`exam` / `versatile_exam`) text and OCR screenshot requests to DeepSeek by default when available.
-- **Stability & Bug Fixes**:
-  - Fixed `SystemAudioDump EACCES` on macOS (`chmod +x` + `fs.chmodSync` + `.on('error')` guard).
-  - Replaced deprecated Groq model `qwen/qwen3.6-27b` with `llama-3.3-70b-versatile` and added automatic local Vision OCR fallback when Groq image models return `404`.
+| Attribute | `v0.0.9` | `v0.1.0` |
+|---|---|---|
+| **Teleprompter View** | Top-only strip | **Full-stage, theme-aware Teleprompter** |
+| **Teleprompter Settings** | Inline panel controls | **Settings → Teleprompter** + `Cmd+Shift+T` / `Ctrl+Shift+T` |
+| **Real-Time STT** | Gemini Live WebSocket only | **Groq `whisper-large-v3-turbo` + Gemini `gemini-flash-latest`** REST VAD |
+| **Session Mode Launch** | Deep in settings | **Home Session Mode** selector + `Cmd+Enter` from any tab |
+| **Exam Assistant Routing** | Generic fallback | **`shouldPreferDeepSeek()`** defaults Exam to DeepSeek |
+| **macOS Audio Capture** | Could fail with `EACCES` | `chmod +x` + `fs.chmodSync` + `.on('error')` guard |
+| **Groq Fallbacks** | `qwen/qwen3.6-27b` (`404`) | `llama-3.3-70b-versatile` + local Vision OCR fallback |
 
 ---
 
