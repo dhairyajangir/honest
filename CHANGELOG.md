@@ -41,7 +41,7 @@ xychart-beta
 
 ---
 
-## [v0.1.0](https://github.com/dhairya/.gemini/antigravity/scratch/honest/releases/tag/v0.1.0) — Full-Stage Teleprompter, Real-Time Whisper/Gemini STT & Routing Fixes
+## [v0.1.0](https://github.com/dhairyajangir/honest/releases/tag/v0.1.0) — Full-Stage Teleprompter, Real-Time Whisper/Gemini STT & Routing Fixes
 
 | Attribute | `v0.0.9` | `v0.1.0` |
 |---|---|---|
