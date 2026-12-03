@@ -66,6 +66,21 @@ module.exports = {
         {
             name: '@electron-forge/maker-dmg',
             platforms: ['darwin'],
+            config: {
+                title: 'HONEST',
+                icon: 'src/assets/logo.icns',
+                background: 'src/assets/dmg-background.png',
+                iconSize: 112,
+                contents: opts => [
+                    { x: 180, y: 175, type: 'file', path: opts.appPath },
+                    { x: 460, y: 175, type: 'link', path: '/Applications' },
+                ],
+                additionalDMGOptions: {
+                    window: {
+                        size: { width: 640, height: 380 },
+                    },
+                },
+            },
         },
         {
             name: '@reforged/maker-appimage',
