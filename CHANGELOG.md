@@ -1,6 +1,18 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.0`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.1`).
+
+---
+
+## [v1.5.1](https://github.com/dhairyajangir/honest/releases/tag/v1.5.1) — Portable Windows ZIP & Release Code-Signing Support
+
+### Compared to `v1.5.0`
+- **Windows Distribution Reliability**: Adds a **portable Windows `.zip`** (`@electron-forge/maker-zip`) alongside `Setup.exe` so Windows users who hit Squirrel `SquirrelTemp` installer errors can extract and launch `honest.exe` directly without running `Setup.exe`.
+- **CI Code-Signing Readiness**: Adds optional Windows Authenticode signing (`WINDOWS_CERT_BASE64` / `WINDOWS_CERT_PASSWORD`) to `forge.config.js` and `.github/workflows/release.yml`.
+
+### What Changed
+- **Portable Windows Build (`forge.config.js`, `package.json`)**: Added `@electron-forge/maker-zip` for `win32`.
+- **Optional Authenticode Signing (`forge.config.js`, `.github/workflows/release.yml`)**: Automatically signs Windows binaries and `Setup.exe` when `WINDOWS_CERT_BASE64` and `WINDOWS_CERT_PASSWORD` secrets are configured.
 
 ---
 

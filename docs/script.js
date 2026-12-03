@@ -5,8 +5,8 @@ const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
 
 const config = {
   repo: REPO_URL,
-  mac: `${REPO_URL}/releases/download/v1.5.0/honest-1.5.0-arm64.dmg`,
-  windows: `${REPO_URL}/releases/download/v1.5.0/honest-1.5.0.Setup.exe`,
+  mac: `${REPO_URL}/releases/download/v1.5.1/honest-1.5.1-arm64.dmg`,
+  windows: `${REPO_URL}/releases/download/v1.5.1/honest-1.5.1.Setup.exe`,
   release: `${REPO_URL}/releases`,
   docs: `${REPO_URL}#readme`,
   contribute: `${REPO_URL}/pulls`,
