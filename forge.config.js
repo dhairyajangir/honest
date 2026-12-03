@@ -51,7 +51,17 @@ module.exports = {
                 createStartMenuShortcut: true,
                 // Squirrel's default is no compression; this roughly halves the installer.
                 noMsi: true,
+                ...(process.env.WINDOWS_CERTIFICATE_FILE
+                    ? {
+                          certificateFile: process.env.WINDOWS_CERTIFICATE_FILE,
+                          certificatePassword: process.env.WINDOWS_CERTIFICATE_PASSWORD || '',
+                      }
+                    : {}),
             },
+        },
+        {
+            name: '@electron-forge/maker-zip',
+            platforms: ['win32'],
         },
         {
             name: '@electron-forge/maker-dmg',

@@ -70,7 +70,18 @@ jobs:
             fs.writeFileSync('src/config/globalKeys.js', 'module.exports = ' + JSON.stringify(data, null, 4) + ';\n');
           "
 
+      - name: Prepare Windows code-signing certificate (optional)
+        if: matrix.platform == 'win32' && secrets.WINDOWS_CERT_BASE64 != ''
+        shell: bash
+        env:
+          WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
+        run: |
+          echo "$WINDOWS_CERT_BASE64" | base64 --decode > "${RUNNER_TEMP}/win-cert.pfx"
+          echo "WINDOWS_CERTIFICATE_FILE=${RUNNER_TEMP}/win-cert.pfx" >> "$GITHUB_ENV"
+
       - name: Build installers
+        env:
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: npm run make
 
       - name: Collect release artifacts
