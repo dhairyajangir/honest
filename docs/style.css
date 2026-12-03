@@ -139,6 +139,33 @@ h2 span {
   color: #777777;
 }
 
+.hero h1 {
+  font-family: "Bricolage Grotesque", "Geist", Arial, sans-serif;
+  font-size: clamp(40px, 9.2vw, 94px);
+  line-height: 0.92;
+  letter-spacing: -0.066em;
+  font-weight: 760;
+  font-variation-settings: "opsz" 72, "wdth" 94;
+}
+
+.hero h1 span {
+  display: inline-block;
+  margin-top: 0.055em;
+  color: #e5ded1;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-size: 1.19em;
+  font-weight: 400;
+  font-style: italic;
+  font-variation-settings: normal;
+  letter-spacing: -0.035em;
+  line-height: 0.94;
+}
+
+.hero .eyebrow,
+.hero #status {
+  font-family: "Geist Mono", ui-monospace, monospace;
+}
+
 .subtitle {
   color: var(--muted);
   font-size: clamp(15px, 1.6vw, 18px);
