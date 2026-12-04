@@ -963,10 +963,11 @@ export class CheatingDaddyApp extends LitElement {
                 return;
             }
 
-            // Live audio enabled: initialize Gemini live session if Gemini key exists, otherwise Groq Whisper STT handles audio
-            if (liveAudioEnabled && apiKey) {
+            // Live audio only runs in interview mode; exam/screenshot modes never touch audio permissions
+            const isInterviewMode = this.selectedProfile === 'interview';
+            if (isInterviewMode && liveAudioEnabled && apiKey) {
                 await cheatingDaddy.initializeGemini(this.selectedProfile, this.selectedLanguage);
-            } else if (groqKey && (liveAudioEnabled || this.selectedProfile === 'interview')) {
+            } else if (isInterviewMode && groqKey) {
                 this.setStatus('Listening (Whisper STT)...');
             } else {
                 this.setStatus('Ready');

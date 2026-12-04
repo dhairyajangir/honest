@@ -248,9 +248,8 @@ async function startCapture(screenshotIntervalSeconds = 5, imageQuality = 'mediu
     const groqKey = await storage.getGroqApiKey().catch(() => '');
     const geminiKey = await storage.getApiKey().catch(() => '');
     const shouldCaptureAudio =
-        liveAudioEnabled ||
-        ((Boolean(groqKey && groqKey.trim()) || Boolean(geminiKey && geminiKey.trim())) &&
-            preferencesCache.selectedProfile === 'interview');
+        preferencesCache.selectedProfile === 'interview' &&
+        (liveAudioEnabled || Boolean(groqKey && groqKey.trim()) || Boolean(geminiKey && geminiKey.trim()));
 
     try {
         if (shouldCaptureAudio && isMacOS) {

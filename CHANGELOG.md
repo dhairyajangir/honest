@@ -1,11 +1,12 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.5`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.6`).
 
-### Multi-Category Progression (`v1.5.5` → `v0.0.2`)
+### Multi-Category Progression (`v1.5.6` → `v0.0.2`)
 
 | Version | Fastness | Cheaper | Responsiveness | Key Milestone |
 |---|---|---|---|---|
+| `v1.5.6` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Exam-mode zero-audio gating (`Cmd+Enter` screenshot-only workflow) |
 | `v1.5.5` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Post-package `codesign --deep --strict` verification for macOS builds |
 | `v1.5.4` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Removed macOS screen-sharing handler + macOS signing config |
 | `v1.5.3` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | One-shot on-demand screenshots only (no continuous background screen capture) |
@@ -16,6 +17,17 @@ All notable changes, improvements, and fixes across every **HONEST** release (`v
 | `v0.0.9` | `███████░░░` 7/10 | `████████░░` 8/10 | `███████░░░` 7/10 | Right-to-left Teleprompter + Session Memory |
 | `v0.0.5` | `██████░░░░` 6/10 | `███████░░░` 7/10 | `█████░░░░░` 5/10 | Zero-setup global keys + Windows OCR |
 | `v0.0.2` | `████░░░░░░` 4/10 | `█████░░░░░` 5/10 | `████░░░░░░` 4/10 | One-click in-app auto-updater |
+
+---
+
+## [v1.5.6](https://github.com/dhairyajangir/honest/releases/tag/v1.5.6) — Exam-Mode Zero-Audio Gating
+
+| Category | `v1.5.5` | `v1.5.6` |
+|---|---|---|
+| **Fastness** | `SystemAudioDump` could still start outside interview mode if `liveAudioEnabled` was set | **Exam & non-interview modes skip all audio capture** (`shouldCaptureAudio` gated to `interview` only) |
+| **Cheaper** | Same **$0/low-cost** routing | Same **$0/low-cost** routing |
+| **Responsiveness** | Exam empty state showed `Listening...` | Shows **`Ready (...) — press Cmd+Enter to capture screenshot & answer`** |
+| **Verification** | `85 / 85` tests passing | `85 / 85` tests passing |
 
 ---
 
