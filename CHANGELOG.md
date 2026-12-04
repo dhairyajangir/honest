@@ -1,12 +1,13 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.4`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.5`).
 
-### Multi-Category Progression (`v1.5.4` → `v0.0.2`)
+### Multi-Category Progression (`v1.5.5` → `v0.0.2`)
 
 | Version | Fastness | Cheaper | Responsiveness | Key Milestone |
 |---|---|---|---|---|
-| `v1.5.4` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Removed macOS screen-sharing handler + fixed `osxSign` packaging signature |
+| `v1.5.5` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Post-package `codesign --deep --strict` verification for macOS builds |
+| `v1.5.4` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Removed macOS screen-sharing handler + macOS signing config |
 | `v1.5.3` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | One-shot on-demand screenshots only (no continuous background screen capture) |
 | `v1.5.2` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Circular update ring, top-aligned Teleprompter, opacity hotkeys, custom DMG & animated ASCII hero |
 | `v1.5.1` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Portable Windows `.zip` + CI code-signing support |
