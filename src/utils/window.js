@@ -99,21 +99,24 @@ function createWindow(sendToRenderer, geminiSessionRef) {
     // Safety net: transparent windows occasionally never fire 'ready-to-show'.
     setTimeout(revealWindow, 3000).unref?.();
 
-    const { session, desktopCapturer } = require('electron');
-    session.defaultSession.setDisplayMediaRequestHandler(
-        (request, callback) => {
-            desktopCapturer
-                .getSources({ types: ['screen'] })
-                .then(sources => {
-                    callback({ video: sources[0], audio: 'loopback' });
-                })
-                .catch(error => {
-                    console.error('Failed to enumerate screen sources:', error);
-                    callback({});
-                });
-        },
-        { useSystemPicker: true }
-    );
+    // Screen sharing / display-media picker is disabled on macOS (one-shot screenshots only)
+    if (process.platform !== 'darwin') {
+        const { session, desktopCapturer } = require('electron');
+        session.defaultSession.setDisplayMediaRequestHandler(
+            (request, callback) => {
+                desktopCapturer
+                    .getSources({ types: ['screen'] })
+                    .then(sources => {
+                        callback({ video: sources[0], audio: 'loopback' });
+                    })
+                    .catch(error => {
+                        console.error('Failed to enumerate screen sources:', error);
+                        callback({});
+                    });
+            },
+            { useSystemPicker: true }
+        );
+    }
 
     mainWindow.setContentProtection(true);
     applyOverlayWindowProperties(mainWindow);

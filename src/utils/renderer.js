@@ -287,20 +287,10 @@ async function startCapture(screenshotIntervalSeconds = 5, imageQuality = 'mediu
                 // Setup audio processing for Linux system audio
                 setupLinuxSystemAudioProcessing();
             } catch (systemAudioError) {
-                console.warn('System audio via getDisplayMedia failed, trying screen-only capture:', systemAudioError);
-
-                // Fallback to screen-only capture
-                mediaStream = await navigator.mediaDevices.getDisplayMedia({
-                    video: {
-                        frameRate: 1,
-                        width: { ideal: 1920 },
-                        height: { ideal: 1080 },
-                    },
-                    audio: false,
-                });
+                console.warn('Linux system audio via getDisplayMedia unavailable:', systemAudioError);
             }
 
-            console.log('Linux capture started - system audio:', mediaStream.getAudioTracks().length > 0);
+            console.log('Linux capture started - system audio:', Boolean(mediaStream && mediaStream.getAudioTracks().length > 0));
         } else if (shouldCaptureAudio) {
             // Windows - use display media with loopback for system audio
             mediaStream = await navigator.mediaDevices.getDisplayMedia({
