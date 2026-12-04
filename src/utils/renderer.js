@@ -254,26 +254,15 @@ async function startCapture(screenshotIntervalSeconds = 5, imageQuality = 'mediu
 
     try {
         if (shouldCaptureAudio && isMacOS) {
-            // On macOS, use SystemAudioDump for audio and getDisplayMedia for screen
-            console.log('Starting macOS capture with SystemAudioDump...');
+            // On macOS, use SystemAudioDump for audio only (screenshots are strictly one-shot on-demand via shortcut)
+            console.log('Starting macOS audio capture with SystemAudioDump...');
 
-            // Start macOS audio capture
             const audioResult = await ipcRenderer.invoke('start-macos-audio');
             if (!audioResult.success) {
                 throw new Error('Failed to start macOS audio capture: ' + audioResult.error);
             }
 
-            // Get screen capture for screenshots
-            mediaStream = await navigator.mediaDevices.getDisplayMedia({
-                video: {
-                    frameRate: 1,
-                    width: { ideal: 1920 },
-                    height: { ideal: 1080 },
-                },
-                audio: false, // Don't use browser audio on macOS
-            });
-
-            console.log('macOS screen capture started - audio handled by SystemAudioDump');
+            console.log('macOS audio capture started - on-demand screenshot only');
         } else if (shouldCaptureAudio && isLinux) {
             // Linux - use display media for screen capture and try to get system audio
             try {
@@ -446,7 +435,7 @@ let stagedScreenshots = [];
 async function getRawScreenshotBase64(quality = null) {
     const q = quality || currentImageQuality;
     let lastNativeError = null;
-    // 1. Try native Electron desktopCapturer capture first (instant, guaranteed fresh)
+    // One-shot native Electron desktopCapturer / screencapture only (no continuous background screen capture)
     try {
         const nativeCap = await ipcRenderer.invoke('capture-native-screen', q);
         if (nativeCap && nativeCap.success && nativeCap.base64Data) {
@@ -457,83 +446,11 @@ async function getRawScreenshotBase64(quality = null) {
         }
     } catch (nativeErr) {
         lastNativeError = nativeErr.message;
-        console.warn('Native screen capture failed, falling back to video stream capture:', nativeErr);
+        console.warn('Native one-shot screen capture failed:', nativeErr);
     }
 
-    // 2. Video stream fallback (initialize on-demand if not already active)
-    if (!mediaStream && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
-        try {
-            mediaStream = await navigator.mediaDevices.getDisplayMedia({
-                video: { frameRate: 1, width: { ideal: 1920 }, height: { ideal: 1080 } },
-                audio: false,
-            });
-        } catch (streamErr) {
-            if (!lastNativeError) lastNativeError = streamErr.message;
-        }
-    }
-
-    if (!mediaStream) {
-        const detail = lastNativeError ? `: ${lastNativeError}` : '. Please check screen recording permissions in System Settings.';
-        throw new Error(`Screen capture unavailable${detail}`);
-    }
-
-    // Lazy init of video element
-    if (!hiddenVideo) {
-        hiddenVideo = document.createElement('video');
-        hiddenVideo.srcObject = mediaStream;
-        hiddenVideo.muted = true;
-        hiddenVideo.playsInline = true;
-        await hiddenVideo.play();
-
-        await new Promise(resolve => {
-            if (hiddenVideo.readyState >= 2) return resolve();
-            hiddenVideo.onloadedmetadata = () => resolve();
-        });
-
-        offscreenCanvas = document.createElement('canvas');
-        offscreenContext = offscreenCanvas.getContext('2d', { alpha: false, desynchronized: true });
-    }
-
-    if (hiddenVideo.readyState < 2) {
-        throw new Error('Video not ready yet');
-    }
-
-    const MAX_WIDTH = 1280;
-    const srcW = hiddenVideo.videoWidth;
-    const srcH = hiddenVideo.videoHeight;
-    let destW = srcW;
-    let destH = srcH;
-    if (srcW > MAX_WIDTH) {
-        destW = MAX_WIDTH;
-        destH = Math.round(srcH * (MAX_WIDTH / srcW));
-    }
-    if (offscreenCanvas.width !== destW || offscreenCanvas.height !== destH) {
-        offscreenCanvas.width = destW;
-        offscreenCanvas.height = destH;
-    }
-    offscreenContext.drawImage(hiddenVideo, 0, 0, destW, destH);
-
-    let qualityValue = 0.6;
-    if (q === 'high') qualityValue = 0.85;
-    if (q === 'low') qualityValue = 0.4;
-
-    return new Promise((resolve, reject) => {
-        offscreenCanvas.toBlob(
-            blob => {
-                if (!blob) return reject(new Error('Canvas blob generation failed'));
-                const reader = new FileReader();
-                reader.onloadend = () => {
-                    const base64data = reader.result?.split(',')[1];
-                    if (base64data && base64data.length > 100) resolve(base64data);
-                    else reject(new Error('Invalid base64 screenshot data generated'));
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(blob);
-            },
-            'image/jpeg',
-            qualityValue
-        );
-    });
+    const detail = lastNativeError ? `: ${lastNativeError}` : '. Please check screen recording permissions in System Settings.';
+    throw new Error(`Screen capture unavailable${detail}`);
 }
 
 // Stage screenshot without giving an answer (triggered by Shift+Ctrl+Enter)

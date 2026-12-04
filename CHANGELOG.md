@@ -1,11 +1,12 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.2`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.3`).
 
-### Multi-Category Progression (`v1.5.2` → `v0.0.2`)
+### Multi-Category Progression (`v1.5.3` → `v0.0.2`)
 
 | Version | Fastness | Cheaper | Responsiveness | Key Milestone |
 |---|---|---|---|---|
+| `v1.5.3` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | One-shot on-demand screenshots only (no continuous background screen capture) |
 | `v1.5.2` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Circular update ring, top-aligned Teleprompter, opacity hotkeys, custom DMG & animated ASCII hero |
 | `v1.5.1` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Portable Windows `.zip` + CI code-signing support |
 | `v1.5.0` | `█████████░` 9/10 | `█████████░` 9/10 | `██████████` 10/10 | Minimalist UI redesign, hover opacity, `contextIsolation` |
@@ -13,6 +14,17 @@ All notable changes, improvements, and fixes across every **HONEST** release (`v
 | `v0.0.9` | `███████░░░` 7/10 | `████████░░` 8/10 | `███████░░░` 7/10 | Right-to-left Teleprompter + Session Memory |
 | `v0.0.5` | `██████░░░░` 6/10 | `███████░░░` 7/10 | `█████░░░░░` 5/10 | Zero-setup global keys + Windows OCR |
 | `v0.0.2` | `████░░░░░░` 4/10 | `█████░░░░░` 5/10 | `████░░░░░░` 4/10 | One-click in-app auto-updater |
+
+---
+
+## [v1.5.3](https://github.com/dhairyajangir/honest/releases/tag/v1.5.3) — One-Shot On-Demand Screenshots Only
+
+| Category | `v1.5.2` | `v1.5.3` |
+|---|---|---|
+| **Fastness** | Opened a background `getDisplayMedia` screen stream during audio sessions | **Zero background screen capture** — `Cmd+Enter` (`Ctrl+Enter`) takes a single instant native screenshot on demand |
+| **Cheaper** | Same **$0/low-cost** DeepSeek, Groq & Gemini routing | Same **$0/low-cost** routing with zero wasted video frame capture |
+| **Responsiveness** | Triggered macOS screen-capture indicator on launch / session start | **No continuous screen watching**; `Cmd+Enter` captures & solves on demand, `Cmd+\` (`Ctrl+\`) hides/shows the overlay |
+| **Verification** | `85 / 85` tests passing | `85 / 85` tests passing |
 
 ---
 

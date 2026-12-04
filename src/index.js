@@ -48,14 +48,8 @@ app.whenReady().then(async () => {
     // Initialize storage (checks version, resets if needed)
     storage.initializeStorage();
 
-    // Trigger screen recording permission prompt on macOS only when not yet determined
+    // Run as stealth background overlay on macOS (no eager screen capture on launch)
     if (process.platform === 'darwin') {
-        try {
-            if (systemPreferences.getMediaAccessStatus('screen') === 'not-determined') {
-                desktopCapturer.getSources({ types: ['screen'] }).catch(() => {});
-            }
-        } catch (_) {}
-        // Run as stealth background overlay (hidden from macOS Dock and Cmd+Tab app switcher)
         if (app.dock) {
             try {
                 app.dock.hide();
