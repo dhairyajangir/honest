@@ -843,9 +843,14 @@ export class AssistantView extends LitElement {
 
     getCurrentResponse() {
         const profileNames = this.getProfileNames();
-        return this.responses.length > 0 && this.currentResponseIndex >= 0
-            ? this.responses[this.currentResponseIndex]
-            : `Listening to your ${profileNames[this.selectedProfile] || 'session'}...`;
+        if (this.responses.length > 0 && this.currentResponseIndex >= 0) {
+            return this.responses[this.currentResponseIndex];
+        }
+        if (this.selectedProfile === 'exam' || this.selectedProfile === 'versatile_exam') {
+            const shortcut = navigator.platform.toUpperCase().includes('MAC') ? 'Cmd+Enter' : 'Ctrl+Enter';
+            return `Ready (${profileNames[this.selectedProfile]}) — press ${shortcut} to capture screenshot & answer.`;
+        }
+        return `Listening to your ${profileNames[this.selectedProfile] || 'session'}...`;
     }
 
     renderMarkdown(content) {
