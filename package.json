@@ -1,7 +1,7 @@
 {
     "name": "honest",
     "productName": "honest",
-    "version": "1.5.5",
+    "version": "1.5.6",
     "description": "honest - Real-time AI assistant for macOS",
     "main": "src/index.js",
     "scripts": {
