@@ -35,23 +35,27 @@ module.exports = {
         appBundleId: 'com.honest.app',
         ...(process.platform === 'linux' ? { executableName: 'honest' } : {}),
         icon: 'src/assets/logo',
-        osxSign: process.env.APPLE_SIGNING_IDENTITY
-            ? {
-                  identity: process.env.APPLE_SIGNING_IDENTITY,
-                  optionsForFile: () => ({
-                      entitlements: 'entitlements.plist',
-                      hardenedRuntime: true,
-                  }),
-              }
-            : {
-                  identity: '-',
-                  optionsForFile: () => ({
-                      entitlements: 'entitlements.plist',
-                      hardenedRuntime: false,
-                  }),
-              },
     },
     rebuildConfig: {},
+    hooks: {
+        postPackage: async (_forgeConfig, options) => {
+            if (options.platform !== 'darwin') return;
+            const { execFileSync } = require('node:child_process');
+            const path = require('node:path');
+            const identity = process.env.APPLE_SIGNING_IDENTITY || '-';
+            const entitlements = path.resolve(__dirname, 'entitlements.plist');
+            for (const outputPath of options.outputPaths) {
+                const appPath = path.join(outputPath, 'honest.app');
+                const args = ['--force', '--deep', '--sign', identity, '--entitlements', entitlements];
+                if (identity !== '-') {
+                    args.push('--options', 'runtime');
+                }
+                args.push(appPath);
+                execFileSync('codesign', args, { stdio: 'inherit' });
+                execFileSync('codesign', ['--verify', '--deep', '--strict', appPath], { stdio: 'inherit' });
+            }
+        },
+    },
     makers: [
         {
             name: '@electron-forge/maker-squirrel',
