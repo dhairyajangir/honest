@@ -35,6 +35,21 @@ module.exports = {
         appBundleId: 'com.honest.app',
         ...(process.platform === 'linux' ? { executableName: 'honest' } : {}),
         icon: 'src/assets/logo',
+        osxSign: process.env.APPLE_SIGNING_IDENTITY
+            ? {
+                  identity: process.env.APPLE_SIGNING_IDENTITY,
+                  optionsForFile: () => ({
+                      entitlements: 'entitlements.plist',
+                      hardenedRuntime: true,
+                  }),
+              }
+            : {
+                  identity: '-',
+                  optionsForFile: () => ({
+                      entitlements: 'entitlements.plist',
+                      hardenedRuntime: false,
+                  }),
+              },
     },
     rebuildConfig: {},
     makers: [

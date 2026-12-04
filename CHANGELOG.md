@@ -1,11 +1,12 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.3`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.4`).
 
-### Multi-Category Progression (`v1.5.3` → `v0.0.2`)
+### Multi-Category Progression (`v1.5.4` → `v0.0.2`)
 
 | Version | Fastness | Cheaper | Responsiveness | Key Milestone |
 |---|---|---|---|---|
+| `v1.5.4` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Removed macOS screen-sharing handler + fixed `osxSign` packaging signature |
 | `v1.5.3` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | One-shot on-demand screenshots only (no continuous background screen capture) |
 | `v1.5.2` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Circular update ring, top-aligned Teleprompter, opacity hotkeys, custom DMG & animated ASCII hero |
 | `v1.5.1` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Portable Windows `.zip` + CI code-signing support |
@@ -14,6 +15,17 @@ All notable changes, improvements, and fixes across every **HONEST** release (`v
 | `v0.0.9` | `███████░░░` 7/10 | `████████░░` 8/10 | `███████░░░` 7/10 | Right-to-left Teleprompter + Session Memory |
 | `v0.0.5` | `██████░░░░` 6/10 | `███████░░░` 7/10 | `█████░░░░░` 5/10 | Zero-setup global keys + Windows OCR |
 | `v0.0.2` | `████░░░░░░` 4/10 | `█████░░░░░` 5/10 | `████░░░░░░` 4/10 | One-click in-app auto-updater |
+
+---
+
+## [v1.5.4](https://github.com/dhairyajangir/honest/releases/tag/v1.5.4) — Screen-Sharing Removal & macOS App Signature Fix
+
+| Category | `v1.5.3` | `v1.5.4` |
+|---|---|---|
+| **Fastness** | Same instant `Cmd+Enter` one-shot screenshot pipeline | Same instant one-shot pipeline with **no `setDisplayMediaRequestHandler` on macOS** |
+| **Cheaper** | Same **$0/low-cost** routing | Same **$0/low-cost** routing |
+| **Responsiveness** | `FusesPlugin` without `osxSign` caused `"honest is damaged"` on other Macs | **Added `osxSign` + `entitlements.plist`** in `forge.config.js` so app bundle signatures remain valid across Macs |
+| **Verification** | `85 / 85` tests passing | `85 / 85` tests passing |
 
 ---
 
