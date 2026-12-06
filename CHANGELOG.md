@@ -1,11 +1,12 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.6`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.7`).
 
-### Multi-Category Progression (`v1.5.6` → `v0.0.2`)
+### Multi-Category Progression (`v1.5.7` → `v0.0.2`)
 
 | Version | Fastness | Cheaper | Responsiveness | Key Milestone |
 |---|---|---|---|---|
+| `v1.5.7` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Stripe paywall, monthly quota Worker/D1, License Key UI, & `beinghonest.here` launch |
 | `v1.5.6` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Exam-mode zero-audio gating (`Cmd+Enter` screenshot-only workflow) |
 | `v1.5.5` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Post-package `codesign --deep --strict` verification for macOS builds |
 | `v1.5.4` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Removed macOS screen-sharing handler + macOS signing config |
@@ -17,6 +18,17 @@ All notable changes, improvements, and fixes across every **HONEST** release (`v
 | `v0.0.9` | `███████░░░` 7/10 | `████████░░` 8/10 | `███████░░░` 7/10 | Right-to-left Teleprompter + Session Memory |
 | `v0.0.5` | `██████░░░░` 6/10 | `███████░░░` 7/10 | `█████░░░░░` 5/10 | Zero-setup global keys + Windows OCR |
 | `v0.0.2` | `████░░░░░░` 4/10 | `█████░░░░░` 5/10 | `████░░░░░░` 4/10 | One-click in-app auto-updater |
+
+---
+
+## [v1.5.7](https://github.com/dhairyajangir/honest/releases/tag/v1.5.7) — Stripe Paywall, Monthly Quotas & `beinghonest.here` Launch
+
+| Category | `v1.5.6` | `v1.5.7` |
+|---|---|---|
+| **Fastness** | Local key / BYOK setup required before starting | **License Key unlock + bundled AI proxy** (`api.beinghonest.here`) with zero API keys stored in the client |
+| **Cheaper** | Open-source GitHub Pages site | **Cloudflare Pages (`beinghonest.here`) + Workers/D1 billing** with Starter (\$9/mo · 150 req), Pro (\$24/mo · 1,000 req), & Special/Enterprise plans |
+| **Responsiveness** | GitHub-hosted site & personal tap links | **Custom domain `beinghonest.here`**, Open Graph preview card, `install.sh` one-liner, and strengthened Privacy/Terms/EULA |
+| **Verification** | `85 / 85` tests passing | `88 / 88` tests passing |
 
 ---
 
