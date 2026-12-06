@@ -88,6 +88,19 @@ function createWindow(sendToRenderer, geminiSessionRef) {
         backgroundColor: '#00000000',
     });
 
+    // Block unexpected navigations and popups so remote content can never inherit the preload bridge
+    mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    mainWindow.webContents.on('will-navigate', (event, targetUrl) => {
+        try {
+            const parsed = new URL(targetUrl);
+            if (parsed.protocol !== 'file:') {
+                event.preventDefault();
+            }
+        } catch (_) {
+            event.preventDefault();
+        }
+    });
+
     let shown = false;
     const revealWindow = () => {
         if (shown || mainWindow.isDestroyed()) return;
