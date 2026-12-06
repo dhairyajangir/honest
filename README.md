@@ -8,17 +8,17 @@
 
 **Website:** https://beinghonest.here
 
-## Download (`v1.5.6`)
+## Download (`v1.5.7`)
 
-- **Homebrew (macOS Apple Silicon):**
+- **macOS Terminal Installer:**
   ```bash
-  brew install --cask dhairyajangir/tap/honest
+  curl -fsSL https://beinghonest.here/install.sh | sh
   ```
-- **macOS (Apple Silicon):** [honest-1.5.6-arm64.dmg](https://github.com/dhairyajangir/honest/releases/download/v1.5.6/honest-1.5.6-arm64.dmg)
-- **Windows (x64 Installer):** [honest-1.5.6.Setup.exe](https://github.com/dhairyajangir/honest/releases/download/v1.5.6/honest-1.5.6.Setup.exe)
+- **macOS (Apple Silicon):** [honest-1.5.7-arm64.dmg](https://github.com/dhairyajangir/honest/releases/download/v1.5.7/honest-1.5.7-arm64.dmg)
+- **Windows (x64 Installer):** [honest-1.5.7.Setup.exe](https://github.com/dhairyajangir/honest/releases/download/v1.5.7/honest-1.5.7.Setup.exe)
 - **Latest Release:** https://github.com/dhairyajangir/honest/releases/latest
 - **All Releases:** https://github.com/dhairyajangir/honest/releases
-- **Changelog (`v0.0.1` → `v1.5.6`):** [CHANGELOG.md](./CHANGELOG.md)
+- **Changelog (`v0.0.1` → `v1.5.7`):** [CHANGELOG.md](./CHANGELOG.md)
 
 ## Features
 
