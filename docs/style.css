@@ -289,7 +289,7 @@ h2 span {
 /* Pricing section — flat obsidian, equal edges, zero slop */
 .pricing {
   background: var(--bg-base);
-  border-top: 1px solid var(--line);
+  border-top: 0;
   padding: clamp(64px, 8vw, 112px) clamp(24px, 5vw, 80px);
 }
 
