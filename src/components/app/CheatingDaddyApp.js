@@ -947,15 +947,27 @@ export class CheatingDaddyApp extends LitElement {
             const directCredentials = await cheatingDaddy.storage.getCredentials();
             const liveAudioEnabled = prefs.liveAudioEnabled === true;
 
-            if (liveAudioEnabled && (!apiKey || apiKey === '') && !groqKey) {
-                this.setStatus('Add a Gemini or Groq API key in Home → API Keys (Optional) for Live Audio');
+            const licenseKey = (directCredentials.licenseKey || '').trim();
+            if (licenseKey) {
+                const check = await cheatingDaddy.verifyLicense(licenseKey).catch(() => ({ valid: false, error: 'Could not verify license key' }));
+                if (!check || !check.valid) {
+                    this.setStatus(check?.error || 'License inactive or monthly cap reached — renew at beinghonest.here/#pricing');
+                    const mainView = this.shadowRoot.querySelector('main-view');
+                    if (mainView && mainView.triggerApiKeyError) {
+                        mainView.triggerApiKeyError();
+                    }
+                    return;
+                }
+                this.setStatus(`Ready (${check.remaining}/${check.limit} left)`);
+            } else if (!apiKey && !groqKey && !openrouterKey && !directCredentials.xaiApiKey && !directCredentials.deepseekApiKey) {
+                this.setStatus('Enter a HONEST license key (beinghonest.here/#pricing)');
                 const mainView = this.shadowRoot.querySelector('main-view');
                 if (mainView && mainView.triggerApiKeyError) {
                     mainView.triggerApiKeyError();
                 }
                 return;
-            } else if (!liveAudioEnabled && !apiKey && !groqKey && !openrouterKey && !directCredentials.xaiApiKey && !directCredentials.deepseekApiKey) {
-                this.setStatus('No API key found — add one in Home → API Keys (Optional)');
+            } else if (liveAudioEnabled && (!apiKey || apiKey === '') && !groqKey) {
+                this.setStatus('Add a Gemini or Groq API key in Home → API Keys (Optional) for Live Audio');
                 const mainView = this.shadowRoot.querySelector('main-view');
                 if (mainView && mainView.triggerApiKeyError) {
                     mainView.triggerApiKeyError();
@@ -969,7 +981,7 @@ export class CheatingDaddyApp extends LitElement {
                 await cheatingDaddy.initializeGemini(this.selectedProfile, this.selectedLanguage);
             } else if (isInterviewMode && groqKey) {
                 this.setStatus('Listening (Whisper STT)...');
-            } else {
+            } else if (!licenseKey) {
                 this.setStatus('Ready');
             }
         }
