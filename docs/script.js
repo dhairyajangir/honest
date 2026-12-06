@@ -48,17 +48,17 @@ if (/win/i.test(platform)) {
   }
 }
 
-// Resolve direct installer assets from the latest GitHub release when available
-fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`, { cache: 'no-store' })
+// Resolve direct installer assets from the public release manifest
+fetch('./latest.json', { cache: 'no-store' })
   .then(res => (res.ok ? res.json() : null))
   .then(release => {
     if (!release || !Array.isArray(release.assets)) return;
     const macAsset = release.assets.find(a => /\.dmg$/i.test(a.name)) || release.assets.find(a => /darwin.*\.zip$/i.test(a.name));
     const winAsset = release.assets.find(a => /Setup\.exe$/i.test(a.name)) || release.assets.find(a => /\.exe$/i.test(a.name));
-    if (macAsset?.browser_download_url) configure('[data-platform="mac"]', macAsset.browser_download_url, true);
-    if (winAsset?.browser_download_url) configure('[data-platform="windows"]', winAsset.browser_download_url, true);
-    if (statusEl && release.tag_name) {
-      statusEl.textContent = `Latest release: ${release.tag_name}`;
+    if (macAsset?.url) configure('[data-platform="mac"]', macAsset.url, true);
+    if (winAsset?.url) configure('[data-platform="windows"]', winAsset.url, true);
+    if (statusEl && release.version) {
+      statusEl.textContent = `Latest release: v${release.version}`;
     }
   })
   .catch(() => {});
