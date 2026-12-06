@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-DMG_URL="https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.8/honest-1.5.8-arm64.dmg"
+DMG_URL="https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.9/honest-1.5.9-arm64.dmg"
 TMP_DMG="/tmp/honest-latest.dmg"
 MNT_DIR=$(mktemp -d /tmp/honest-mnt.XXXXXX)
 

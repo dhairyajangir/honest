@@ -1,14 +1,14 @@
 {
-  "version": "1.5.8",
+  "version": "1.5.9",
   "releaseUrl": "https://beinghonest.here/#download",
   "assets": [
     {
-      "name": "honest-1.5.8-arm64.dmg",
-      "url": "https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.8/honest-1.5.8-arm64.dmg"
+      "name": "honest-1.5.9-arm64.dmg",
+      "url": "https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.9/honest-1.5.9-arm64.dmg"
     },
     {
-      "name": "honest-1.5.8.Setup.exe",
-      "url": "https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.8/honest-1.5.8.Setup.exe"
+      "name": "honest-1.5.9.Setup.exe",
+      "url": "https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.9/honest-1.5.9.Setup.exe"
     }
   ]
 }
