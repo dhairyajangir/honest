@@ -55,11 +55,12 @@
     const keyEl = document.getElementById('license-key');
     const metaEl = document.getElementById('license-meta');
     const params = new URLSearchParams(window.location.search);
-    const sessionId = params.get('session_id');
-    if (!sessionId) {
-      keyEl.textContent = 'No session ID found';
+    const subId = params.get('subscription_id') || params.get('payment_id') || params.get('session_id');
+    if (!subId) {
+      keyEl.textContent = 'No subscription ID found';
     } else {
-      fetch(`https://api.beinghonest.here/api/checkout/session?session_id=${encodeURIComponent(sessionId)}`)
+      const qParam = params.get('subscription_id') ? 'subscription_id' : params.get('payment_id') ? 'payment_id' : 'session_id';
+      fetch(`https://api.beinghonest.here/api/checkout/session?${qParam}=${encodeURIComponent(subId)}`)
         .then(r => r.json())
         .then(data => {
           if (data.licenseKey) {
