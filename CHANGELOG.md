@@ -1,6 +1,14 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.9`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.10`).
+
+## [v1.5.10](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.5.10) — One-Shot Screenshot Capture, Dodo Billing & Security Hardening
+
+### What changed
+- **No Screen Recording prompts.** Removed `systemPreferences.getMediaAccessStatus('screen')` checks and `GetDisplayMedia` on macOS; `Cmd+Enter` now captures one-shot screenshots directly via `/usr/sbin/screencapture`.
+- **Dodo Payments billing & public releases.** Switched checkout, webhooks, and `success.html` license lookup to Dodo Payments (`api.beinghonest.here`), added `payment_links` tracking in D1, and moved public binaries to `dhairyajangir/honest-releases` via `https://beinghonest.here/latest.json`.
+- **Security hardening.** Enabled Electron renderer `sandbox: true`, locked `preload.js` to explicit IPC channel allowlists, restricted `open-external` to `https:` / `http:` / `mailto:`, restricted updater downloads to trusted HTTPS hosts, set `0o600` / `0o700` local credential permissions, hardened Worker input validation & `no-store` headers, and added `docs/_headers` on Cloudflare Pages.
+- **Windows CLI installer & proprietary license.** Added `irm https://beinghonest.here/install.ps1 | iex`, completed the `HonestApp` / `window.honest` rebrand, and switched `LICENSE` and `package.json` to Proprietary (`UNLICENSED`).
 
 ## [v1.5.9](https://github.com/dhairyajangir/honest/releases/tag/v1.5.9) — Remove embedded provider API keys
 
