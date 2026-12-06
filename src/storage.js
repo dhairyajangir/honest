@@ -258,11 +258,11 @@ function migrateLegacyConfig(configDir) {
     const platform = os.platform();
     let legacyDir;
     if (platform === 'win32') {
-        legacyDir = path.join(os.homedir(), 'AppData', 'Roaming', 'honest-config');
+        legacyDir = path.join(os.homedir(), 'AppData', 'Roaming', 'honest-legacy-config');
     } else if (platform === 'darwin') {
-        legacyDir = path.join(os.homedir(), 'Library', 'Application Support', 'honest-config');
+        legacyDir = path.join(os.homedir(), 'Library', 'Application Support', 'honest-legacy-config');
     } else {
-        legacyDir = path.join(os.homedir(), '.config', 'honest-config');
+        legacyDir = path.join(os.homedir(), '.config', 'honest-legacy-config');
     }
 
     if (fs.existsSync(legacyDir)) {

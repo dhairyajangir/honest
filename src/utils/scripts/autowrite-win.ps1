@@ -221,7 +221,7 @@ $random = New-Object System.Random
 $lastProgress = 0
 $useWShellFallback = $false
 
-# If foreground window is still Honest overlay/app, give user up to 2.5s to switch to target editor
+# If foreground window is still HONEST overlay/app, give user up to 2.5s to switch to target editor
 if ($ParentPid -gt 0) {
     $waited = 0
     while ($waited -lt 2500 -and [WinInputHelper]::GetForegroundProcessId() -eq $ParentPid) {
