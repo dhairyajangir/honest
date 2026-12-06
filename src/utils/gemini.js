@@ -4,6 +4,7 @@ const capsLed = require('./capsLed');
 const ocr = require('./ocr');
 const sessionMemory = require('./sessionMemory');
 const groqWhisper = require('./groqWhisper');
+const { verifyLicenseKey, sendProxiedAiRequest } = require('./license');
 
 // @google/genai is a large dependency and is not needed until a session actually
 // starts, so it is loaded on first use rather than during app boot.
@@ -2085,6 +2086,15 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
     // Store the geminiSessionRef globally for reconnection access
     global.geminiSessionRef = geminiSessionRef;
 
+    ipcMain.handle('license:verify', async (_event, licenseKey) => {
+        try {
+            const key = licenseKey || getCredentials().licenseKey || '';
+            return await verifyLicenseKey(key);
+        } catch (err) {
+            return { valid: false, error: err.message || 'Verification failed' };
+        }
+    });
+
     ipcMain.handle('initialize-cloud', async (event, token, profile, userContext) => {
         try {
             currentProviderMode = 'cloud';
@@ -2213,6 +2223,32 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
 
                 if (currentProviderMode === 'local') {
                     return await getLocalAi().sendLocalImage(imageArg, prompt);
+                }
+
+                // Paid HONEST License Key bundled AI proxy (enforces monthly usage cap)
+                const activeLicenseKey = (getCredentials().licenseKey || '').trim();
+                if (activeLicenseKey) {
+                    sendToRenderer('update-status', 'Reading screen (OCR)...');
+                    const ocrResult = await ocr.extractTextFromImages(images);
+                    if (!ocrResult.success || !ocrResult.text) {
+                        return { success: false, error: ocrResult.error || 'Could not extract text from screen' };
+                    }
+                    sendToRenderer('update-status', 'Thinking...');
+                    const combinedPrompt = `${prompt}\n\nScreen text (OCR):\n${ocrResult.text}`;
+                    const proxied = await sendProxiedAiRequest({
+                        licenseKey: activeLicenseKey,
+                        messages: [
+                            { role: 'system', content: getEffectiveSystemPrompt() },
+                            { role: 'user', content: combinedPrompt },
+                        ],
+                    });
+                    if (!proxied.success) {
+                        return { success: false, error: proxied.error || 'Licensed AI request failed' };
+                    }
+                    const answer = stripThinkingTags(proxied.text, true);
+                    saveConversationTurn(combinedPrompt, answer);
+                    sendToRenderer('update-status', proxied.remaining !== null ? `Ready (${proxied.remaining} left)` : 'Ready');
+                    return { success: true, text: answer, model: proxied.model, remaining: proxied.remaining };
                 }
 
                 // If user prefers DeepSeek or is in Exam Assistant mode, use direct vision if supported, else local Vision OCR -> DeepSeek

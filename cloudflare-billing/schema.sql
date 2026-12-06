@@ -1,0 +1,31 @@
+CREATE TABLE IF NOT EXISTS licenses (
+  license_key TEXT PRIMARY KEY,
+  stripe_customer_id TEXT,
+  stripe_subscription_id TEXT UNIQUE,
+  stripe_session_id TEXT UNIQUE,
+  email TEXT,
+  plan TEXT NOT NULL DEFAULT 'starter',
+  status TEXT NOT NULL DEFAULT 'active',
+  monthly_limit INTEGER NOT NULL DEFAULT 150,
+  used_this_period INTEGER NOT NULL DEFAULT 0,
+  period_start INTEGER,
+  period_end INTEGER,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS usage_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  license_key TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  model TEXT,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS enterprise_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL,
+  team_size TEXT,
+  message TEXT,
+  created_at INTEGER NOT NULL
+);

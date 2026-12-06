@@ -38,6 +38,7 @@ const DEFAULT_CREDENTIALS = {
     deepseekApiKey: '',
     openaiKey: '',
     cloudToken: '',
+    licenseKey: '',
 };
 
 const DEFAULT_PREFERENCES = {
@@ -464,6 +465,8 @@ function getCredentials() {
             typeof creds.openaiKey === 'string' && creds.openaiKey.startsWith('enc_v1:') ? decryptSecret(creds.openaiKey) : creds.openaiKey || '',
         cloudToken:
             typeof creds.cloudToken === 'string' && creds.cloudToken.startsWith('enc_v1:') ? decryptSecret(creds.cloudToken) : creds.cloudToken || '',
+        licenseKey:
+            typeof creds.licenseKey === 'string' && creds.licenseKey.startsWith('enc_v1:') ? decryptSecret(creds.licenseKey) : creds.licenseKey || '',
         geminiApiKeys: decryptedKeys,
     };
 }
@@ -496,6 +499,9 @@ function setCredentials(credentials) {
     }
     if ('cloudToken' in credentials) {
         diskData.cloudToken = credentials.cloudToken ? String(credentials.cloudToken).trim() : '';
+    }
+    if ('licenseKey' in credentials) {
+        diskData.licenseKey = credentials.licenseKey ? String(credentials.licenseKey).trim().toUpperCase() : '';
     }
     if ('geminiKeyIndex' in credentials) {
         diskData.geminiKeyIndex = typeof credentials.geminiKeyIndex === 'number' ? credentials.geminiKeyIndex : 0;

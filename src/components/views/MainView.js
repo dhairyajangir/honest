@@ -965,6 +965,8 @@ export class MainView extends LitElement {
         _ledStatus: { state: true },
         _tokenError: { state: true },
         _keyError: { state: true },
+        _licenseKey: { state: true },
+        _licenseStatus: { state: true },
         _geminiKeyIndex: { state: true },
         _keySwitchToast: { state: true },
         // Local AI state
@@ -1067,6 +1069,16 @@ export class MainView extends LitElement {
             const directCredentials = await honest.storage.getCredentials();
             this._xaiKey = directCredentials.xaiApiKey || '';
             this._deepseekKey = directCredentials.deepseekApiKey || '';
+            this._licenseKey = directCredentials.licenseKey || '';
+            if (this._licenseKey) {
+                honest.verifyLicense(this._licenseKey).then(res => {
+                    if (res && res.valid) {
+                        this._licenseStatus = `${(res.plan || 'pro').toUpperCase()} · ${res.remaining}/${res.limit} left`;
+                    } else if (res && res.error) {
+                        this._licenseStatus = res.error;
+                    }
+                }).catch(() => {});
+            }
             this._xaiModel = config.xaiModel || 'grok-4.3';
             this._deepseekModel = config.deepseekModel || 'deepseek-flash';
             this._aiResponseProvider = config.aiResponseProvider || 'deepseek';
@@ -1431,6 +1443,42 @@ export class MainView extends LitElement {
             <div class="home-card">
                 <div class="home-row">
                     <div class="home-row-info">
+                        <span class="home-row-label">License Key</span>
+                        <span class="home-row-desc">${this._licenseStatus || 'Unlock bundled AI & monthly quota'}</span>
+                    </div>
+                    <div class="home-row-control" style="display:flex; gap:6px; align-items:center;">
+                        <input
+                            type="text"
+                            class="control-input ${this._keyError ? 'error' : ''}"
+                            placeholder="HONEST-XXXX-XXXX-XXXX"
+                            .value=${this._licenseKey || ''}
+                            @input=${async e => {
+                                this._licenseKey = e.target.value.trim().toUpperCase();
+                                await honest.storage.setCredentials({ licenseKey: this._licenseKey });
+                                this._licenseStatus = '';
+                            }}
+                            style="width:185px; font-family:monospace;"
+                        />
+                        <button
+                            class="seg-btn"
+                            @click=${async () => {
+                                if (!this._licenseKey) {
+                                    this.onExternalLink('https://beinghonest.here/#pricing');
+                                    return;
+                                }
+                                this._licenseStatus = 'Checking...';
+                                const res = await honest.verifyLicense(this._licenseKey);
+                                this._licenseStatus = res.valid
+                                    ? `${(res.plan || 'pro').toUpperCase()} · ${res.remaining}/${res.limit} left`
+                                    : (res.error || 'Invalid key');
+                            }}
+                        >
+                            ${this._licenseKey ? 'Verify' : 'Get Key'}
+                        </button>
+                    </div>
+                </div>
+                <div class="home-row">
+                    <div class="home-row-info">
                         <span class="home-row-label">AI Engine</span>
                         <span class="home-row-desc">Choose cloud API routing or offline local models</span>
                     </div>
@@ -1484,6 +1532,42 @@ export class MainView extends LitElement {
     _renderLocalMode() {
         return html`
             <div class="home-card">
+                <div class="home-row">
+                    <div class="home-row-info">
+                        <span class="home-row-label">License Key</span>
+                        <span class="home-row-desc">${this._licenseStatus || 'Unlock bundled AI & monthly quota'}</span>
+                    </div>
+                    <div class="home-row-control" style="display:flex; gap:6px; align-items:center;">
+                        <input
+                            type="text"
+                            class="control-input ${this._keyError ? 'error' : ''}"
+                            placeholder="HONEST-XXXX-XXXX-XXXX"
+                            .value=${this._licenseKey || ''}
+                            @input=${async e => {
+                                this._licenseKey = e.target.value.trim().toUpperCase();
+                                await honest.storage.setCredentials({ licenseKey: this._licenseKey });
+                                this._licenseStatus = '';
+                            }}
+                            style="width:185px; font-family:monospace;"
+                        />
+                        <button
+                            class="seg-btn"
+                            @click=${async () => {
+                                if (!this._licenseKey) {
+                                    this.onExternalLink('https://beinghonest.here/#pricing');
+                                    return;
+                                }
+                                this._licenseStatus = 'Checking...';
+                                const res = await honest.verifyLicense(this._licenseKey);
+                                this._licenseStatus = res.valid
+                                    ? `${(res.plan || 'pro').toUpperCase()} · ${res.remaining}/${res.limit} left`
+                                    : (res.error || 'Invalid key');
+                            }}
+                        >
+                            ${this._licenseKey ? 'Verify' : 'Get Key'}
+                        </button>
+                    </div>
+                </div>
                 <div class="home-row">
                     <div class="home-row-info">
                         <span class="home-row-label">AI Engine</span>

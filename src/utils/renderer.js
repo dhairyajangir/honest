@@ -1176,6 +1176,9 @@ const honest = {
     // Refresh preferences cache (call after updating preferences)
     refreshPreferencesCache: loadPreferencesCache,
 
+    // License & quota API
+    verifyLicense: async licenseKey => ipcRenderer.invoke('license:verify', licenseKey),
+
     // Update check & in-app installer
     getLatestVersion,
     isNewerVersion,

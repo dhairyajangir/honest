@@ -79,6 +79,35 @@ if (brewBtn) {
   });
 }
 
+const API_BASE = 'https://api.beinghonest.here';
+
+// Stripe Checkout buttons
+const checkoutStatus = document.getElementById('checkout-status');
+document.querySelectorAll('[data-checkout]').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const plan = btn.getAttribute('data-checkout');
+    if (checkoutStatus) checkoutStatus.textContent = `Opening Stripe checkout for ${plan}...`;
+    btn.disabled = true;
+    try {
+      const res = await fetch(`${API_BASE}/api/checkout`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan }),
+      });
+      const data = await res.json();
+      if (res.ok && data.url) {
+        window.location.href = data.url;
+        return;
+      }
+      if (checkoutStatus) checkoutStatus.textContent = data.error || 'Checkout unavailable right now.';
+    } catch (_) {
+      if (checkoutStatus) checkoutStatus.textContent = 'Billing API not deployed yet. Email dhairyajangir@gmail.com for early access.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+});
+
 // Reveal oversized closing-credits wordmark on scroll
 const wordmark = document.querySelector('.wordmark');
 if (wordmark && 'IntersectionObserver' in window) {
