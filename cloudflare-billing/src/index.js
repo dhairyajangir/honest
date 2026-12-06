@@ -317,7 +317,9 @@ async function handleAiProxy(request, env) {
     return json({ error: 'Server AI key not configured' }, 500);
   }
 
-  const model = payload.model || 'deepseek-chat';
+  const isProTier = row.plan === 'pro' || row.plan === 'enterprise';
+  const requestedModel = payload.model === 'deepseek-reasoner' && isProTier ? 'deepseek-reasoner' : 'deepseek-chat';
+  const maxTokens = Math.min(Number(payload.max_tokens) || 2048, isProTier ? 4096 : 2048);
   const upstream = await fetch('https://api.deepseek.com/chat/completions', {
     method: 'POST',
     headers: {
@@ -325,21 +327,22 @@ async function handleAiProxy(request, env) {
       Authorization: `Bearer ${env.DEEPSEEK_API_KEY}`,
     },
     body: JSON.stringify({
-      model,
+      model: requestedModel,
       messages: payload.messages,
       temperature: payload.temperature ?? 0.2,
-      max_tokens: payload.max_tokens ?? 2048,
+      max_tokens: maxTokens,
       stream: Boolean(payload.stream),
     }),
   });
 
   await env.DB.prepare('INSERT INTO usage_logs (license_key, provider, model, created_at) VALUES (?, ?, ?, ?)')
-    .bind(key, 'deepseek', model, now)
+    .bind(key, 'deepseek', requestedModel, now)
     .run();
 
   const headers = new Headers(CORS_HEADERS);
   headers.set('Content-Type', upstream.headers.get('Content-Type') || 'application/json');
   headers.set('X-Honest-Remaining', String(Math.max(0, row.monthly_limit - row.used_this_period - 1)));
+  headers.set('X-Honest-Plan', row.plan);
   return new Response(upstream.body, { status: upstream.status, headers });
 }
 

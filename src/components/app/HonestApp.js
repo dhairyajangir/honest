@@ -948,26 +948,8 @@ export class HonestApp extends LitElement {
             const liveAudioEnabled = prefs.liveAudioEnabled === true;
 
             const licenseKey = (directCredentials.licenseKey || '').trim();
-            if (licenseKey) {
-                const check = await honest.verifyLicense(licenseKey).catch(() => ({ valid: false, error: 'Could not verify license key' }));
-                if (!check || !check.valid) {
-                    this.setStatus(check?.error || 'License inactive or monthly cap reached — renew at beinghonest.here/#pricing');
-                    const mainView = this.shadowRoot.querySelector('main-view');
-                    if (mainView && mainView.triggerApiKeyError) {
-                        mainView.triggerApiKeyError();
-                    }
-                    return;
-                }
-                this.setStatus(`Ready (${check.remaining}/${check.limit} left)`);
-            } else if (!apiKey && !groqKey && !openrouterKey && !directCredentials.xaiApiKey && !directCredentials.deepseekApiKey) {
-                this.setStatus('Enter a HONEST license key (beinghonest.here/#pricing)');
-                const mainView = this.shadowRoot.querySelector('main-view');
-                if (mainView && mainView.triggerApiKeyError) {
-                    mainView.triggerApiKeyError();
-                }
-                return;
-            } else if (liveAudioEnabled && (!apiKey || apiKey === '') && !groqKey) {
-                this.setStatus('Add a Gemini or Groq API key in Home → API Keys (Optional) for Live Audio');
+            if (!licenseKey) {
+                this.setStatus('Active HONEST license required — get a key at beinghonest.here/#pricing');
                 const mainView = this.shadowRoot.querySelector('main-view');
                 if (mainView && mainView.triggerApiKeyError) {
                     mainView.triggerApiKeyError();
@@ -975,14 +957,25 @@ export class HonestApp extends LitElement {
                 return;
             }
 
+            const check = await honest.verifyLicense(licenseKey).catch(() => ({ valid: false, error: 'Could not verify license key' }));
+            if (!check || !check.valid) {
+                this.setStatus(check?.error || 'License inactive or monthly cap reached — renew at beinghonest.here/#pricing');
+                const mainView = this.shadowRoot.querySelector('main-view');
+                if (mainView && mainView.triggerApiKeyError) {
+                    mainView.triggerApiKeyError();
+                }
+                return;
+            }
+
+            this.activePlan = (check.plan || 'starter').toLowerCase();
+            this.setStatus(`Ready (${this.activePlan.toUpperCase()} · ${check.remaining}/${check.limit} left)`);
+
             // Live audio only runs in interview mode; exam/screenshot modes never touch audio permissions
             const isInterviewMode = this.selectedProfile === 'interview';
             if (isInterviewMode && liveAudioEnabled && apiKey) {
                 await honest.initializeGemini(this.selectedProfile, this.selectedLanguage);
             } else if (isInterviewMode && groqKey) {
                 this.setStatus('Listening (Whisper STT)...');
-            } else if (!licenseKey) {
-                this.setStatus('Ready');
             }
         }
 
