@@ -5,8 +5,8 @@
 	"compatibility_date": "2026-12-01",
 	"routes": [
 		{
-			"pattern": "api.beinghonest.here/*",
-			"zone_name": "beinghonest.here"
+			"pattern": "api.beinghonest.here",
+			"custom_domain": true
 		}
 	],
 	"d1_databases": [
