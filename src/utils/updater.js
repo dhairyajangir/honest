@@ -181,11 +181,33 @@ async function checkForUpdate(currentVersion, { platform = process.platform, arc
     }
 }
 
+const TRUSTED_DOWNLOAD_HOSTS = new Set([
+    'beinghonest.here',
+    'github.com',
+    'objects.githubusercontent.com',
+    'release-assets.githubusercontent.com',
+]);
+
+function isTrustedDownloadUrl(rawUrl) {
+    try {
+        const parsed = new URL(rawUrl);
+        return parsed.protocol === 'https:' && TRUSTED_DOWNLOAD_HOSTS.has(parsed.hostname.toLowerCase());
+    } catch (_) {
+        return false;
+    }
+}
+
 async function downloadFileWithProgress(url, destPath, onProgress) {
+    if (!isTrustedDownloadUrl(url)) {
+        throw new Error('Blocked untrusted update download URL');
+    }
     const res = await fetch(url, {
         headers: { 'User-Agent': 'honest-app-updater' },
         redirect: 'follow',
     });
+    if (res.url && !isTrustedDownloadUrl(res.url)) {
+        throw new Error('Blocked untrusted update redirect URL');
+    }
 
     if (!res.ok || !res.body) {
         throw new Error(`Failed to download update (HTTP ${res.status})`);

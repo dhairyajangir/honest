@@ -4,10 +4,15 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Cache-Control': 'no-store',
+};
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+    headers: { 'Content-Type': 'application/json', ...SECURITY_HEADERS, ...CORS_HEADERS },
   });
 }
 
@@ -73,7 +78,12 @@ async function verifyStandardWebhook(rawBody, headers, secret) {
   if (!Number.isFinite(ageSec) || ageSec > 300) return false;
 
   const rawSecret = secret.startsWith('whsec_') ? secret.slice(6) : secret;
-  const keyBytes = base64ToBytes(rawSecret);
+  let keyBytes;
+  try {
+    keyBytes = base64ToBytes(rawSecret);
+  } catch {
+    return false;
+  }
   const cryptoKey = await crypto.subtle.importKey(
     'raw',
     keyBytes,
@@ -590,13 +600,14 @@ async function handleVerify(request, env) {
 
 const MAX_PROXY_BODY_BYTES = 512 * 1024;
 
+const ALLOWED_CHAT_ROLES = new Set(['system', 'user', 'assistant']);
+
 function isChatMessage(message) {
   return Boolean(
     message &&
       typeof message === 'object' &&
       typeof message.role === 'string' &&
-      message.role.length > 0 &&
-      message.role.length <= 32 &&
+      ALLOWED_CHAT_ROLES.has(message.role) &&
       typeof message.content === 'string'
   );
 }
@@ -668,7 +679,10 @@ async function handleAiProxy(request, env) {
 
   const isProTier = row.plan === 'pro' || row.plan === 'enterprise';
   const requestedModel = payload.model === 'deepseek-reasoner' && isProTier ? 'deepseek-reasoner' : 'deepseek-chat';
-  const maxTokens = Math.min(Number(payload.max_tokens) || 2048, isProTier ? 4096 : 2048);
+  const rawMaxTokens = Number(payload.max_tokens);
+  const maxTokens = Math.max(1, Math.min(Number.isFinite(rawMaxTokens) ? rawMaxTokens : 2048, isProTier ? 4096 : 2048));
+  const rawTemp = Number(payload.temperature);
+  const temperature = Number.isFinite(rawTemp) ? Math.max(0, Math.min(2, rawTemp)) : 0.2;
 
   let upstream;
   try {
@@ -681,7 +695,7 @@ async function handleAiProxy(request, env) {
       body: JSON.stringify({
         model: requestedModel,
         messages: payload.messages,
-        temperature: payload.temperature ?? 0.2,
+        temperature,
         max_tokens: maxTokens,
         stream: Boolean(payload.stream),
       }),
@@ -709,11 +723,15 @@ async function handleAiProxy(request, env) {
 
 async function handleEnterprise(request, env) {
   const body = await request.json().catch(() => ({}));
-  const email = (body.email || '').trim();
-  if (!email || !email.includes('@')) return json({ error: 'Valid email is required' }, 400);
+  const email = typeof body.email === 'string' ? body.email.trim() : '';
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return json({ error: 'Valid email is required' }, 400);
+  }
+  const teamSize = String(body.teamSize || '').slice(0, 64);
+  const message = String(body.message || '').slice(0, 2000);
   const now = Math.floor(Date.now() / 1000);
   await env.DB.prepare('INSERT INTO enterprise_requests (email, team_size, message, created_at) VALUES (?, ?, ?, ?)')
-    .bind(email, String(body.teamSize || ''), String(body.message || ''), now)
+    .bind(email, teamSize, message, now)
     .run();
   return json({ ok: true, message: 'Request received. We will reach out shortly.' });
 }
@@ -736,7 +754,8 @@ export default {
       if (url.pathname === '/api/enterprise' && request.method === 'POST') return await handleEnterprise(request, env);
       return json({ error: 'Not found' }, 404);
     } catch (err) {
-      return json({ error: err.message || 'Internal error' }, 500);
+      console.error('[billing] Unhandled worker error:', err);
+      return json({ error: 'Internal server error' }, 500);
     }
   },
 };
