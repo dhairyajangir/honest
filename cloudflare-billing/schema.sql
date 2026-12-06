@@ -22,6 +22,14 @@ CREATE TABLE IF NOT EXISTS usage_logs (
   created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS payment_links (
+  payment_id TEXT PRIMARY KEY,
+  subscription_id TEXT,
+  created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_payment_links_subscription ON payment_links (subscription_id);
+
 CREATE TABLE IF NOT EXISTS enterprise_requests (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   email TEXT NOT NULL,
