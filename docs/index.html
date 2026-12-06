@@ -40,7 +40,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&amp;display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&amp;display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..900&amp;family=Geist+Mono:wght@400..700&amp;display=swap">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <script src="script.js" defer></script>
   <script src="./ascii-waves.js?v=2" defer></script>
 </head>
@@ -93,9 +93,12 @@
 
     <div class="pricing-grid">
       <article class="plan-card">
-        <span class="plan-tier">Starter</span>
+        <div class="plan-meta">
+          <span class="plan-tier">01 / Starter</span>
+          <span class="plan-quota">150 / mo</span>
+        </div>
         <div class="plan-price"><strong>$9</strong><span>/ month</span></div>
-        <p class="plan-cap">150 AI screenshots &amp; answers / month</p>
+        <p class="plan-cap">Light daily sessions &amp; one-shot answers.</p>
         <ul>
           <li>One-shot Cmd+Enter capture &amp; solve</li>
           <li>Top-aligned stealth Teleprompter</li>
@@ -103,12 +106,16 @@
           <li>macOS &amp; Windows desktop app</li>
         </ul>
         <button type="button" class="plan-btn" data-checkout="starter">Get Starter</button>
+        <p class="plan-msg" aria-live="polite"></p>
       </article>
 
       <article class="plan-card featured">
-        <span class="plan-tier">Pro · Recommended</span>
+        <div class="plan-meta">
+          <span class="plan-tier">02 / Pro</span>
+          <span class="plan-quota">1,000 / mo</span>
+        </div>
         <div class="plan-price"><strong>$24</strong><span>/ month</span></div>
-        <p class="plan-cap">1,000 AI screenshots &amp; answers / month</p>
+        <p class="plan-cap">Full-time interviews, exams &amp; coding.</p>
         <ul>
           <li>Everything in Starter</li>
           <li>Priority reasoning &amp; vision models</li>
@@ -116,12 +123,16 @@
           <li>Session memory &amp; instant updates</li>
         </ul>
         <button type="button" class="plan-btn primary" data-checkout="pro">Get Pro</button>
+        <p class="plan-msg" aria-live="polite"></p>
       </article>
 
       <article class="plan-card">
-        <span class="plan-tier">Special · Enterprise</span>
+        <div class="plan-meta">
+          <span class="plan-tier">03 / Special</span>
+          <span class="plan-quota">Custom</span>
+        </div>
         <div class="plan-price"><strong>Custom</strong></div>
-        <p class="plan-cap">Custom monthly caps, seats &amp; feature requests</p>
+        <p class="plan-cap">Custom caps, team seats &amp; feature requests.</p>
         <ul>
           <li>Higher or unlimited monthly caps</li>
           <li>Custom prompts &amp; requested features</li>
@@ -129,6 +140,7 @@
           <li>Direct email support &amp; invoicing</li>
         </ul>
         <a class="plan-btn" href="mailto:hello@beinghonest.here?subject=HONEST%20Special%20Plan%20%2F%20Feature%20Request&body=Hi%20HONEST%20team%2C%0A%0AI'd%20like%20to%20request%20a%20custom%20plan%20or%20feature%20for%20HONEST%3A%0A-%20Estimated%20monthly%20usage%3A%20%0A-%20Requested%20features%3A%20%0A">Request Special Plan</a>
+        <p class="plan-msg" aria-live="polite"></p>
       </article>
     </div>
     <p id="checkout-status" class="checkout-status" role="status" aria-live="polite"></p>

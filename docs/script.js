@@ -86,7 +86,12 @@ const checkoutStatus = document.getElementById('checkout-status');
 document.querySelectorAll('[data-checkout]').forEach(btn => {
   btn.addEventListener('click', async () => {
     const plan = btn.getAttribute('data-checkout');
-    if (checkoutStatus) checkoutStatus.textContent = `Opening Stripe checkout for ${plan}...`;
+    const cardMsg = btn.closest('.plan-card')?.querySelector('.plan-msg');
+    const setMsg = text => {
+      if (cardMsg) cardMsg.textContent = text;
+      if (checkoutStatus) checkoutStatus.textContent = text;
+    };
+    setMsg(`Opening Stripe checkout for ${plan}...`);
     btn.disabled = true;
     try {
       const res = await fetch(`${API_BASE}/api/checkout`, {
@@ -99,9 +104,9 @@ document.querySelectorAll('[data-checkout]').forEach(btn => {
         window.location.href = data.url;
         return;
       }
-      if (checkoutStatus) checkoutStatus.textContent = data.error || 'Checkout unavailable right now.';
+      setMsg(data.error || 'Checkout unavailable right now.');
     } catch (_) {
-      if (checkoutStatus) checkoutStatus.textContent = 'Billing API not deployed yet. Email hello@beinghonest.here for early access.';
+      setMsg('Checkout connecting — retry in a moment or email hello@beinghonest.here.');
     } finally {
       btn.disabled = false;
     }
