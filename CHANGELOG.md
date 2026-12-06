@@ -1,6 +1,14 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.7`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.9`).
+
+## [v1.5.9](https://github.com/dhairyajangir/honest/releases/tag/v1.5.9) — Remove embedded provider API keys
+
+### What changed
+- **No provider keys in the app.** Release builds no longer write `HONEST_*_API_KEY` into `src/config/globalKeys.js`. The client does not fall back to a baked-in key.
+- **Bundled AI uses the license proxy.** Users with an active license and no key of their own are answered through `https://api.beinghonest.here/api/ai/proxy`. A key the user saved (DeepSeek, xAI, Groq, OpenRouter, or Gemini) is still sent directly to that provider.
+- **Proxy metering.** The worker refunds a use when DeepSeek fails or is unreachable, and rejects bodies larger than 512 KB.
+- **Release guard.** The release workflow fails if `app.asar` contains a live-looking `sk-`, `AIza`, `gsk_`, or `xai-` key. `.agents/`, `cloudflare-billing/`, and `.env` files are not packaged.
 
 ### Multi-Category Progression (`v1.5.7` → `v0.0.2`)
 
