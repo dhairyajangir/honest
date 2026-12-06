@@ -1,12 +1,12 @@
 const REPO_OWNER = 'dhairyajangir';
-const REPO_NAME = 'honest';
+const REPO_NAME = 'honest-releases';
 const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
 const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
 
 const config = {
   repo: REPO_URL,
-  mac: `${REPO_URL}/releases/download/v1.5.7/honest-1.5.7-arm64.dmg`,
-  windows: `${REPO_URL}/releases/download/v1.5.7/honest-1.5.7.Setup.exe`,
+  mac: `${REPO_URL}/releases/download/v1.5.8/honest-1.5.8-arm64.dmg`,
+  windows: `${REPO_URL}/releases/download/v1.5.8/honest-1.5.8.Setup.exe`,
   release: `${REPO_URL}/releases`,
   docs: `${REPO_URL}#readme`,
   contribute: `${REPO_URL}/pulls`,

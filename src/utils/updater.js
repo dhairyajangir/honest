@@ -6,7 +6,7 @@ const { pipeline } = require('stream/promises');
 const { Readable } = require('stream');
 
 const GITHUB_OWNER = 'dhairyajangir';
-const GITHUB_REPO = 'honest';
+const GITHUB_REPO = 'honest-releases';
 const PUBLIC_MANIFEST_URL = 'https://beinghonest.here/latest.json';
 const GITHUB_LATEST_RELEASE_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;
 const RAW_PACKAGE_URL = `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/main/package.json`;
