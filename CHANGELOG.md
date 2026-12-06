@@ -2,27 +2,48 @@
 
 All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.10`).
 
-## [v1.5.10](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.5.10) — One-Shot Screenshot Capture, Dodo Billing & Security Hardening
+### Release Comparison (`v1.5.8` → `v1.5.10`)
 
-### What changed
-- **No Screen Recording prompts.** Removed `systemPreferences.getMediaAccessStatus('screen')` checks and `GetDisplayMedia` on macOS; `Cmd+Enter` now captures one-shot screenshots directly via `/usr/sbin/screencapture`.
-- **Dodo Payments billing & public releases.** Switched checkout, webhooks, and `success.html` license lookup to Dodo Payments (`api.beinghonest.here`), added `payment_links` tracking in D1, and moved public binaries to `dhairyajangir/honest-releases` via `https://beinghonest.here/latest.json`.
-- **Security hardening.** Enabled Electron renderer `sandbox: true`, locked `preload.js` to explicit IPC channel allowlists, restricted `open-external` to `https:` / `http:` / `mailto:`, restricted updater downloads to trusted HTTPS hosts, set `0o600` / `0o700` local credential permissions, hardened Worker input validation & `no-store` headers, and added `docs/_headers` on Cloudflare Pages.
-- **Windows CLI installer & proprietary license.** Added `irm https://beinghonest.here/install.ps1 | iex`, completed the `HonestApp` / `window.honest` rebrand, and switched `LICENSE` and `package.json` to Proprietary (`UNLICENSED`).
+| Area | `v1.5.8` | `v1.5.9` | `v1.5.10` (Latest) |
+|---|---|---|---|
+| **Billing & Plans** | Switched checkout & webhooks to **Dodo Payments** (`api.beinghonest.here`) + Starter/Pro feature gates | Strict `product_id` plan resolution (never guesses Starter), `payment_links` D1 table, `success.html` retries | Full Dodo billing + `no-store` headers + bounded `/api/enterprise` & `/api/ai/proxy` inputs |
+| **Security & Secrets** | `HonestApp` / `window.honest` rebrand | Removed all embedded provider API keys + `app.asar` secret scanner in CI/Release | Electron renderer `sandbox: true`, IPC channel allowlists, `openExternal` URL guard, `0o600` credential files, Pages `_headers` |
+| **Capture & Permissions** | `desktopCapturer` + `screencapture` fallback | Same as `v1.5.8` | **One-shot `/usr/sbin/screencapture` only** on macOS — zero Screen Recording prompts or `GetDisplayMedia` |
+| **Distribution & Updater** | Public `dhairyajangir/honest-releases` repo + `beinghonest.here/latest.json` + Windows `install.ps1` | Rebuilt with zero embedded keys | Trusted HTTPS-only updater download host allowlist + `v1.5.10` binaries live |
+| **License** | MIT (`GPL-3.0` in `package.json`) | MIT (`GPL-3.0` in `package.json`) | **Proprietary Commercial (`UNLICENSED`, `private: true`)** |
 
-## [v1.5.9](https://github.com/dhairyajangir/honest/releases/tag/v1.5.9) — Remove embedded provider API keys
+---
 
-### What changed
-- **No provider keys in the app.** Release builds no longer write `HONEST_*_API_KEY` into `src/config/globalKeys.js`. The client does not fall back to a baked-in key.
-- **Bundled AI uses the license proxy.** Users with an active license and no key of their own are answered through `https://api.beinghonest.here/api/ai/proxy`. A key the user saved (DeepSeek, xAI, Groq, OpenRouter, or Gemini) is still sent directly to that provider.
-- **Proxy metering.** The worker refunds a use when DeepSeek fails or is unreachable, and rejects bodies larger than 512 KB.
-- **Release guard.** The release workflow fails if `app.asar` contains a live-looking `sk-`, `AIza`, `gsk_`, or `xai-` key. `.agents/`, `cloudflare-billing/`, and `.env` files are not packaged.
+## [v1.5.10](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.5.10) — One-Shot Screenshot Capture, Security Hardening & Proprietary License
 
-### Multi-Category Progression (`v1.5.7` → `v0.0.2`)
+- **No Screen Recording prompts:** Removed `systemPreferences.getMediaAccessStatus('screen')` checks and `GetDisplayMedia` on macOS; `Cmd+Enter` captures one-shot screenshots directly via `/usr/sbin/screencapture`.
+- **Security hardening:** Enabled Electron renderer `sandbox: true`, locked `preload.js` to explicit IPC channel allowlists, restricted `open-external` to `https:` / `http:` / `mailto:`, restricted updater downloads to trusted HTTPS hosts, set `0o600` / `0o700` local credential permissions, hardened Worker input validation & `no-store` headers, and added `docs/_headers` on Cloudflare Pages.
+- **Proprietary commercial license:** Replaced MIT/`GPL-3.0` with a Proprietary Commercial Software License (`UNLICENSED`, `private: true`) in `LICENSE`, `package.json`, and `docs/legal.html`.
+
+**Compare:** [`v1.5.9...v1.5.10`](https://github.com/dhairyajangir/honest-releases/compare/v1.5.9...v1.5.10) · **Full (`v1.5.8...v1.5.10`):** [`v1.5.8...v1.5.10`](https://github.com/dhairyajangir/honest-releases/compare/v1.5.8...v1.5.10)
+
+## [v1.5.9](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.5.9) — Remove Embedded Provider API Keys & Fix Dodo Plan Resolution
+
+- **No provider keys in the app:** Release builds no longer write `HONEST_*_API_KEY` into `src/config/globalKeys.js`. The client does not fall back to a baked-in key.
+- **Strict Dodo plan resolution:** Billing Worker maps plans strictly from Dodo `product_id`, tracks `payment_links` in D1, avoids provisioning pending subscriptions, and retries lookup on `success.html`.
+- **Proxy metering & release guard:** Worker refunds a use when DeepSeek fails/is unreachable, rejects bodies >512 KB, and CI fails if `app.asar` contains any live-looking API key.
+
+**Compare:** [`v1.5.8...v1.5.9`](https://github.com/dhairyajangir/honest-releases/compare/v1.5.8...v1.5.9)
+
+## [v1.5.8](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.5.8) — Dodo Payments, Public Releases, Windows CLI & `HonestApp` Rebrand
+
+- **Dodo Payments checkout & webhooks:** Migrated billing Worker and `docs/success.html` from Stripe to Dodo Payments (`4% + $0.40` base) with Standard Webhooks HMAC-SHA256 verification.
+- **Public release hosting & updater fix:** Created public `dhairyajangir/honest-releases` and `https://beinghonest.here/latest.json` so in-app updates work while source stays private.
+- **Windows CLI installer & rebrand:** Added `irm https://beinghonest.here/install.ps1 | iex`, enforced Starter vs. Pro feature gates (`Auto-Write`, `Caps Lock LED`, `Session memory`), and removed all `CheatingDaddy` references (`HonestApp` / `window.honest`).
+
+### Multi-Category Progression (`v1.5.10` → `v0.0.2`)
 
 | Version | Fastness | Cheaper | Responsiveness | Key Milestone |
 |---|---|---|---|---|
-| `v1.5.7` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Stripe paywall, monthly quota Worker/D1, License Key UI, & `beinghonest.here` launch |
+| `v1.5.10` | `██████████` 10/10 | `██████████` 10/10 | `██████████` 10/10 | One-shot `screencapture` (no Screen Recording prompts), Electron `sandbox: true`, security hardening, Proprietary license |
+| `v1.5.9` | `██████████` 10/10 | `██████████` 10/10 | `██████████` 10/10 | Zero bundled provider keys, `app.asar` secret guard, strict Dodo `product_id` plan resolution |
+| `v1.5.8` | `██████████` 10/10 | `██████████` 10/10 | `██████████` 10/10 | Dodo Payments migration, `honest-releases` + `latest.json` updater, Windows `install.ps1`, `HonestApp` rebrand |
+| `v1.5.7` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Initial paywall, monthly quota Worker/D1, License Key UI, & `beinghonest.here` launch |
 | `v1.5.6` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Exam-mode zero-audio gating (`Cmd+Enter` screenshot-only workflow) |
 | `v1.5.5` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Post-package `codesign --deep --strict` verification for macOS builds |
 | `v1.5.4` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Removed macOS screen-sharing handler + macOS signing config |
