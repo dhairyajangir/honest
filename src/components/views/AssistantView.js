@@ -876,8 +876,8 @@ export class AssistantView extends LitElement {
         return html
             .replace(/<\s*(script|iframe|object|embed|applet|meta|link|style|form|base)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
             .replace(/<\s*(script|iframe|object|embed|applet|meta|link|style|form|base)[^>]*>/gi, '')
-            .replace(/\s+on\w+\s*=\s*(['"]).*?\1/gi, '')
-            .replace(/href\s*=\s*(['"])\s*javascript:[^'"]*\1/gi, 'href="#"');
+            .replace(/\s+(on\w+|formaction)\s*=\s*(?:(['"]).*?\2|[^\s>]+)/gi, '')
+            .replace(/(href|src|action|data)\s*=\s*(['"])\s*(?:javascript|vbscript|data:text\/html):[^'"]*\2/gi, '$1="#"');
     }
 
     wrapWordsInSpans(html) {
