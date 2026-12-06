@@ -438,8 +438,8 @@ async function getRawScreenshotBase64(quality = null) {
         console.warn('Native one-shot screen capture failed:', nativeErr);
     }
 
-    const detail = lastNativeError ? `: ${lastNativeError}` : '. Please check screen recording permissions in System Settings.';
-    throw new Error(`Screen capture unavailable${detail}`);
+    const detail = lastNativeError ? `: ${lastNativeError}` : '. Could not capture screenshot.';
+    throw new Error(`Screenshot unavailable${detail}`);
 }
 
 // Stage screenshot without giving an answer (triggered by Shift+Ctrl+Enter)

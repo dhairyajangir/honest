@@ -78,7 +78,6 @@ function createWindow(sendToRenderer, geminiSessionRef) {
             contextIsolation: true,
             sandbox: true,
             backgroundThrottling: false,
-            enableBlinkFeatures: 'GetDisplayMedia',
             webSecurity: true,
             allowRunningInsecureContent: false,
             // Nothing here uses <webview>, and leaving it on costs an extra process.

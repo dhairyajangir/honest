@@ -218,31 +218,8 @@ function setupGeneralIpcHandlers() {
             if (quality === 'low') qualityScale = 45;
 
             const isDarwin = process.platform === 'darwin';
-            const hasScreenAccess = !isDarwin || systemPreferences.getMediaAccessStatus('screen') === 'granted';
 
-            if (hasScreenAccess) {
-                try {
-                    const sources = await desktopCapturer.getSources({
-                        types: ['screen'],
-                        thumbnailSize: { width: destWidth, height: destHeight },
-                        fetchWindowIcons: false,
-                    });
-
-                    if (sources && sources.length > 0) {
-                        const targetDisplayId = String(activeDisplay.id);
-                        const source = sources.find(s => String(s.display_id) === targetDisplayId) || sources[0];
-                        if (source && source.thumbnail && !source.thumbnail.isEmpty()) {
-                            const base64Image = source.thumbnail.toJPEG(qualityScale).toString('base64');
-                            if (base64Image) {
-                                return { success: true, base64Data: base64Image, width: destWidth, height: destHeight };
-                            }
-                        }
-                    }
-                } catch (capErr) {
-                    console.warn('desktopCapturer failed, trying fallback:', capErr.message);
-                }
-            }
-
+            // On macOS, use native one-shot screencapture directly so we never trigger Screen Recording prompts
             if (isDarwin) {
                 const tmpShot = path.join(os.tmpdir(), `honest-shot-${Date.now()}.jpg`);
                 try {
@@ -263,16 +240,37 @@ function setupGeneralIpcHandlers() {
                         }
                     }
                 } catch (scErr) {
-                    console.warn('macOS screencapture fallback failed:', scErr.message);
+                    console.warn('macOS screenshot capture failed:', scErr.message);
                 } finally {
                     try {
                         if (fs.existsSync(tmpShot)) fs.unlinkSync(tmpShot);
                     } catch (_) {}
                 }
-                return { success: false, error: 'Screen Recording permission not granted in System Settings.' };
+                return { success: false, error: 'Could not capture screenshot. Please try again.' };
             }
 
-            return { success: false, error: 'Screen capture returned an empty image.' };
+            try {
+                const sources = await desktopCapturer.getSources({
+                    types: ['screen'],
+                    thumbnailSize: { width: destWidth, height: destHeight },
+                    fetchWindowIcons: false,
+                });
+
+                if (sources && sources.length > 0) {
+                    const targetDisplayId = String(activeDisplay.id);
+                    const source = sources.find(s => String(s.display_id) === targetDisplayId) || sources[0];
+                    if (source && source.thumbnail && !source.thumbnail.isEmpty()) {
+                        const base64Image = source.thumbnail.toJPEG(qualityScale).toString('base64');
+                        if (base64Image) {
+                            return { success: true, base64Data: base64Image, width: destWidth, height: destHeight };
+                        }
+                    }
+                }
+            } catch (capErr) {
+                console.warn('desktopCapturer failed:', capErr.message);
+            }
+
+            return { success: false, error: 'Screenshot capture returned an empty image.' };
         } catch (error) {
             console.error('Error in capture-native-screen handler:', error);
             return { success: false, error: error.message };
