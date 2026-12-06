@@ -74,14 +74,15 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&amp;display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&amp;display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..900&amp;family=Geist+Mono:wght@400..700&amp;display=swap">
-  <link rel="stylesheet" href="style.css?v=12">
-  <script src="script.js?v=5" defer></script>
+  <link rel="stylesheet" href="style.css?v=13">
+  <script src="script.js?v=6" defer></script>
   <script src="./ascii-waves.js?v=3" defer></script>
 </head>
 <body>
   <div class="hero-stage" data-ascii-waves>
     <header class="nav">
       <a class="logo" href="#" aria-label="HONEST home"><img src="assets/logo.svg" alt="HONEST" width="160"></a>
+      <a class="nav-support" href="#support">Get Support</a>
     </header>
 
     <main>
@@ -186,6 +187,27 @@
     <p id="checkout-status" class="checkout-status" role="status" aria-live="polite"></p>
   </section>
 
+  <section class="support" id="support">
+    <div class="support-header">
+      <p class="eyebrow">SUPPORT</p>
+      <h2>Need help?<br><span>Write to us directly.</span></h2>
+      <p class="support-sub">Main contact: <a class="support-mail" href="mailto:hello@beinghonest.here">hello@beinghonest.here</a> — send your issue below or email us directly.</p>
+    </div>
+
+    <form id="support-form" class="support-form">
+      <div class="support-row">
+        <input id="support-email" name="email" type="email" required maxlength="254" placeholder="Your email address" aria-label="Your email address">
+        <input id="support-subject" name="subject" type="text" maxlength="140" placeholder="Issue / Subject (e.g. License key, Billing, macOS)" aria-label="Issue or Subject">
+      </div>
+      <textarea id="support-message" name="message" rows="4" required maxlength="2000" placeholder="Describe the issue you're facing..." aria-label="Describe the issue you are facing"></textarea>
+      <div class="support-actions">
+        <button type="submit" class="plan-btn primary support-submit">Send Support Request</button>
+        <a class="support-direct" href="mailto:hello@beinghonest.here?subject=HONEST%20Support">Or open mail app →</a>
+      </div>
+      <p id="support-status" class="checkout-status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
   <footer id="about">
     <p class="eyebrow">A LITTLE EXTRA INTELLIGENCE.</p>
     <h2>Being resourceful<br><span>is a skill, apparently.</span></h2>
@@ -203,6 +225,11 @@
         <a data-privacy>Privacy</a>
         <a data-terms>Terms of use</a>
         <a data-license>Legal &amp; License</a>
+      </div>
+      <div>
+        <h3>Support</h3>
+        <a href="#support">Get Support</a>
+        <a href="mailto:hello@beinghonest.here">hello@beinghonest.here</a>
       </div>
     </div>
 
