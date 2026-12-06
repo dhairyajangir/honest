@@ -353,22 +353,94 @@ async function provisionActiveLicense(env, data) {
     return provisionActiveLicense(env, data);
   }
 
+  const newLicense = {
+    license_key: licenseKey,
+    plan: plan.plan,
+    status: 'active',
+    monthly_limit: plan.limit,
+    used_this_period: 0,
+    period_start: periodStart,
+    period_end: periodEnd,
+    stripe_subscription_id: subscriptionId,
+    stripe_session_id: sessionId,
+    email: customer.email,
+  };
+
+  await sendLicenseEmail(env, newLicense);
+
   return {
     ok: true,
     created: true,
-    license: {
-      license_key: licenseKey,
-      plan: plan.plan,
-      status: 'active',
-      monthly_limit: plan.limit,
-      used_this_period: 0,
-      period_start: periodStart,
-      period_end: periodEnd,
-      stripe_subscription_id: subscriptionId,
-      stripe_session_id: sessionId,
-      email: customer.email,
-    },
+    license: newLicense,
   };
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+async function sendLicenseEmail(env, license) {
+  if (!env.EMAIL || typeof env.EMAIL.send !== 'function') {
+    return { sent: false, reason: 'email_binding_unavailable' };
+  }
+  const to = typeof license?.email === 'string' ? license.email.trim() : '';
+  if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+    return { sent: false, reason: 'missing_customer_email' };
+  }
+
+  const planLabel = String(license.plan || 'starter').toUpperCase();
+  const limit = Number(license.monthly_limit || 150);
+  const key = String(license.license_key || '');
+  const siteUrl = (env.SITE_URL || 'https://beinghonest.here').replace(/\/$/, '');
+
+  const text = [
+    'Thank you for subscribing to HONEST.',
+    '',
+    `Your License Key: ${key}`,
+    `Plan: ${planLabel} (${limit} AI requests / month)`,
+    '',
+    'How to activate:',
+    `1. Download HONEST for macOS or Windows at ${siteUrl}`,
+    '2. Open HONEST and paste your license key into the License Key field.',
+    '',
+    'Keep this email for your records. Need help? Reply to hello@beinghonest.here.',
+  ].join('\n');
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #09090b; color: #f4f4f5; padding: 32px 24px; max-width: 560px; margin: 0 auto; border-radius: 12px;">
+      <p style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #a1a1aa; margin: 0 0 10px;">HONEST LICENSE KEY</p>
+      <h1 style="font-size: 24px; margin: 0 0 12px; color: #ffffff;">You're in.</h1>
+      <p style="font-size: 14px; line-height: 1.6; color: #d4d4d8; margin: 0 0 20px;">
+        Thank you for subscribing to <strong>HONEST ${escapeHtml(planLabel)}</strong> (${escapeHtml(limit)} AI requests / month). Save this license key so you never lose access:
+      </p>
+      <div style="background: #111318; border: 1px solid #27272a; border-radius: 8px; padding: 16px 20px; text-align: center; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 20px; letter-spacing: 0.08em; color: #ffffff; margin: 0 0 20px;">
+        ${escapeHtml(key)}
+      </div>
+      <p style="font-size: 13px; line-height: 1.6; color: #a1a1aa; margin: 0 0 16px;">
+        Download the macOS or Windows app at <a href="${escapeHtml(siteUrl)}" style="color: #e5ded1;">${escapeHtml(siteUrl)}</a> and paste this key into the License Key field.
+      </p>
+      <p style="font-size: 12px; color: #71717a; margin: 0;">Questions? Reply to <a href="mailto:hello@beinghonest.here" style="color: #a1a1aa;">hello@beinghonest.here</a>.</p>
+    </div>
+  `.trim();
+
+  try {
+    const result = await env.EMAIL.send({
+      from: { email: 'hello@beinghonest.here', name: 'HONEST' },
+      to,
+      replyTo: 'hello@beinghonest.here',
+      subject: `Your HONEST ${planLabel} License Key`,
+      text,
+      html,
+    });
+    return { sent: true, messageId: result?.messageId || null };
+  } catch (err) {
+    console.error('[billing] Failed to send license email:', err?.message || err);
+    return { sent: false, reason: err?.message || 'send_failed' };
+  }
 }
 
 function licenseResponse(row) {
