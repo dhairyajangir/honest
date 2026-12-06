@@ -10,6 +10,10 @@
 
 ## Download (`v1.5.6`)
 
+- **Homebrew (macOS Apple Silicon):**
+  ```bash
+  brew install --cask dhairyajangir/tap/honest
+  ```
 - **macOS (Apple Silicon):** [honest-1.5.6-arm64.dmg](https://github.com/dhairyajangir/honest/releases/download/v1.5.6/honest-1.5.6-arm64.dmg)
 - **Windows (x64 Installer):** [honest-1.5.6.Setup.exe](https://github.com/dhairyajangir/honest/releases/download/v1.5.6/honest-1.5.6.Setup.exe)
 - **Latest Release:** https://github.com/dhairyajangir/honest/releases/latest
