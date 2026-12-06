@@ -312,6 +312,15 @@ function setupGeneralIpcHandlers() {
 
     ipcMain.handle('autowrite:start', async (event, text, options) => {
         try {
+            const { requireVerifiedPlan, isProPlan } = require('./utils/license');
+            const activeKey = (getCredentials().licenseKey || '').trim();
+            const planCheck = await requireVerifiedPlan(activeKey);
+            if (!planCheck || !planCheck.valid) {
+                return { success: false, error: planCheck?.error || 'Active HONEST license required (beinghonest.here/#pricing)' };
+            }
+            if (!isProPlan(planCheck.plan)) {
+                return { success: false, error: 'Auto-Write requires HONEST Pro (beinghonest.here/#pricing)' };
+            }
             console.log(`[AutoWrite IPC] Received autowrite:start: ${text?.length || 0} chars, mode=${options?.mode || 'type'}`);
             const result = await autoWriter.startAutoWrite(text, options, progress => {
                 sendToRenderer('autowrite-progress', progress);

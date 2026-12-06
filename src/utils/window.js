@@ -571,11 +571,23 @@ function updateGlobalShortcuts(keybinds, mainWindow, sendToRenderer, geminiSessi
         }
 
         // Retrieve latest answer directly from main process session
+        const storage = require('../storage');
+        const { requireVerifiedPlan, isProPlan } = require('./license');
+        const activeKey = (storage.getCredentials().licenseKey || '').trim();
+        const planCheck = await requireVerifiedPlan(activeKey).catch(() => ({ valid: false, error: 'Could not verify license' }));
+        if (!planCheck || !planCheck.valid) {
+            sendToRenderer('update-status', planCheck?.error || 'Active HONEST license required (beinghonest.here/#pricing)');
+            return;
+        }
+        if (!isProPlan(planCheck.plan)) {
+            sendToRenderer('update-status', 'Auto-Write requires HONEST Pro (beinghonest.here/#pricing)');
+            return;
+        }
+
         const gemini = require('./gemini');
         const latestText = gemini.getLatestResponse();
 
         if (latestText && latestText.trim()) {
-            const storage = require('../storage');
             const prefs = storage.getPreferences() || {};
             const targetType = prefs.autoWriteTarget || 'auto';
             const targetMode = 'type';

@@ -4,7 +4,7 @@ const capsLed = require('./capsLed');
 const ocr = require('./ocr');
 const sessionMemory = require('./sessionMemory');
 const groqWhisper = require('./groqWhisper');
-const { verifyLicenseKey, sendProxiedAiRequest } = require('./license');
+const { verifyLicenseKey, requireVerifiedPlan, getCachedLicense, isProPlan, sendProxiedAiRequest } = require('./license');
 
 // @google/genai is a large dependency and is not needed until a session actually
 // starts, so it is loaded on first use rather than during app boot.
@@ -256,6 +256,9 @@ function maybeAutoPulseLed(aiResponse) {
     try {
         const config = getConfig();
         if (!config.ledEnabled || config.ledAutoPulseMcq === false) return;
+        const activeKey = (getCredentials().licenseKey || '').trim();
+        const cached = getCachedLicense(activeKey);
+        if (!cached || !isProPlan(cached.plan)) return;
         if (capsLed.parseMcqAnswerToPattern(aiResponse)) {
             capsLed.pulseMcqAnswer(aiResponse).catch(err => {
                 console.warn('[CapsLED] Auto-pulse failed:', err.message);
@@ -2225,97 +2228,62 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
                     return await getLocalAi().sendLocalImage(imageArg, prompt);
                 }
 
-                // Paid HONEST License Key bundled AI proxy (enforces monthly usage cap)
+                // Paid HONEST License Key required (no free tier)
                 const activeLicenseKey = (getCredentials().licenseKey || '').trim();
-                if (activeLicenseKey) {
-                    sendToRenderer('update-status', 'Reading screen (OCR)...');
-                    const ocrResult = await ocr.extractTextFromImages(images);
-                    if (!ocrResult.success || !ocrResult.text) {
-                        return { success: false, error: ocrResult.error || 'Could not extract text from screen' };
-                    }
-                    sendToRenderer('update-status', 'Thinking...');
-                    const combinedPrompt = `${prompt}\n\nScreen text (OCR):\n${ocrResult.text}`;
-                    const proxied = await sendProxiedAiRequest({
-                        licenseKey: activeLicenseKey,
-                        messages: [
-                            { role: 'system', content: getEffectiveSystemPrompt() },
-                            { role: 'user', content: combinedPrompt },
-                        ],
-                    });
-                    if (!proxied.success) {
-                        return { success: false, error: proxied.error || 'Licensed AI request failed' };
-                    }
-                    const answer = stripThinkingTags(proxied.text, true);
-                    saveConversationTurn(combinedPrompt, answer);
-                    sendToRenderer('update-status', proxied.remaining !== null ? `Ready (${proxied.remaining} left)` : 'Ready');
-                    return { success: true, text: answer, model: proxied.model, remaining: proxied.remaining };
+                const planCheck = await requireVerifiedPlan(activeLicenseKey);
+                if (!planCheck || !planCheck.valid) {
+                    return {
+                        success: false,
+                        error: planCheck?.error || 'Active HONEST license key required (beinghonest.here/#pricing)',
+                    };
                 }
 
-                // If user prefers DeepSeek or is in Exam Assistant mode, use direct vision if supported, else local Vision OCR -> DeepSeek
-                if (shouldPreferDeepSeek() && directProvider('deepseek')) {
-                    const ds = directProvider('deepseek');
-                    if (ds.supportsVision) {
-                        const directRes = await sendToDirectProvider(prompt, images, 'deepseek');
-                        if (directRes && directRes.success) {
-                            return directRes;
-                        }
+                const proTier = isProPlan(planCheck.plan);
+                sendToRenderer('update-status', 'Reading screen (OCR)...');
+                const ocrResult = await ocr.extractTextFromImages(images);
+                if (!ocrResult.success || !ocrResult.text) {
+                    return { success: false, error: ocrResult.error || 'Could not extract text from screen' };
+                }
+                sendToRenderer('update-status', 'Thinking...');
+                const combinedPrompt = `${prompt}\n\nScreen text (OCR):\n${ocrResult.text}`;
+                const messages = [{ role: 'system', content: getEffectiveSystemPrompt() }];
+                if (proTier && Array.isArray(conversationHistory) && conversationHistory.length > 0) {
+                    for (const turn of conversationHistory.slice(-4)) {
+                        if (turn.transcription) messages.push({ role: 'user', content: turn.transcription });
+                        if (turn.ai_response) messages.push({ role: 'assistant', content: turn.ai_response });
                     }
-                    const ocrDeepSeek = await sendImagesViaOcr(images, prompt, 'deepseek');
-                    if (ocrDeepSeek && ocrDeepSeek.success) {
-                        return ocrDeepSeek;
-                    }
                 }
+                messages.push({ role: 'user', content: combinedPrompt });
 
-                // 1. Direct native multimodal vision (highest accuracy for diagrams, MCQs, code layout)
-                if (getApiKey()) {
-                    let result = await sendImageToGeminiHttp(imageArg, prompt);
-                    if (!result || !result.success) {
-                        if (hasGroqKey()) {
-                            console.warn('Gemini vision failed, attempting Groq fallback...', result?.error);
-                            result = await sendImageToGroq(imageArg, prompt);
-                        } else if (hasOpenRouterKey()) {
-                            console.warn('Gemini vision failed, attempting OpenRouter fallback...', result?.error);
-                            result = await sendImageToOpenRouter(imageArg, prompt);
-                        }
-                    }
-                    return result;
+                const proxied = await sendProxiedAiRequest({
+                    licenseKey: activeLicenseKey,
+                    messages,
+                    maxTokens: proTier ? 4096 : 2048,
+                });
+                if (!proxied.success) {
+                    return { success: false, error: proxied.error || 'Licensed AI request failed' };
                 }
-
-                // 2. Groq vision if configured
-                if (hasGroqKey()) {
-                    let result = await sendImageToGroq(imageArg, prompt);
-                    if (!result || !result.success) {
-                        if (hasOpenRouterKey()) {
-                            result = await sendImageToOpenRouter(imageArg, prompt);
-                        }
-                    }
-                    return result;
-                }
-
-                // 3. OpenRouter vision if configured
-                if (hasOpenRouterKey()) {
-                    return await sendImageToOpenRouter(imageArg, prompt);
-                }
-
-                const direct = directProvider();
-                if (direct && direct.supportsVision) return await sendToDirectProvider(prompt, images);
-                if (directProvider('deepseek')) {
-                    return await sendImagesViaOcr(images, prompt, 'deepseek');
-                }
-                // 4. Default attempt via Gemini HTTP
-                return await sendImageToGeminiHttp(imageArg, prompt);
+                const answer = stripThinkingTags(proxied.text, true);
+                saveConversationTurn(combinedPrompt, answer);
+                sendToRenderer('update-status', proxied.remaining !== null ? `Ready (${proxied.remaining} left)` : 'Ready');
+                return { success: true, text: answer, model: proxied.model, remaining: proxied.remaining };
             };
 
             const result = await resolveImageResult();
             if (payload.forceLedPulse) {
-                const config = getConfig();
-                const alreadyAutoPulsed = Boolean(config.ledEnabled && config.ledAutoPulseMcq !== false);
-                if (result && result.success && result.text) {
-                    if (!alreadyAutoPulsed || !capsLed.parseMcqAnswerToPattern(result.text)) {
-                        capsLed.pulseMcqAnswer(result.text, { fallbackError: true }).catch(() => {});
-                    }
+                const cached = getCachedLicense((getCredentials().licenseKey || '').trim());
+                if (!cached || !isProPlan(cached.plan)) {
+                    sendToRenderer('update-status', 'Caps Lock LED signaling requires HONEST Pro (beinghonest.here/#pricing)');
                 } else {
-                    capsLed.pulseError().catch(() => {});
+                    const config = getConfig();
+                    const alreadyAutoPulsed = Boolean(config.ledEnabled && config.ledAutoPulseMcq !== false);
+                    if (result && result.success && result.text) {
+                        if (!alreadyAutoPulsed || !capsLed.parseMcqAnswerToPattern(result.text)) {
+                            capsLed.pulseMcqAnswer(result.text, { fallbackError: true }).catch(() => {});
+                        }
+                    } else {
+                        capsLed.pulseError().catch(() => {});
+                    }
                 }
             }
             return result;
@@ -2389,55 +2357,41 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
             return { success: false, error: 'Invalid text message' };
         }
 
-        if (currentProviderMode === 'cloud') {
-            try {
-                console.log('Sending text to cloud:', text);
-                sendCloudText(text.trim());
-                return { success: true };
-            } catch (error) {
-                console.error('Error sending cloud text:', error);
-                return { success: false, error: error.message };
+        const activeLicenseKey = (getCredentials().licenseKey || '').trim();
+        const planCheck = await requireVerifiedPlan(activeLicenseKey);
+        if (!planCheck || !planCheck.valid) {
+            return {
+                success: false,
+                error: planCheck?.error || 'Active HONEST license key required (beinghonest.here/#pricing)',
+            };
+        }
+
+        const proTier = isProPlan(planCheck.plan);
+        const trimmed = text.trim();
+        const messages = [{ role: 'system', content: getEffectiveSystemPrompt() }];
+        if (proTier && Array.isArray(conversationHistory) && conversationHistory.length > 0) {
+            for (const turn of conversationHistory.slice(-4)) {
+                if (turn.transcription) messages.push({ role: 'user', content: turn.transcription });
+                if (turn.ai_response) messages.push({ role: 'assistant', content: turn.ai_response });
             }
         }
+        messages.push({ role: 'user', content: trimmed });
 
-        if (currentProviderMode === 'local') {
-            try {
-                console.log('Sending text to local Llama:', text);
-                return await getLocalAi().sendLocalText(text.trim());
-            } catch (error) {
-                console.error('Error sending local text:', error);
-                return { success: false, error: error.message };
-            }
+        sendToRenderer('update-status', 'Thinking...');
+        const proxied = await sendProxiedAiRequest({
+            licenseKey: activeLicenseKey,
+            messages,
+            maxTokens: proTier ? 4096 : 2048,
+        });
+        if (!proxied.success) {
+            return { success: false, error: proxied.error || 'Licensed AI request failed' };
         }
 
-        // Without live audio, answer through the configured HTTP text provider
-        if (getPreferences().liveAudioEnabled !== true && (hasOpenRouterKey() || hasGroqKey() || directProvider() || getApiKey())) {
-            const result = await sendToConfiguredTextProvider(text.trim());
-            return result && result.success ? { success: true } : { success: false, error: (result && result.error) || 'Text provider failed' };
-        }
-
-        if (!geminiSessionRef.current) {
-            if (getApiKey()) {
-                const result = await sendImageToGeminiHttp([], text.trim());
-                return result && result.success ? { success: true } : { success: false, error: (result && result.error) || 'Failed to send text' };
-            }
-            return { success: false, error: 'No active Gemini session or API key configured' };
-        }
-
-        try {
-            console.log('Sending text message:', text);
-
-            if (hasGroqKey()) {
-                groqRequestStartedForTurn = true;
-                sendToGroq(text.trim());
-            }
-
-            await geminiSessionRef.current.sendRealtimeInput({ text: text.trim() });
-            return { success: true };
-        } catch (error) {
-            console.error('Error sending text:', error);
-            return { success: false, error: error.message };
-        }
+        const answer = stripThinkingTags(proxied.text, true);
+        saveConversationTurn(trimmed, answer);
+        sendToRenderer('new-response', answer);
+        sendToRenderer('update-status', proxied.remaining !== null ? `Ready (${proxied.remaining} left)` : 'Ready');
+        return { success: true, text: answer, remaining: proxied.remaining };
     });
 
     ipcMain.handle('start-macos-audio', async event => {
