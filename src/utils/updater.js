@@ -7,6 +7,7 @@ const { Readable } = require('stream');
 
 const GITHUB_OWNER = 'dhairyajangir';
 const GITHUB_REPO = 'honest';
+const PUBLIC_MANIFEST_URL = 'https://beinghonest.here/latest.json';
 const GITHUB_LATEST_RELEASE_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`;
 const RAW_PACKAGE_URL = `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/main/package.json`;
 
@@ -87,6 +88,33 @@ function resolveMacAppBundlePath(execPath = process.execPath) {
 
 async function checkForUpdate(currentVersion, { platform = process.platform, arch = process.arch } = {}) {
     const current = normalizeVersion(currentVersion);
+
+    // 1. Primary: public manifest hosted on beinghonest.here (works even when GitHub repo is private)
+    try {
+        const manifestRes = await fetch(PUBLIC_MANIFEST_URL, {
+            headers: { 'User-Agent': 'honest-app-updater' },
+            cache: 'no-store',
+        });
+        if (manifestRes.ok) {
+            const manifest = await manifestRes.json();
+            const latestVersion = normalizeVersion(manifest.version || manifest.tag_name || '');
+            const asset = selectAssetForPlatform(manifest.assets, platform, arch);
+            if (latestVersion) {
+                return {
+                    success: true,
+                    updateAvailable: isNewerVersion(latestVersion, current),
+                    currentVersion: current,
+                    latestVersion,
+                    asset,
+                    releaseUrl: manifest.releaseUrl || 'https://beinghonest.here/#download',
+                };
+            }
+        }
+    } catch (_) {
+        // Fallback below
+    }
+
+    // 2. Secondary: GitHub Releases API (if repo is public)
     try {
         const res = await fetch(GITHUB_LATEST_RELEASE_URL, {
             headers: {
@@ -129,8 +157,8 @@ async function checkForUpdate(currentVersion, { platform = process.platform, arc
                   }
                 : platform === 'darwin'
                   ? {
-                        name: `HONEST-${latestVersion}-${arch}.dmg`,
-                        url: `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/v${latestVersion}/HONEST-${latestVersion}-${arch}.dmg`,
+                        name: `honest-${latestVersion}-${arch}.dmg`,
+                        url: `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/v${latestVersion}/honest-${latestVersion}-${arch}.dmg`,
                         size: 0,
                     }
                   : null;
