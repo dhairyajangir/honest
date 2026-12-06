@@ -292,7 +292,14 @@ function setupGeneralIpcHandlers() {
 
     ipcMain.handle('open-external', async (event, url) => {
         try {
-            await shell.openExternal(url);
+            if (typeof url !== 'string' || url.length === 0 || url.length > 2048) {
+                return { success: false, error: 'Invalid URL' };
+            }
+            const parsed = new URL(url.trim());
+            if (!['https:', 'http:', 'mailto:'].includes(parsed.protocol)) {
+                return { success: false, error: `Blocked disallowed URL protocol: ${parsed.protocol}` };
+            }
+            await shell.openExternal(parsed.toString());
             return { success: true };
         } catch (error) {
             console.error('Error opening external URL:', error);
