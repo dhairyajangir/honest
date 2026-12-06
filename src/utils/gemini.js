@@ -421,6 +421,73 @@ async function sendToDirectProvider(text, images = [], preferredName = null) {
     }
 }
 
+async function requireActiveLicense() {
+    const activeLicenseKey = (getCredentials().licenseKey || '').trim();
+    const planCheck = await requireVerifiedPlan(activeLicenseKey);
+    if (!planCheck || !planCheck.valid) {
+        return {
+            ok: false,
+            error: planCheck?.error || 'Active HONEST license key required (beinghonest.here/#pricing)',
+        };
+    }
+    return { ok: true, planCheck, licenseKey: activeLicenseKey };
+}
+
+// Licensed users with no provider key of their own. The DeepSeek key stays on the
+// Cloudflare Worker; this client only sends the HONEST license key.
+async function sendBundledText(text) {
+    const trimmed = (text || '').trim();
+    if (!trimmed) return { success: false, error: 'Empty message' };
+
+    const gate = await requireActiveLicense();
+    if (!gate.ok) {
+        sendToRenderer('update-status', gate.error);
+        return { success: false, error: gate.error };
+    }
+
+    const proTier = isProPlan(gate.planCheck.plan);
+    const messages = [{ role: 'system', content: getEffectiveSystemPrompt() }];
+    if (proTier && Array.isArray(conversationHistory) && conversationHistory.length > 0) {
+        for (const turn of conversationHistory.slice(-4)) {
+            if (turn.transcription) messages.push({ role: 'user', content: turn.transcription });
+            if (turn.ai_response) messages.push({ role: 'assistant', content: turn.ai_response });
+        }
+    }
+    messages.push({ role: 'user', content: trimmed });
+
+    sendToRenderer('update-status', 'Thinking...');
+    const proxied = await sendProxiedAiRequest({
+        licenseKey: gate.licenseKey,
+        messages,
+        maxTokens: proTier ? 4096 : 2048,
+    });
+    if (!proxied.success) {
+        const error = proxied.error || 'Licensed AI request failed';
+        sendToRenderer('update-status', error);
+        return { success: false, error };
+    }
+
+    const answer = stripThinkingTags(proxied.text, true);
+    if (!answer) {
+        sendToRenderer('update-status', 'Empty AI response from server');
+        return { success: false, error: 'Empty AI response from server' };
+    }
+    saveConversationTurn(trimmed, answer);
+    sendToRenderer('new-response', answer);
+    sendToRenderer('update-status', proxied.remaining !== null ? `Ready (${proxied.remaining} left)` : 'Ready');
+    return { success: true, text: answer, model: proxied.model, remaining: proxied.remaining };
+}
+
+async function sendBundledImages(images, prompt) {
+    sendToRenderer('update-status', 'Reading screen (OCR)...');
+    const ocrResult = await ocr.extractTextFromImages(images);
+    if (!ocrResult.success || !ocrResult.text) {
+        return { success: false, error: ocrResult.error || 'Could not extract text from screen' };
+    }
+    const combinedPrompt = `${prompt}\n\nScreen text (OCR):\n${ocrResult.text}`;
+    return sendBundledText(combinedPrompt);
+}
+
 function shouldPreferDeepSeek() {
     const preferred = getConfig().aiResponseProvider || 'auto';
     if (preferred === 'deepseek') return true;
@@ -448,22 +515,89 @@ async function sendToConfiguredTextProvider(text) {
         return sendImageToGeminiHttp([], text);
     }
 
+    let ownFailure = null;
     if (hasOpenRouterKey()) {
         const result = await sendToOpenRouter(text);
         if (result && result.success) return result;
+        ownFailure = result;
     }
     if (hasGroqKey()) {
         const result = await sendToGroq(text);
         if (result && result.success) return result;
+        ownFailure = result;
     }
     if (directProvider()) {
         const result = await sendToDirectProvider(text);
         if (result && result.success) return result;
+        ownFailure = result;
     }
     if (getApiKey()) {
         return sendImageToGeminiHttp([], text);
     }
-    return { success: false, error: 'No text provider configured' };
+    if (ownFailure) return ownFailure;
+    return sendBundledText(text);
+}
+
+async function answerWithOwnKeyOrBundle(images, prompt) {
+    const normalizedImages = normalizeImagePayload(images);
+    if (!normalizedImages.length) {
+        return sendToConfiguredTextProvider(prompt);
+    }
+    const imageArg = normalizedImages.length === 1 ? normalizedImages[0] : normalizedImages;
+    let ownFailure = null;
+
+    if (shouldPreferDeepSeek() && directProvider('deepseek')) {
+        const ds = directProvider('deepseek');
+        if (ds.supportsVision) {
+            const directRes = await sendToDirectProvider(prompt, normalizedImages, 'deepseek');
+            if (directRes && directRes.success) return directRes;
+            ownFailure = directRes;
+        }
+        const ocrDeepSeek = await sendImagesViaOcr(normalizedImages, prompt, 'deepseek');
+        if (ocrDeepSeek && ocrDeepSeek.success) return ocrDeepSeek;
+        ownFailure = ocrDeepSeek || ownFailure;
+    }
+    if (getApiKey()) {
+        let result = await sendImageToGeminiHttp(imageArg, prompt);
+        if (result && result.success) return result;
+        ownFailure = result || ownFailure;
+        if (hasGroqKey()) {
+            result = await sendImageToGroq(imageArg, prompt);
+            if (result && result.success) return result;
+            ownFailure = result || ownFailure;
+        } else if (hasOpenRouterKey()) {
+            result = await sendImageToOpenRouter(imageArg, prompt);
+            if (result && result.success) return result;
+            ownFailure = result || ownFailure;
+        }
+    } else if (hasGroqKey()) {
+        let result = await sendImageToGroq(imageArg, prompt);
+        if (result && result.success) return result;
+        ownFailure = result || ownFailure;
+        if (hasOpenRouterKey()) {
+            result = await sendImageToOpenRouter(imageArg, prompt);
+            if (result && result.success) return result;
+            ownFailure = result || ownFailure;
+        }
+    } else if (hasOpenRouterKey()) {
+        const result = await sendImageToOpenRouter(imageArg, prompt);
+        if (result && result.success) return result;
+        ownFailure = result || ownFailure;
+    } else if (!ownFailure) {
+        const direct = directProvider();
+        if (direct && direct.supportsVision) {
+            const result = await sendToDirectProvider(prompt, normalizedImages);
+            if (result && result.success) return result;
+            ownFailure = result || ownFailure;
+        } else if (direct) {
+            const result = await sendImagesViaOcr(normalizedImages, prompt);
+            if (result && result.success) return result;
+            ownFailure = result || ownFailure;
+        }
+    }
+
+    if (ownFailure) return ownFailure;
+    return await sendBundledImages(normalizedImages, prompt);
 }
 
 let groqWhisperStream = null;
@@ -2228,45 +2362,9 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
                     return await getLocalAi().sendLocalImage(imageArg, prompt);
                 }
 
-                // Paid HONEST License Key required (no free tier)
-                const activeLicenseKey = (getCredentials().licenseKey || '').trim();
-                const planCheck = await requireVerifiedPlan(activeLicenseKey);
-                if (!planCheck || !planCheck.valid) {
-                    return {
-                        success: false,
-                        error: planCheck?.error || 'Active HONEST license key required (beinghonest.here/#pricing)',
-                    };
-                }
-
-                const proTier = isProPlan(planCheck.plan);
-                sendToRenderer('update-status', 'Reading screen (OCR)...');
-                const ocrResult = await ocr.extractTextFromImages(images);
-                if (!ocrResult.success || !ocrResult.text) {
-                    return { success: false, error: ocrResult.error || 'Could not extract text from screen' };
-                }
-                sendToRenderer('update-status', 'Thinking...');
-                const combinedPrompt = `${prompt}\n\nScreen text (OCR):\n${ocrResult.text}`;
-                const messages = [{ role: 'system', content: getEffectiveSystemPrompt() }];
-                if (proTier && Array.isArray(conversationHistory) && conversationHistory.length > 0) {
-                    for (const turn of conversationHistory.slice(-4)) {
-                        if (turn.transcription) messages.push({ role: 'user', content: turn.transcription });
-                        if (turn.ai_response) messages.push({ role: 'assistant', content: turn.ai_response });
-                    }
-                }
-                messages.push({ role: 'user', content: combinedPrompt });
-
-                const proxied = await sendProxiedAiRequest({
-                    licenseKey: activeLicenseKey,
-                    messages,
-                    maxTokens: proTier ? 4096 : 2048,
-                });
-                if (!proxied.success) {
-                    return { success: false, error: proxied.error || 'Licensed AI request failed' };
-                }
-                const answer = stripThinkingTags(proxied.text, true);
-                saveConversationTurn(combinedPrompt, answer);
-                sendToRenderer('update-status', proxied.remaining !== null ? `Ready (${proxied.remaining} left)` : 'Ready');
-                return { success: true, text: answer, model: proxied.model, remaining: proxied.remaining };
+                const gate = await requireActiveLicense();
+                if (!gate.ok) return { success: false, error: gate.error };
+                return await answerWithOwnKeyOrBundle(images, prompt);
             };
 
             const result = await resolveImageResult();
@@ -2295,57 +2393,21 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
 
     ipcMain.handle('send-versatile-question', async (event, questionPackage) => {
         try {
+            const gate = await requireActiveLicense();
+            if (!gate.ok) return { success: false, error: gate.error };
+
             const { images, questionText, questionType, passageText, programmingLanguage, subQuestionCount } = questionPackage || {};
-            const normalizedImages = normalizeImagePayload(images);
             const prompt = buildQuestionPrompt(questionType || QUESTION_TYPES.AUTO, {
                 passageText,
                 customInstructions: questionText,
                 programmingLanguage,
                 subQuestionCount,
             });
-
+            const normalizedImages = normalizeImagePayload(images);
             if (normalizedImages.length > 0) {
-                const imageArg = normalizedImages.length === 1 ? normalizedImages[0] : normalizedImages;
-                if (shouldPreferDeepSeek() && directProvider('deepseek')) {
-                    const ds = directProvider('deepseek');
-                    if (ds.supportsVision) {
-                        const directRes = await sendToDirectProvider(prompt, normalizedImages, 'deepseek');
-                        if (directRes && directRes.success) {
-                            return directRes;
-                        }
-                    }
-                    const ocrDeepSeek = await sendImagesViaOcr(normalizedImages, prompt, 'deepseek');
-                    if (ocrDeepSeek && ocrDeepSeek.success) {
-                        return ocrDeepSeek;
-                    }
-                }
-                if (getApiKey()) {
-                    let result = await sendImageToGeminiHttp(imageArg, prompt);
-                    if (!result || !result.success) {
-                        if (hasGroqKey()) {
-                            result = await sendImageToGroq(imageArg, prompt);
-                        } else if (hasOpenRouterKey()) {
-                            result = await sendImageToOpenRouter(imageArg, prompt);
-                        }
-                    }
-                    return result;
-                }
-                if (hasGroqKey()) {
-                    let result = await sendImageToGroq(imageArg, prompt);
-                    if ((!result || !result.success) && hasOpenRouterKey()) {
-                        result = await sendImageToOpenRouter(imageArg, prompt);
-                    }
-                    return result;
-                }
-                if (hasOpenRouterKey()) {
-                    return await sendImageToOpenRouter(imageArg, prompt);
-                }
-                const direct = directProvider();
-                if (direct && direct.supportsVision) return await sendToDirectProvider(prompt, normalizedImages);
-                return await sendImageToGeminiHttp(imageArg, prompt);
-            } else {
-                return await sendToConfiguredTextProvider(prompt);
+                return await answerWithOwnKeyOrBundle(normalizedImages, prompt);
             }
+            return await sendToConfiguredTextProvider(prompt);
         } catch (error) {
             console.error('Error in send-versatile-question:', error);
             return { success: false, error: error.message };
@@ -2356,42 +2418,9 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
         if (!text || typeof text !== 'string' || text.trim().length === 0) {
             return { success: false, error: 'Invalid text message' };
         }
-
-        const activeLicenseKey = (getCredentials().licenseKey || '').trim();
-        const planCheck = await requireVerifiedPlan(activeLicenseKey);
-        if (!planCheck || !planCheck.valid) {
-            return {
-                success: false,
-                error: planCheck?.error || 'Active HONEST license key required (beinghonest.here/#pricing)',
-            };
-        }
-
-        const proTier = isProPlan(planCheck.plan);
-        const trimmed = text.trim();
-        const messages = [{ role: 'system', content: getEffectiveSystemPrompt() }];
-        if (proTier && Array.isArray(conversationHistory) && conversationHistory.length > 0) {
-            for (const turn of conversationHistory.slice(-4)) {
-                if (turn.transcription) messages.push({ role: 'user', content: turn.transcription });
-                if (turn.ai_response) messages.push({ role: 'assistant', content: turn.ai_response });
-            }
-        }
-        messages.push({ role: 'user', content: trimmed });
-
-        sendToRenderer('update-status', 'Thinking...');
-        const proxied = await sendProxiedAiRequest({
-            licenseKey: activeLicenseKey,
-            messages,
-            maxTokens: proTier ? 4096 : 2048,
-        });
-        if (!proxied.success) {
-            return { success: false, error: proxied.error || 'Licensed AI request failed' };
-        }
-
-        const answer = stripThinkingTags(proxied.text, true);
-        saveConversationTurn(trimmed, answer);
-        sendToRenderer('new-response', answer);
-        sendToRenderer('update-status', proxied.remaining !== null ? `Ready (${proxied.remaining} left)` : 'Ready');
-        return { success: true, text: answer, remaining: proxied.remaining };
+        const gate = await requireActiveLicense();
+        if (!gate.ok) return { success: false, error: gate.error };
+        return await sendToConfiguredTextProvider(text.trim());
     });
 
     ipcMain.handle('start-macos-audio', async event => {
@@ -2494,6 +2523,7 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
 
 module.exports = {
     sendToDirectProvider,
+    sendToConfiguredTextProvider,
     sendToOpenRouter,
     sendImageToOpenRouter,
     initializeGeminiSession,
