@@ -1354,8 +1354,8 @@ export class AssistantView extends LitElement {
 
     async _loadTeleprompterConfig() {
         try {
-            if (!window.cheatingDaddy?.storage) return;
-            const cfg = await window.cheatingDaddy.storage.getConfig();
+            if (!window.honest?.storage) return;
+            const cfg = await window.honest.storage.getConfig();
             if (typeof cfg.teleprompterSpeed === 'number' && cfg.teleprompterSpeed > 0) {
                 this.teleprompterSpeed = cfg.teleprompterSpeed;
             }
@@ -1438,7 +1438,7 @@ export class AssistantView extends LitElement {
             this._stopTeleprompterLoop();
         }
         try {
-            await window.cheatingDaddy?.storage?.updateConfig('teleprompterEnabled', this.teleprompterEnabled);
+            await window.honest?.storage?.updateConfig('teleprompterEnabled', this.teleprompterEnabled);
         } catch (_) {}
     }
 
@@ -1451,7 +1451,7 @@ export class AssistantView extends LitElement {
         const idx = tiers.indexOf(this.teleprompterSpeed);
         this.teleprompterSpeed = tiers[(idx + 1) % tiers.length];
         try {
-            await window.cheatingDaddy?.storage?.updateConfig('teleprompterSpeed', this.teleprompterSpeed);
+            await window.honest?.storage?.updateConfig('teleprompterSpeed', this.teleprompterSpeed);
         } catch (_) {}
     }
 
@@ -1463,7 +1463,7 @@ export class AssistantView extends LitElement {
         if (nextIdx === baseIdx) return;
         this.teleprompterSpeed = tiers[nextIdx];
         try {
-            await window.cheatingDaddy?.storage?.updateConfig('teleprompterSpeed', this.teleprompterSpeed);
+            await window.honest?.storage?.updateConfig('teleprompterSpeed', this.teleprompterSpeed);
         } catch (_) {}
     }
 
@@ -1600,8 +1600,8 @@ export class AssistantView extends LitElement {
 
     async handleAutoWriteToggle(explicitText = null, explicitType = null, explicitLanguage = null) {
         if (this.isAutoWriting) {
-            if (window.cheatingDaddy?.autoWrite) {
-                await window.cheatingDaddy.autoWrite.stop();
+            if (window.honest?.autoWrite) {
+                await window.honest.autoWrite.stop();
             }
             this.isAutoWriting = false;
             this.autoWriteStatus = '';
@@ -1615,7 +1615,7 @@ export class AssistantView extends LitElement {
         }
 
         try {
-            const prefs = (await window.cheatingDaddy?.storage?.getPreferences()) || {};
+            const prefs = (await window.honest?.storage?.getPreferences()) || {};
             const targetMode = 'type';
             const targetSpeed = prefs.autoWriteSpeed || '150wpm';
             const targetType = explicitType || prefs.autoWriteTarget || 'auto';
@@ -1624,14 +1624,14 @@ export class AssistantView extends LitElement {
             let contentObj;
             if (explicitText && explicitType === 'code') {
                 contentObj = { type: 'code', text: explicitText.trim(), hasCode: true, language: explicitLanguage || '' };
-            } else if (window.cheatingDaddy?.autoWrite?.extract) {
-                contentObj = await window.cheatingDaddy.autoWrite.extract(currentResponse, { contentType: targetType });
+            } else if (window.honest?.autoWrite?.extract) {
+                contentObj = await window.honest.autoWrite.extract(currentResponse, { contentType: targetType });
             } else {
                 contentObj = { type: 'text', text: currentResponse.trim(), hasCode: false, language: '' };
             }
 
             if (!contentObj || !contentObj.text || !contentObj.text.trim()) {
-                if (window.cheatingDaddy?.setStatus) window.cheatingDaddy.setStatus('No writable content found');
+                if (window.honest?.setStatus) window.honest.setStatus('No writable content found');
                 return;
             }
 
@@ -1640,13 +1640,13 @@ export class AssistantView extends LitElement {
             this.autoWriteStatus = startDelayMs > 0 ? 'Starting...' : 'Writing...';
             this.requestUpdate();
 
-            if (window.cheatingDaddy?.setStatus) {
-                const isMac = Boolean(window.cheatingDaddy?.isMacOS);
+            if (window.honest?.setStatus) {
+                const isMac = Boolean(window.honest?.isMacOS);
                 const stopHint = isMac ? 'Cmd+Alt+D or Cmd+Alt+W' : 'Alt+D or Ctrl+Alt+W';
-                window.cheatingDaddy.setStatus(`Auto-writing ${contentObj.type} answer... (Press ${stopHint} to stop)`);
+                window.honest.setStatus(`Auto-writing ${contentObj.type} answer... (Press ${stopHint} to stop)`);
             }
 
-            const res = await window.cheatingDaddy.autoWrite.start(contentObj.text, {
+            const res = await window.honest.autoWrite.start(contentObj.text, {
                 mode: targetMode,
                 speed: targetSpeed,
                 startDelayMs,
@@ -1656,13 +1656,13 @@ export class AssistantView extends LitElement {
 
             if (res && res.success) {
                 this.autoWriteStatus = 'Done!';
-                if (window.cheatingDaddy?.setStatus) window.cheatingDaddy.setStatus('Auto-write complete!');
+                if (window.honest?.setStatus) window.honest.setStatus('Auto-write complete!');
             } else if (res && res.cancelled) {
                 this.autoWriteStatus = 'Cancelled';
-                if (window.cheatingDaddy?.setStatus) window.cheatingDaddy.setStatus('Auto-write stopped');
+                if (window.honest?.setStatus) window.honest.setStatus('Auto-write stopped');
             } else {
                 this.autoWriteStatus = 'Error';
-                if (window.cheatingDaddy?.setStatus) window.cheatingDaddy.setStatus(`Auto-write error: ${res?.error || 'failed'}`);
+                if (window.honest?.setStatus) window.honest.setStatus(`Auto-write error: ${res?.error || 'failed'}`);
             }
         } catch (err) {
             console.error('Auto-write error:', err);
@@ -1696,7 +1696,7 @@ export class AssistantView extends LitElement {
 
     _renderTeleprompter() {
         if (!this.teleprompterEnabled) return '';
-        const isMac = Boolean(window.cheatingDaddy?.isMacOS);
+        const isMac = Boolean(window.honest?.isMacOS);
         const spokenText = this._toSpokenTeleprompterText(this.getCurrentResponse()) || 'Listening for interview question…';
         return html`
             <div class="teleprompter-dock" style="--teleprompter-font-size: ${this.teleprompterFontSize}px">
@@ -1746,7 +1746,7 @@ export class AssistantView extends LitElement {
     render() {
         const hasMultipleResponses = this.responses.length > 1;
         const hasValidResponse = this.responses.length > 0 && this.currentResponseIndex >= 0;
-        const isMac = Boolean(window.cheatingDaddy?.isMacOS);
+        const isMac = Boolean(window.honest?.isMacOS);
 
         return html`
             ${this._renderTeleprompter()}

@@ -159,8 +159,8 @@ export class AppHeader extends LitElement {
         super.connectedCallback();
         this._startTimer();
         this._checkForUpdates();
-        if (cheatingDaddy.onUpdateStatus) {
-            this._unsubUpdater = cheatingDaddy.onUpdateStatus(status => {
+        if (honest.onUpdateStatus) {
+            this._unsubUpdater = honest.onUpdateStatus(status => {
                 if (!status) return;
                 this._updateLabel = status.message || 'Update available';
                 this._isUpdating = status.state === 'downloading' || status.state === 'installing' || status.state === 'checking';
@@ -183,8 +183,8 @@ export class AppHeader extends LitElement {
 
     async _checkForUpdates() {
         try {
-            const [currentVersion, remoteVersion] = await Promise.all([cheatingDaddy.getVersion(), cheatingDaddy.getLatestVersion()]);
-            if (cheatingDaddy.isNewerVersion(remoteVersion, currentVersion)) {
+            const [currentVersion, remoteVersion] = await Promise.all([honest.getVersion(), honest.getLatestVersion()]);
+            if (honest.isNewerVersion(remoteVersion, currentVersion)) {
                 this.updateAvailable = true;
             }
         } catch (err) {
@@ -211,7 +211,7 @@ export class AppHeader extends LitElement {
         this._updateLabel = 'Starting update...';
         this.requestUpdate();
         try {
-            const res = await cheatingDaddy.installUpdate();
+            const res = await honest.installUpdate();
             if (res && !res.success && res.error) {
                 this._updateLabel = 'Update failed';
                 this._isUpdating = false;
@@ -226,9 +226,9 @@ export class AppHeader extends LitElement {
 
     async _handleRotateApiKey() {
         try {
-            const rawRes = await cheatingDaddy.storage.rotateGeminiApiKey();
+            const rawRes = await honest.storage.rotateGeminiApiKey();
             const nextKey = typeof rawRes === 'object' && rawRes !== null ? rawRes.nextKey : rawRes;
-            const creds = await cheatingDaddy.storage.getCredentials().catch(() => ({}));
+            const creds = await honest.storage.getCredentials().catch(() => ({}));
             const idx = (creds.geminiKeyIndex || 0) + 1;
             if (typeof nextKey === 'string' && nextKey.trim()) {
                 this.statusText = `Key #${idx} (...${nextKey.slice(-4)})`;
@@ -388,8 +388,8 @@ export class AppHeader extends LitElement {
                               `
                             : ''
                     }
-                    <button @click=${this.onHideToggleClick} class="button" title="Hide overlay (${cheatingDaddy.isMacOS ? 'Cmd+\\' : 'Ctrl+\\'})">
-                        Hide&nbsp;&nbsp;<span class="key" style="pointer-events: none;">${cheatingDaddy.isMacOS ? 'Cmd' : 'Ctrl'}</span
+                    <button @click=${this.onHideToggleClick} class="button" title="Hide overlay (${honest.isMacOS ? 'Cmd+\\' : 'Ctrl+\\'})">
+                        Hide&nbsp;&nbsp;<span class="key" style="pointer-events: none;">${honest.isMacOS ? 'Cmd' : 'Ctrl'}</span
                         >&nbsp;&nbsp;<span class="key">&bsol;</span>
                     </button>
                     ${

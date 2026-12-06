@@ -7,7 +7,7 @@ const { Readable, Transform } = require('stream');
 const { pipeline } = require('stream/promises');
 const { getConfigDir } = require('../storage');
 
-const RELEASE_BASE_URL = 'https://github.com/sohzm/cheating-daddy/releases/download/v0.7.0';
+const RELEASE_BASE_URL = 'https://github.com/dhairyajangir/honest/releases/download/v1.5.7';
 
 const BINARY_RELEASES = {
     darwin: {

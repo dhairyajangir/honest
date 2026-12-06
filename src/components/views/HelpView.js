@@ -143,8 +143,8 @@ export class HelpView extends LitElement {
     connectedCallback() {
         super.connectedCallback();
         this._loadKeybinds();
-        if (cheatingDaddy.onUpdateStatus) {
-            this._unsubUpdater = cheatingDaddy.onUpdateStatus(status => {
+        if (honest.onUpdateStatus) {
+            this._unsubUpdater = honest.onUpdateStatus(status => {
                 if (!status) return;
                 this._updateStatus = status.message || '';
                 this._isUpdating = status.state === 'downloading' || status.state === 'installing' || status.state === 'checking';
@@ -167,7 +167,7 @@ export class HelpView extends LitElement {
         this._updateStatus = 'Checking for updates...';
         this.requestUpdate();
         try {
-            const res = await cheatingDaddy.installUpdate();
+            const res = await honest.installUpdate();
             if (res && res.upToDate) {
                 this._updateStatus = `Up to date (v${res.latestVersion})`;
                 this._isUpdating = false;
@@ -184,7 +184,7 @@ export class HelpView extends LitElement {
 
     async _loadKeybinds() {
         try {
-            const keybinds = await cheatingDaddy.storage.getKeybinds();
+            const keybinds = await honest.storage.getKeybinds();
             if (keybinds) {
                 this.keybinds = { ...this.getDefaultKeybinds(), ...keybinds };
                 this.requestUpdate();
@@ -195,7 +195,7 @@ export class HelpView extends LitElement {
     }
 
     getDefaultKeybinds() {
-        const isMac = cheatingDaddy.isMacOS || navigator.platform.includes('Mac');
+        const isMac = honest.isMacOS || navigator.platform.includes('Mac');
         return {
             moveUp: isMac ? 'Alt+Up' : 'Ctrl+Up',
             moveDown: isMac ? 'Alt+Down' : 'Ctrl+Down',
@@ -240,20 +240,20 @@ export class HelpView extends LitElement {
             ['Move Window Right', this.keybinds.moveRight],
             ['Toggle Visibility', this.keybinds.toggleVisibility],
             ['Toggle Click-through', this.keybinds.toggleClickThrough],
-            ['Switch API Key', this.keybinds.switchKey || (cheatingDaddy.isMacOS ? 'Cmd+Shift+K' : 'Ctrl+Shift+K')],
-            ['Queue Screenshot (No Answer)', this.keybinds.multiScreenshot || (cheatingDaddy.isMacOS ? 'Cmd+Shift+Enter' : 'Ctrl+Shift+Enter')],
+            ['Switch API Key', this.keybinds.switchKey || (honest.isMacOS ? 'Cmd+Shift+K' : 'Ctrl+Shift+K')],
+            ['Queue Screenshot (No Answer)', this.keybinds.multiScreenshot || (honest.isMacOS ? 'Cmd+Shift+Enter' : 'Ctrl+Shift+Enter')],
             ['Solve Question / Solve All Queued', this.keybinds.nextStep],
-            ['Auto-Write Answer (Pause/Resume)', this.keybinds.autoWrite || (cheatingDaddy.isMacOS ? 'Cmd+Alt+W' : 'Ctrl+Alt+W')],
-            ['Cancel Auto-Write', this.keybinds.autoWriteCancel || (cheatingDaddy.isMacOS ? 'Cmd+Alt+D' : 'Alt+D')],
-            ['Toggle Teleprompter', this.keybinds.toggleTeleprompter || (cheatingDaddy.isMacOS ? 'Cmd+Shift+T' : 'Ctrl+Shift+T')],
-            ['Increase Opacity (+10%)', this.keybinds.increaseOpacity || (cheatingDaddy.isMacOS ? 'Cmd+Shift+=' : 'Ctrl+Shift+=')],
-            ['Decrease Opacity (-10%)', this.keybinds.decreaseOpacity || (cheatingDaddy.isMacOS ? 'Cmd+Shift+-' : 'Ctrl+Shift+-')],
-            ['Pulse Caps Lock LED (MCQ)', this.keybinds.pulseCapsLed || (cheatingDaddy.isMacOS ? 'Cmd+Shift+L' : 'Ctrl+Shift+L')],
+            ['Auto-Write Answer (Pause/Resume)', this.keybinds.autoWrite || (honest.isMacOS ? 'Cmd+Alt+W' : 'Ctrl+Alt+W')],
+            ['Cancel Auto-Write', this.keybinds.autoWriteCancel || (honest.isMacOS ? 'Cmd+Alt+D' : 'Alt+D')],
+            ['Toggle Teleprompter', this.keybinds.toggleTeleprompter || (honest.isMacOS ? 'Cmd+Shift+T' : 'Ctrl+Shift+T')],
+            ['Increase Opacity (+10%)', this.keybinds.increaseOpacity || (honest.isMacOS ? 'Cmd+Shift+=' : 'Ctrl+Shift+=')],
+            ['Decrease Opacity (-10%)', this.keybinds.decreaseOpacity || (honest.isMacOS ? 'Cmd+Shift+-' : 'Ctrl+Shift+-')],
+            ['Pulse Caps Lock LED (MCQ)', this.keybinds.pulseCapsLed || (honest.isMacOS ? 'Cmd+Shift+L' : 'Ctrl+Shift+L')],
             ['Previous Response', this.keybinds.previousResponse],
             ['Next Response', this.keybinds.nextResponse],
             ['Scroll Response Up', this.keybinds.scrollUp],
             ['Scroll Response Down', this.keybinds.scrollDown],
-            ['Emergency Erase (Wipe All)', this.keybinds.emergencyErase || (cheatingDaddy.isMacOS ? 'Cmd+Shift+E' : 'Ctrl+Shift+E')],
+            ['Emergency Erase (Wipe All)', this.keybinds.emergencyErase || (honest.isMacOS ? 'Cmd+Shift+E' : 'Ctrl+Shift+E')],
         ];
 
         return html`

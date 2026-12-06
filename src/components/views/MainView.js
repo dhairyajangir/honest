@@ -1025,9 +1025,9 @@ export class MainView extends LitElement {
             this._loadToken = (this._loadToken || 0) + 1;
             const loadToken = this._loadToken;
             const [config, prefs, creds] = await Promise.all([
-                cheatingDaddy.storage.getConfig(),
-                cheatingDaddy.storage.getPreferences(),
-                cheatingDaddy.storage.getCredentials().catch(() => ({})),
+                honest.storage.getConfig(),
+                honest.storage.getPreferences(),
+                honest.storage.getCredentials().catch(() => ({})),
             ]);
             // A newer load started, or we were removed from the DOM mid-load: don't
             // clobber current state with this stale result.
@@ -1040,8 +1040,8 @@ export class MainView extends LitElement {
             this._token = creds.cloudToken || '';
             this._geminiKeyIndex = creds.geminiKeyIndex || 0;
             // Load multi-key: join array into newline-separated string for the textarea
-            const storedKeys = await cheatingDaddy.storage.getGeminiApiKeys().catch(() => []);
-            const legacyKey = (await cheatingDaddy.storage.getApiKey().catch(() => '')) || '';
+            const storedKeys = await honest.storage.getGeminiApiKeys().catch(() => []);
+            const legacyKey = (await honest.storage.getApiKey().catch(() => '')) || '';
             if (storedKeys.length > 0) {
                 this._geminiKeys = storedKeys.join('\n');
             } else if (legacyKey) {
@@ -1049,7 +1049,7 @@ export class MainView extends LitElement {
             } else {
                 this._geminiKeys = '';
             }
-            this._groqKey = (await cheatingDaddy.storage.getGroqApiKey().catch(() => '')) || '';
+            this._groqKey = (await honest.storage.getGroqApiKey().catch(() => '')) || '';
             this._openaiKey = creds.openaiKey || '';
             this._geminiLiveModel = config.geminiLiveModel || 'gemini-3.5-flash-lite';
             if (
@@ -1060,18 +1060,18 @@ export class MainView extends LitElement {
                 this._geminiLiveModel.includes('1.5-flash')
             ) {
                 this._geminiLiveModel = 'gemini-3.5-flash-lite';
-                await cheatingDaddy.storage.updateConfig('geminiLiveModel', 'gemini-3.5-flash-lite');
+                await honest.storage.updateConfig('geminiLiveModel', 'gemini-3.5-flash-lite');
             }
             this._groqModel = config.groqModel || 'llama-3.3-70b-versatile';
             this._groqImageModel = config.groqImageModel || 'meta-llama/llama-4-scout-17b-16e-instruct';
             this._disableGroqThinking = config.disableGroqThinking === true;
-            this._openrouterKey = (await cheatingDaddy.storage.getOpenRouterApiKey().catch(() => '')) || '';
-            const directCredentials = await cheatingDaddy.storage.getCredentials();
+            this._openrouterKey = (await honest.storage.getOpenRouterApiKey().catch(() => '')) || '';
+            const directCredentials = await honest.storage.getCredentials();
             this._xaiKey = directCredentials.xaiApiKey || '';
             this._deepseekKey = directCredentials.deepseekApiKey || '';
             this._licenseKey = directCredentials.licenseKey || '';
             if (this._licenseKey) {
-                cheatingDaddy.verifyLicense(this._licenseKey).then(res => {
+                honest.verifyLicense(this._licenseKey).then(res => {
                     if (res && res.valid) {
                         this._licenseStatus = `${(res.plan || 'pro').toUpperCase()} · ${res.remaining}/${res.limit} left`;
                     } else if (res && res.error) {
@@ -1111,9 +1111,9 @@ export class MainView extends LitElement {
             } else if (keys.length === 1) {
                 this._keySwitchToast = `Key 1/1 active (...${keys[0].slice(-4)})`;
             } else {
-                const rawRes = await cheatingDaddy.storage.rotateGeminiApiKey();
+                const rawRes = await honest.storage.rotateGeminiApiKey();
                 const nextKey = typeof rawRes === 'object' && rawRes !== null ? rawRes.nextKey : rawRes;
-                const creds = await cheatingDaddy.storage.getCredentials().catch(() => ({}));
+                const creds = await honest.storage.getCredentials().catch(() => ({}));
                 this._geminiKeyIndex = creds.geminiKeyIndex || 0;
                 const activeKey = (typeof nextKey === 'string' && nextKey) || keys[this._geminiKeyIndex % keys.length] || '';
                 const keySnippet = activeKey ? ` (...${activeKey.slice(-4)})` : '';
@@ -1166,7 +1166,7 @@ export class MainView extends LitElement {
         this._mode = mode;
         this._tokenError = false;
         this._keyError = false;
-        await cheatingDaddy.storage.updatePreference('providerMode', mode);
+        await honest.storage.updatePreference('providerMode', mode);
         this.requestUpdate();
     }
 
@@ -1174,7 +1174,7 @@ export class MainView extends LitElement {
         this._token = val;
         this._tokenError = false;
         try {
-            await cheatingDaddy.storage.setCredentials({ cloudToken: val });
+            await honest.storage.setCredentials({ cloudToken: val });
         } catch (e) {}
         this.requestUpdate();
     }
@@ -1187,75 +1187,75 @@ export class MainView extends LitElement {
             .split(/[\n,;]+/)
             .map(k => k.trim())
             .filter(k => k);
-        await cheatingDaddy.storage.setGeminiApiKeys(keys);
+        await honest.storage.setGeminiApiKeys(keys);
         this.requestUpdate();
     }
 
     async _saveGroqKey(val) {
         this._groqKey = val;
-        await cheatingDaddy.storage.setGroqApiKey(val);
+        await honest.storage.setGroqApiKey(val);
         this.requestUpdate();
     }
 
     async _saveGeminiLiveModel(val) {
         this._geminiLiveModel = val;
-        await cheatingDaddy.storage.updateConfig('geminiLiveModel', val);
+        await honest.storage.updateConfig('geminiLiveModel', val);
         this.requestUpdate();
     }
 
     async _saveGroqModel(val) {
         this._groqModel = val;
-        await cheatingDaddy.storage.updateConfig('groqModel', val);
+        await honest.storage.updateConfig('groqModel', val);
         this.requestUpdate();
     }
 
     async _saveGroqImageModel(val) {
         this._groqImageModel = val;
-        await cheatingDaddy.storage.updateConfig('groqImageModel', val);
+        await honest.storage.updateConfig('groqImageModel', val);
         this.requestUpdate();
     }
 
     async _saveDisableGroqThinking(disabled) {
         this._disableGroqThinking = disabled;
-        await cheatingDaddy.storage.updateConfig('disableGroqThinking', disabled);
+        await honest.storage.updateConfig('disableGroqThinking', disabled);
         this.requestUpdate();
     }
 
     async _saveOpenRouterKey(val) {
         this._openrouterKey = val;
-        await cheatingDaddy.storage.setOpenRouterApiKey(val);
+        await honest.storage.setOpenRouterApiKey(val);
         this.requestUpdate();
     }
 
     async _saveOpenRouterModel(val) {
         this._openrouterModel = val;
-        await cheatingDaddy.storage.updateConfig('openrouterModel', val);
+        await honest.storage.updateConfig('openrouterModel', val);
         this.requestUpdate();
     }
 
     async _saveOpenRouterImageModel(val) {
         this._openrouterImageModel = val;
-        await cheatingDaddy.storage.updateConfig('openrouterImageModel', val);
+        await honest.storage.updateConfig('openrouterImageModel', val);
         this.requestUpdate();
     }
 
     async _saveLiveAudioEnabled(checked) {
         this._liveAudioEnabled = checked;
-        await cheatingDaddy.storage.updatePreference('liveAudioEnabled', checked);
+        await honest.storage.updatePreference('liveAudioEnabled', checked);
         this.requestUpdate();
     }
 
     async _saveOpenaiKey(val) {
         this._openaiKey = val;
         try {
-            await cheatingDaddy.storage.setCredentials({ openaiKey: val });
+            await honest.storage.setCredentials({ openaiKey: val });
         } catch (e) {}
         this.requestUpdate();
     }
 
     async _saveLocalLlmModel(val) {
         this._localLlmModel = val;
-        await cheatingDaddy.storage.updatePreference('localLlmModel', val);
+        await honest.storage.updatePreference('localLlmModel', val);
         this.requestUpdate();
     }
 
@@ -1272,7 +1272,7 @@ export class MainView extends LitElement {
 
     async _saveWhisperModel(val) {
         this._whisperModel = val;
-        await cheatingDaddy.storage.updatePreference('whisperModel', val);
+        await honest.storage.updatePreference('whisperModel', val);
         this.requestUpdate();
     }
 
@@ -1454,7 +1454,7 @@ export class MainView extends LitElement {
                             .value=${this._licenseKey || ''}
                             @input=${async e => {
                                 this._licenseKey = e.target.value.trim().toUpperCase();
-                                await cheatingDaddy.storage.setCredentials({ licenseKey: this._licenseKey });
+                                await honest.storage.setCredentials({ licenseKey: this._licenseKey });
                                 this._licenseStatus = '';
                             }}
                             style="width:185px; font-family:monospace;"
@@ -1467,7 +1467,7 @@ export class MainView extends LitElement {
                                     return;
                                 }
                                 this._licenseStatus = 'Checking...';
-                                const res = await cheatingDaddy.verifyLicense(this._licenseKey);
+                                const res = await honest.verifyLicense(this._licenseKey);
                                 this._licenseStatus = res.valid
                                     ? `${(res.plan || 'pro').toUpperCase()} · ${res.remaining}/${res.limit} left`
                                     : (res.error || 'Invalid key');
@@ -1545,7 +1545,7 @@ export class MainView extends LitElement {
                             .value=${this._licenseKey || ''}
                             @input=${async e => {
                                 this._licenseKey = e.target.value.trim().toUpperCase();
-                                await cheatingDaddy.storage.setCredentials({ licenseKey: this._licenseKey });
+                                await honest.storage.setCredentials({ licenseKey: this._licenseKey });
                                 this._licenseStatus = '';
                             }}
                             style="width:185px; font-family:monospace;"
@@ -1558,7 +1558,7 @@ export class MainView extends LitElement {
                                     return;
                                 }
                                 this._licenseStatus = 'Checking...';
-                                const res = await cheatingDaddy.verifyLicense(this._licenseKey);
+                                const res = await honest.verifyLicense(this._licenseKey);
                                 this._licenseStatus = res.valid
                                     ? `${(res.plan || 'pro').toUpperCase()} · ${res.remaining}/${res.limit} left`
                                     : (res.error || 'Invalid key');

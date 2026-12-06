@@ -37,7 +37,7 @@ function connectCloud(token, profile, userContext) {
     audioChunkCount = 0;
 
     return new Promise((resolve, reject) => {
-        const url = `wss://api.cheatingdaddy.com/ws?token=${encodeURIComponent(token)}`;
+        const url = `wss://api.beinghonest.here/ws?token=${encodeURIComponent(token)}`;
         console.log('[Cloud] Connecting to', url);
 
         cloudWs = new WebSocket(url);

@@ -771,20 +771,20 @@ export class CustomizeView extends LitElement {
     }
 
     getThemes() {
-        return cheatingDaddy.theme.getAll();
+        return honest.theme.getAll();
     }
 
     async _loadFromStorage() {
         try {
             const [prefs, keybinds, config, creds, storedGeminiKeys, legacyGeminiKey, groqKey, openrouterKey] = await Promise.all([
-                cheatingDaddy.storage.getPreferences(),
-                cheatingDaddy.storage.getKeybinds(),
-                cheatingDaddy.storage.getConfig(),
-                cheatingDaddy.storage.getCredentials().catch(() => ({})),
-                cheatingDaddy.storage.getGeminiApiKeys().catch(() => []),
-                cheatingDaddy.storage.getApiKey().catch(() => ''),
-                cheatingDaddy.storage.getGroqApiKey().catch(() => ''),
-                cheatingDaddy.storage.getOpenRouterApiKey().catch(() => ''),
+                honest.storage.getPreferences(),
+                honest.storage.getKeybinds(),
+                honest.storage.getConfig(),
+                honest.storage.getCredentials().catch(() => ({})),
+                honest.storage.getGeminiApiKeys().catch(() => []),
+                honest.storage.getApiKey().catch(() => ''),
+                honest.storage.getGroqApiKey().catch(() => ''),
+                honest.storage.getOpenRouterApiKey().catch(() => ''),
             ]);
             if (!this.isConnected) return;
             this.teleprompterAutoInterview = config?.teleprompterAutoInterview !== false;
@@ -804,7 +804,7 @@ export class CustomizeView extends LitElement {
             this.fontSize = prefs.fontSize ?? 20;
             this.audioMode = 'speaker_only';
             if (prefs.audioMode !== 'speaker_only') {
-                await cheatingDaddy.storage.updatePreference('audioMode', 'speaker_only');
+                await honest.storage.updatePreference('audioMode', 'speaker_only');
             }
             this.customPrompt = prefs.customPrompt ?? '';
             this.theme = prefs.theme ?? 'dark';
@@ -872,7 +872,7 @@ export class CustomizeView extends LitElement {
     }
 
     getDefaultKeybinds() {
-        const isMac = cheatingDaddy.isMacOS || navigator.platform.includes('Mac');
+        const isMac = honest.isMacOS || navigator.platform.includes('Mac');
         return {
             moveUp: isMac ? 'Alt+Up' : 'Ctrl+Up',
             moveDown: isMac ? 'Alt+Down' : 'Ctrl+Down',
@@ -921,7 +921,7 @@ export class CustomizeView extends LitElement {
     }
 
     async saveKeybinds() {
-        await cheatingDaddy.storage.setKeybinds(this.keybinds);
+        await honest.storage.setKeybinds(this.keybinds);
         const ipcRenderer = this._getIpc();
         ipcRenderer?.send('update-keybinds', this.keybinds);
     }
@@ -954,25 +954,25 @@ export class CustomizeView extends LitElement {
 
     async handleCustomPromptInput(e) {
         this.customPrompt = e.target.value;
-        await cheatingDaddy.storage.updatePreference('customPrompt', this.customPrompt);
+        await honest.storage.updatePreference('customPrompt', this.customPrompt);
     }
 
     async handleAudioModeSelect() {
         this.audioMode = 'speaker_only';
-        await cheatingDaddy.storage.updatePreference('audioMode', 'speaker_only');
+        await honest.storage.updatePreference('audioMode', 'speaker_only');
         this.requestUpdate();
     }
 
     async handleThemeChange(e) {
         this.theme = e.target.value;
-        await cheatingDaddy.theme.save(this.theme);
+        await honest.theme.save(this.theme);
         this.updateBackgroundAppearance();
         this.requestUpdate();
     }
 
     async handleGoogleSearchChange(e) {
         this.googleSearchEnabled = e.target.checked;
-        await cheatingDaddy.storage.updatePreference('googleSearchEnabled', this.googleSearchEnabled);
+        await honest.storage.updatePreference('googleSearchEnabled', this.googleSearchEnabled);
         try {
             const ipcRenderer = this._getIpc();
             await ipcRenderer?.invoke('update-google-search-setting', this.googleSearchEnabled);
@@ -984,19 +984,19 @@ export class CustomizeView extends LitElement {
 
     async handleBackgroundTransparencyChange(e) {
         this.backgroundTransparency = parseFloat(e.target.value);
-        await cheatingDaddy.storage.updatePreference('backgroundTransparency', this.backgroundTransparency);
+        await honest.storage.updatePreference('backgroundTransparency', this.backgroundTransparency);
         this.updateBackgroundAppearance();
         this.requestUpdate();
     }
 
     updateBackgroundAppearance() {
-        const colors = cheatingDaddy.theme.get(this.theme);
-        cheatingDaddy.theme.applyBackgrounds(colors.background, this.backgroundTransparency);
+        const colors = honest.theme.get(this.theme);
+        honest.theme.applyBackgrounds(colors.background, this.backgroundTransparency);
     }
 
     async handleFontSizeChange(e) {
         this.fontSize = parseInt(e.target.value, 10);
-        await cheatingDaddy.storage.updatePreference('fontSize', this.fontSize);
+        await honest.storage.updatePreference('fontSize', this.fontSize);
         this.updateFontSize();
         this.requestUpdate();
     }
@@ -1063,7 +1063,7 @@ export class CustomizeView extends LitElement {
 
     async resetKeybinds() {
         this.keybinds = this.getDefaultKeybinds();
-        await cheatingDaddy.storage.setKeybinds(null);
+        await honest.storage.setKeybinds(null);
         const ipcRenderer = this._getIpc();
         ipcRenderer?.send('update-keybinds', this.keybinds);
         this.requestUpdate();
@@ -1093,14 +1093,14 @@ export class CustomizeView extends LitElement {
                 autoWriteDelay: 500,
             };
             for (const [key, value] of Object.entries(defaults)) {
-                await cheatingDaddy.storage.updatePreference(key, value);
+                await honest.storage.updatePreference(key, value);
             }
-            await cheatingDaddy.storage.updateConfig('teleprompterAutoInterview', true);
-            await cheatingDaddy.storage.updateConfig('teleprompterSpeed', 1.5);
-            await cheatingDaddy.storage.updateConfig('teleprompterFontSize', 28);
+            await honest.storage.updateConfig('teleprompterAutoInterview', true);
+            await honest.storage.updateConfig('teleprompterSpeed', 1.5);
+            await honest.storage.updateConfig('teleprompterFontSize', 28);
 
             this.keybinds = this.getDefaultKeybinds();
-            await cheatingDaddy.storage.setKeybinds(null);
+            await honest.storage.setKeybinds(null);
             const ipcRenderer = this._getIpc();
             ipcRenderer?.send('update-keybinds', this.keybinds);
 
@@ -1127,7 +1127,7 @@ export class CustomizeView extends LitElement {
 
             this.updateBackgroundAppearance();
             this.updateFontSize();
-            await cheatingDaddy.theme.save(defaults.theme);
+            await honest.theme.save(defaults.theme);
 
             this.clearStatusMessage = 'All settings restored to defaults';
             this.clearStatusType = 'success';
@@ -1148,7 +1148,7 @@ export class CustomizeView extends LitElement {
         this.clearStatusType = '';
         this.requestUpdate();
         try {
-            await cheatingDaddy.storage.clearAll();
+            await honest.storage.clearAll();
             this.clearStatusMessage = 'Successfully cleared all local data';
             this.clearStatusType = 'success';
             this.requestUpdate();
@@ -1172,25 +1172,25 @@ export class CustomizeView extends LitElement {
 
     async handleAutoWriteModeChange(e) {
         this.autoWriteMode = e.target.value;
-        await cheatingDaddy.storage.updatePreference('autoWriteMode', this.autoWriteMode);
+        await honest.storage.updatePreference('autoWriteMode', this.autoWriteMode);
         this.requestUpdate();
     }
 
     async handleAutoWriteSpeedChange(e) {
         this.autoWriteSpeed = e.target.value;
-        await cheatingDaddy.storage.updatePreference('autoWriteSpeed', this.autoWriteSpeed);
+        await honest.storage.updatePreference('autoWriteSpeed', this.autoWriteSpeed);
         this.requestUpdate();
     }
 
     async handleAutoWriteTargetChange(e) {
         this.autoWriteTarget = e.target.value;
-        await cheatingDaddy.storage.updatePreference('autoWriteTarget', this.autoWriteTarget);
+        await honest.storage.updatePreference('autoWriteTarget', this.autoWriteTarget);
         this.requestUpdate();
     }
 
     async setAutoWriteDelay(delay) {
         this.autoWriteDelay = Number(delay);
-        await cheatingDaddy.storage.updatePreference('autoWriteDelay', this.autoWriteDelay);
+        await honest.storage.updatePreference('autoWriteDelay', this.autoWriteDelay);
         this.requestUpdate();
     }
 
@@ -1367,7 +1367,7 @@ export class CustomizeView extends LitElement {
                             aria-checked=${String(Boolean(this.teleprompterAutoInterview))}
                             @click=${async () => {
                                 this.teleprompterAutoInterview = !this.teleprompterAutoInterview;
-                                await cheatingDaddy.storage.updateConfig('teleprompterAutoInterview', this.teleprompterAutoInterview);
+                                await honest.storage.updateConfig('teleprompterAutoInterview', this.teleprompterAutoInterview);
                                 this.requestUpdate();
                             }}
                         >
@@ -1391,7 +1391,7 @@ export class CustomizeView extends LitElement {
                             badgeText: `${this.teleprompterSpeed}×`,
                             onInput: async e => {
                                 this.teleprompterSpeed = parseFloat(e.target.value);
-                                await cheatingDaddy.storage.updateConfig('teleprompterSpeed', this.teleprompterSpeed);
+                                await honest.storage.updateConfig('teleprompterSpeed', this.teleprompterSpeed);
                                 this.requestUpdate();
                             },
                         })}
@@ -1414,7 +1414,7 @@ export class CustomizeView extends LitElement {
                                 badgeText: `${this.teleprompterFontSize}px`,
                                 onInput: async e => {
                                     this.teleprompterFontSize = parseInt(e.target.value, 10);
-                                    await cheatingDaddy.storage.updateConfig('teleprompterFontSize', this.teleprompterFontSize);
+                                    await honest.storage.updateConfig('teleprompterFontSize', this.teleprompterFontSize);
                                     this.requestUpdate();
                                 },
                             })}
@@ -1587,7 +1587,7 @@ export class CustomizeView extends LitElement {
                             .value=${this.aiResponseProvider}
                             @change=${async e => {
                                 this.aiResponseProvider = e.target.value;
-                                await cheatingDaddy.storage.updateConfig('aiResponseProvider', this.aiResponseProvider);
+                                await honest.storage.updateConfig('aiResponseProvider', this.aiResponseProvider);
                             }}
                         >
                             <option value="auto">Auto (OpenRouter → Groq → xAI → DeepSeek → Gemini)</option>
@@ -1613,7 +1613,7 @@ export class CustomizeView extends LitElement {
                             .value=${this.deepseekKey}
                             @input=${async e => {
                                 this.deepseekKey = e.target.value;
-                                await cheatingDaddy.storage.setCredentials({ deepseekApiKey: this.deepseekKey });
+                                await honest.storage.setCredentials({ deepseekApiKey: this.deepseekKey });
                             }}
                         />
                     </div>
@@ -1632,7 +1632,7 @@ export class CustomizeView extends LitElement {
                             .value=${this.groqKey}
                             @input=${async e => {
                                 this.groqKey = e.target.value;
-                                await cheatingDaddy.storage.setGroqApiKey(this.groqKey);
+                                await honest.storage.setGroqApiKey(this.groqKey);
                             }}
                         />
                     </div>
@@ -1651,7 +1651,7 @@ export class CustomizeView extends LitElement {
                             .value=${this.openrouterKey}
                             @input=${async e => {
                                 this.openrouterKey = e.target.value;
-                                await cheatingDaddy.storage.setOpenRouterApiKey(this.openrouterKey);
+                                await honest.storage.setOpenRouterApiKey(this.openrouterKey);
                             }}
                         />
                     </div>
@@ -1670,7 +1670,7 @@ export class CustomizeView extends LitElement {
                             .value=${this.xaiKey}
                             @input=${async e => {
                                 this.xaiKey = e.target.value;
-                                await cheatingDaddy.storage.setCredentials({ xaiApiKey: this.xaiKey });
+                                await honest.storage.setCredentials({ xaiApiKey: this.xaiKey });
                             }}
                         />
                     </div>
@@ -1699,7 +1699,7 @@ export class CustomizeView extends LitElement {
                                 .split(/[\n,;]+/)
                                 .map(k => k.trim())
                                 .filter(Boolean);
-                            await cheatingDaddy.storage.setGeminiApiKeys(keys);
+                            await honest.storage.setGeminiApiKeys(keys);
                         }}
                     ></textarea>
                 </div>
@@ -1715,7 +1715,7 @@ export class CustomizeView extends LitElement {
                             aria-checked=${String(Boolean(this.liveAudioEnabled))}
                             @click=${async () => {
                                 this.liveAudioEnabled = !this.liveAudioEnabled;
-                                await cheatingDaddy.storage.updatePreference('liveAudioEnabled', this.liveAudioEnabled);
+                                await honest.storage.updatePreference('liveAudioEnabled', this.liveAudioEnabled);
                                 this.requestUpdate();
                             }}
                         >
@@ -1728,7 +1728,7 @@ export class CustomizeView extends LitElement {
     }
 
     renderHardwareSection() {
-        const shortcutHint = cheatingDaddy.isMacOS ? 'Cmd+Shift+L' : 'Ctrl+Shift+L';
+        const shortcutHint = honest.isMacOS ? 'Cmd+Shift+L' : 'Ctrl+Shift+L';
         return html`
             <div class="settings-card">
                 <div class="setting-row">
@@ -1743,7 +1743,7 @@ export class CustomizeView extends LitElement {
                             aria-checked=${String(Boolean(this.ledEnabled))}
                             @click=${async () => {
                                 this.ledEnabled = !this.ledEnabled;
-                                await cheatingDaddy.storage.updateConfig('ledEnabled', this.ledEnabled);
+                                await honest.storage.updateConfig('ledEnabled', this.ledEnabled);
                                 this.requestUpdate();
                             }}
                         >
@@ -1763,7 +1763,7 @@ export class CustomizeView extends LitElement {
                             aria-checked=${String(Boolean(this.ledAutoPulseMcq))}
                             @click=${async () => {
                                 this.ledAutoPulseMcq = !this.ledAutoPulseMcq;
-                                await cheatingDaddy.storage.updateConfig('ledAutoPulseMcq', this.ledAutoPulseMcq);
+                                await honest.storage.updateConfig('ledAutoPulseMcq', this.ledAutoPulseMcq);
                                 this.requestUpdate();
                             }}
                         >
@@ -1781,7 +1781,7 @@ export class CustomizeView extends LitElement {
                             class="ghost-btn"
                             @click=${async () => {
                                 this.ledStatus = 'Pulsing…';
-                                const res = await cheatingDaddy.testCapsLed();
+                                const res = await honest.testCapsLed();
                                 this.ledStatus = res?.success ? 'Ready pulse sent' : res?.error || 'LED test failed';
                                 this.requestUpdate();
                             }}

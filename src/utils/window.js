@@ -311,8 +311,8 @@ function updateGlobalShortcuts(keybinds, mainWindow, sendToRenderer, geminiSessi
                     mainWindow.webContents
                         .executeJavaScript(
                             `
-                            if (typeof cheatingDaddy !== 'undefined' && cheatingDaddy && typeof cheatingDaddy.handleShortcut === 'function') {
-                                cheatingDaddy.handleShortcut('${shortcutKey}');
+                            if (typeof honest !== 'undefined' && honest && typeof honest.handleShortcut === 'function') {
+                                honest.handleShortcut('${shortcutKey}');
                             }
                         `
                         )
@@ -342,8 +342,8 @@ function updateGlobalShortcuts(keybinds, mainWindow, sendToRenderer, geminiSessi
                     mainWindow.webContents
                         .executeJavaScript(
                             `
-                            if (typeof cheatingDaddy !== 'undefined' && cheatingDaddy && typeof cheatingDaddy.handleShortcut === 'function') {
-                                cheatingDaddy.handleShortcut('${shortcutKey}');
+                            if (typeof honest !== 'undefined' && honest && typeof honest.handleShortcut === 'function') {
+                                honest.handleShortcut('${shortcutKey}');
                             }
                         `
                         )
@@ -419,8 +419,8 @@ function updateGlobalShortcuts(keybinds, mainWindow, sendToRenderer, geminiSessi
                 mainWindow.webContents
                     .executeJavaScript(
                         `
-                        if (typeof cheatingDaddy !== 'undefined' && cheatingDaddy && typeof cheatingDaddy.handleShortcut === 'function') {
-                            cheatingDaddy.handleShortcut('${shortcutKey}');
+                        if (typeof honest !== 'undefined' && honest && typeof honest.handleShortcut === 'function') {
+                            honest.handleShortcut('${shortcutKey}');
                         }
                     `
                     )
@@ -481,7 +481,7 @@ function updateGlobalShortcuts(keybinds, mainWindow, sendToRenderer, geminiSessi
                 console.log('Toggle Teleprompter shortcut triggered!');
                 if (mainWindow && !mainWindow.isDestroyed()) {
                     mainWindow.webContents
-                        .executeJavaScript("window.cheatingDaddy?.handleShortcut?.('toggle_teleprompter')")
+                        .executeJavaScript("window.honest?.handleShortcut?.('toggle_teleprompter')")
                         .catch(err => console.warn('executeJavaScript (toggleTeleprompter) error:', err.message));
                 }
             });

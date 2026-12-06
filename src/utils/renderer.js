@@ -174,9 +174,9 @@ async function initializeGemini(profile = 'interview', language = 'en-US') {
         const prefs = await storage.getPreferences();
         const success = await ipcRenderer.invoke('initialize-gemini', apiKey, prefs.customPrompt || '', profile, language);
         if (success) {
-            cheatingDaddy.setStatus('Live');
+            honest.setStatus('Live');
         } else {
-            cheatingDaddy.setStatus('error');
+            honest.setStatus('error');
         }
     }
 }
@@ -189,10 +189,10 @@ async function initializeLocal(profile = 'interview') {
 
     const success = await ipcRenderer.invoke('initialize-local', localLlmModel, whisperModel, profile, customPrompt);
     if (success) {
-        cheatingDaddy.setStatus('Local AI Live');
+        honest.setStatus('Local AI Live');
         return true;
     } else {
-        cheatingDaddy.setStatus('error');
+        honest.setStatus('error');
         return false;
     }
 }
@@ -205,17 +205,17 @@ async function initializeCloud(profile = 'interview') {
     const creds = await storage.getCredentials();
     const token = creds.cloudToken;
     if (!token || !token.trim()) {
-        cheatingDaddy.setStatus('error');
+        honest.setStatus('error');
         return false;
     }
 
     const prefs = await storage.getPreferences();
     const success = await ipcRenderer.invoke('initialize-cloud', token, profile, prefs.customPrompt || '');
     if (success) {
-        cheatingDaddy.setStatus('Live');
+        honest.setStatus('Live');
         return true;
     } else {
-        cheatingDaddy.setStatus('error');
+        honest.setStatus('error');
         return false;
     }
 }
@@ -223,19 +223,19 @@ async function initializeCloud(profile = 'interview') {
 // Listen for status updates
 ipcRenderer.on('update-status', (event, status) => {
     console.log('Status update:', status);
-    cheatingDaddy.setStatus(status);
+    honest.setStatus(status);
 });
 
 // Listen for session initializing state
 ipcRenderer.on('session-initializing', (event, isInitializing) => {
     if (isInitializing) {
-        cheatingDaddy.setStatus('Initializing session...');
+        honest.setStatus('Initializing session...');
     }
 });
 
 // Show extracted screen text before the streamed answer
 ipcRenderer.on('extracted-text', (event, text) => {
-    if (text) cheatingDaddy.addNewResponse('**Screen text:**\n' + text);
+    if (text) honest.addNewResponse('**Screen text:**\n' + text);
 });
 
 async function startCapture(screenshotIntervalSeconds = 5, imageQuality = 'medium') {
@@ -328,7 +328,7 @@ async function startCapture(screenshotIntervalSeconds = 5, imageQuality = 'mediu
         console.log('Manual mode enabled - screenshots will be captured on demand only');
     } catch (err) {
         console.error('Error starting capture:', err);
-        cheatingDaddy.setStatus('error');
+        honest.setStatus('error');
     }
 }
 
@@ -446,7 +446,7 @@ async function getRawScreenshotBase64(quality = null) {
 async function stageScreenshot() {
     try {
         console.log('Staging screenshot without answering...');
-        cheatingDaddy.setStatus('Capturing screenshot...');
+        honest.setStatus('Capturing screenshot...');
         const base64 = await getRawScreenshotBase64();
         if (!base64) throw new Error('Failed to capture screen');
 
@@ -464,10 +464,10 @@ async function stageScreenshot() {
         console.log(`[Queue] Staged screenshot #${count}. Total in context window: ${count}`);
 
         const msg = `📸 Context Window: Screenshot #${count} added (${count} total). Press Ctrl+Enter to solve all.`;
-        cheatingDaddy.setStatus(msg);
+        honest.setStatus(msg);
 
         // Update assistant view UI
-        const assistantView = document.querySelector('cheating-daddy-app')?.shadowRoot?.querySelector('assistant-view');
+        const assistantView = document.querySelector('honest-app')?.shadowRoot?.querySelector('assistant-view');
         if (assistantView && typeof assistantView.updateStagedScreenshots === 'function') {
             assistantView.updateStagedScreenshots(stagedScreenshots);
         } else if (assistantView && typeof assistantView.updateStagedCount === 'function') {
@@ -477,7 +477,7 @@ async function stageScreenshot() {
         return { success: true, count, item };
     } catch (err) {
         console.error('Error in stageScreenshot:', err);
-        cheatingDaddy.setStatus('Error capturing screenshot: ' + err.message);
+        honest.setStatus('Error capturing screenshot: ' + err.message);
         return { success: false, error: err.message };
     }
 }
@@ -490,23 +490,23 @@ function removeStagedScreenshot(index) {
     if (index >= 0 && index < stagedScreenshots.length) {
         stagedScreenshots.splice(index, 1);
         const count = stagedScreenshots.length;
-        const assistantView = document.querySelector('cheating-daddy-app')?.shadowRoot?.querySelector('assistant-view');
+        const assistantView = document.querySelector('honest-app')?.shadowRoot?.querySelector('assistant-view');
         if (assistantView && typeof assistantView.updateStagedScreenshots === 'function') {
             assistantView.updateStagedScreenshots(stagedScreenshots);
         } else if (assistantView && typeof assistantView.updateStagedCount === 'function') {
             assistantView.updateStagedCount(count);
         }
         if (count > 0) {
-            cheatingDaddy.setStatus(`📸 Context Window: ${count} screenshot(s) ready`);
+            honest.setStatus(`📸 Context Window: ${count} screenshot(s) ready`);
         } else {
-            cheatingDaddy.setStatus('Screenshot queue cleared');
+            honest.setStatus('Screenshot queue cleared');
         }
     }
 }
 
 function clearStagedScreenshots() {
     stagedScreenshots = [];
-    const assistantView = document.querySelector('cheating-daddy-app')?.shadowRoot?.querySelector('assistant-view');
+    const assistantView = document.querySelector('honest-app')?.shadowRoot?.querySelector('assistant-view');
     if (assistantView && typeof assistantView.updateStagedScreenshots === 'function') {
         assistantView.updateStagedScreenshots([]);
     } else if (assistantView && typeof assistantView.updateStagedCount === 'function') {
@@ -534,7 +534,7 @@ async function captureManualScreenshot(imageQuality = null, customPrompt = null,
             const count = imagesToAnalyze.length;
             stagedScreenshots = []; // Consume queue
 
-            const assistantView = document.querySelector('cheating-daddy-app')?.shadowRoot?.querySelector('assistant-view');
+            const assistantView = document.querySelector('honest-app')?.shadowRoot?.querySelector('assistant-view');
             if (assistantView && typeof assistantView.updateStagedScreenshots === 'function') {
                 assistantView.updateStagedScreenshots([]);
             } else if (assistantView && typeof assistantView.updateStagedCount === 'function') {
@@ -542,12 +542,12 @@ async function captureManualScreenshot(imageQuality = null, customPrompt = null,
             }
 
             console.log(`Analyzing ${count} queued screenshot(s) as a single unified context window...`);
-            cheatingDaddy.setStatus(`Analyzing ${count} screenshot context window as a single question...`);
+            honest.setStatus(`Analyzing ${count} screenshot context window as a single question...`);
             promptToUse = `You are provided with ${count} sequential screenshots submitted in the same session belonging to a single question/problem (multi-page question, code context, options, test cases, or scrolled views). Treat all ${count} images together as a single unified context window. If this involves coding or existing code on screen, analyze the code thoroughly across all screenshots, find and diagnose any bugs or errors present, and provide the fully corrected, most optimized runnable solution with Time & Space complexity according to the assessment rules. If this is a subjective, theory, essay, or non-coding question, provide a direct, comprehensive answer without Time or Space complexity (complexity analysis is strictly forbidden on non-coding questions).`;
         } else {
             // Normal mode: capture current single screen and solve immediately
             console.log('Manual screenshot triggered');
-            cheatingDaddy.setStatus('thinking');
+            honest.setStatus('thinking');
             const base64 = await getRawScreenshotBase64(imageQuality);
             if (!base64) throw new Error('Failed to capture screen');
             imagesToAnalyze = [base64];
@@ -562,17 +562,17 @@ async function captureManualScreenshot(imageQuality = null, customPrompt = null,
 
         if (result && result.success) {
             console.log(`Image response completed from ${result.model}`);
-            cheatingDaddy.setStatus('Ready');
+            honest.setStatus('Ready');
         } else {
             const errText = (result && result.error) || 'Failed to get image response';
             console.error('Failed to get image response:', errText);
-            cheatingDaddy.setStatus('Error');
-            cheatingDaddy.addNewResponse(`> ⚠️ **Error**: ${errText}`);
+            honest.setStatus('Error');
+            honest.addNewResponse(`> ⚠️ **Error**: ${errText}`);
         }
     } catch (err) {
         console.error('Error in captureManualScreenshot:', err);
-        cheatingDaddy.setStatus('Error');
-        cheatingDaddy.addNewResponse(`> ⚠️ **Error**: ${err.message || 'Screenshot failed'}`);
+        honest.setStatus('Error');
+        honest.addNewResponse(`> ⚠️ **Error**: ${err.message || 'Screenshot failed'}`);
     } finally {
         isProcessingScreenshot = false;
     }
@@ -587,7 +587,7 @@ async function captureMultiScreenshots(options = {}) {
     try {
         const { count = 2, delayMs = 1500, prompt = null, questionType = null } = options;
         console.log(`Starting multi-screenshot capture: ${count} captures...`);
-        cheatingDaddy.setStatus(`Capturing screen 1 of ${count}...`);
+        honest.setStatus(`Capturing screen 1 of ${count}...`);
         const capturedImages = [];
 
         for (let i = 0; i < count; i++) {
@@ -602,19 +602,19 @@ async function captureMultiScreenshots(options = {}) {
             }
 
             if (i < count - 1) {
-                cheatingDaddy.setStatus(`Screen ${i + 1}/${count} captured. Scroll / switch window for next...`);
+                honest.setStatus(`Screen ${i + 1}/${count} captured. Scroll / switch window for next...`);
                 await new Promise(r => setTimeout(r, delayMs));
             }
         }
 
         if (capturedImages.length === 0) {
             console.error('No screenshots captured');
-            cheatingDaddy.setStatus('Error');
-            cheatingDaddy.addNewResponse('> ⚠️ **Error**: No screenshots captured');
+            honest.setStatus('Error');
+            honest.addNewResponse('> ⚠️ **Error**: No screenshots captured');
             return { success: false, error: 'No screenshots captured' };
         }
 
-        cheatingDaddy.setStatus(`Analyzing ${capturedImages.length} screens...`);
+        honest.setStatus(`Analyzing ${capturedImages.length} screens...`);
         const result = await ipcRenderer.invoke('send-image-content', {
             images: capturedImages,
             prompt: prompt || MANUAL_SCREENSHOT_PROMPT,
@@ -623,10 +623,10 @@ async function captureMultiScreenshots(options = {}) {
         if (!result || !result.success) {
             const errText = (result && result.error) || 'Failed to analyze multi-screenshot';
             console.error('Failed to get multi-image response:', errText);
-            cheatingDaddy.setStatus('Error');
-            cheatingDaddy.addNewResponse(`> ⚠️ **Error**: ${errText}`);
+            honest.setStatus('Error');
+            honest.addNewResponse(`> ⚠️ **Error**: ${errText}`);
         } else {
-            cheatingDaddy.setStatus('Ready');
+            honest.setStatus('Ready');
         }
         return result;
     } finally {
@@ -635,7 +635,7 @@ async function captureMultiScreenshots(options = {}) {
 }
 
 async function sendVersatileQuestion(questionPackage) {
-    cheatingDaddy.setStatus('thinking');
+    honest.setStatus('thinking');
     return ipcRenderer.invoke('send-versatile-question', questionPackage);
 }
 
@@ -756,7 +756,7 @@ ipcRenderer.on('clear-sensitive-data', async () => {
 
 // Listen for auto-write trigger from global shortcut
 ipcRenderer.on('trigger-autowrite', async (event, data) => {
-    const assistantView = document.querySelector('cheating-daddy-app')?.shadowRoot?.querySelector('assistant-view');
+    const assistantView = document.querySelector('honest-app')?.shadowRoot?.querySelector('assistant-view');
     if (assistantView) {
         if (data?.handledByMain) {
             assistantView.isAutoWriting = true;
@@ -771,21 +771,21 @@ ipcRenderer.on('trigger-autowrite', async (event, data) => {
 
 // Handle shortcuts based on current view
 function handleShortcut(shortcutKey) {
-    const currentView = cheatingDaddy.getCurrentView();
+    const currentView = honest.getCurrentView();
 
     if (shortcutKey === 'ctrl+enter' || shortcutKey === 'cmd+enter') {
-        const appEl = cheatingDaddy.element();
+        const appEl = honest.element();
         if (currentView !== 'assistant') {
             if (appEl && typeof appEl.handleStart === 'function') {
                 appEl.handleStart();
             } else {
-                const mainView = document.querySelector('cheating-daddy-app')?.shadowRoot?.querySelector('main-view');
+                const mainView = document.querySelector('honest-app')?.shadowRoot?.querySelector('main-view');
                 if (mainView && typeof mainView._handleStart === 'function') {
                     mainView._handleStart();
                 }
             }
         } else {
-            const assistantView = document.querySelector('cheating-daddy-app')?.shadowRoot?.querySelector('assistant-view');
+            const assistantView = document.querySelector('honest-app')?.shadowRoot?.querySelector('assistant-view');
             if (assistantView && typeof assistantView.handleScreenAnswer === 'function') {
                 assistantView.handleScreenAnswer();
             } else {
@@ -794,7 +794,7 @@ function handleShortcut(shortcutKey) {
         }
     } else if (shortcutKey === 'ctrl+shift+enter' || shortcutKey === 'cmd+shift+enter') {
         if (currentView !== 'main') {
-            const assistantView = document.querySelector('cheating-daddy-app')?.shadowRoot?.querySelector('assistant-view');
+            const assistantView = document.querySelector('honest-app')?.shadowRoot?.querySelector('assistant-view');
             if (assistantView && typeof assistantView.handleStageScreenshot === 'function') {
                 assistantView.handleStageScreenshot();
             } else if (typeof stageScreenshot === 'function') {
@@ -804,7 +804,7 @@ function handleShortcut(shortcutKey) {
     } else if (shortcutKey === 'cmd+shift+l' || shortcutKey === 'ctrl+shift+l') {
         captureManualScreenshot(null, null, 'mcq_single', { forceLedPulse: true });
     } else if (shortcutKey === 'toggle_teleprompter') {
-        const assistantView = document.querySelector('cheating-daddy-app')?.shadowRoot?.querySelector('assistant-view');
+        const assistantView = document.querySelector('honest-app')?.shadowRoot?.querySelector('assistant-view');
         if (assistantView && typeof assistantView._toggleTeleprompter === 'function') {
             assistantView._toggleTeleprompter();
         }
@@ -1090,7 +1090,7 @@ const theme = {
 };
 
 // ============ UPDATE CHECK ============
-// AppHeader and CheatingDaddyApp each fired their own identical request to GitHub on
+// AppHeader and HonestApp each fired their own identical request to GitHub on
 // startup. One memoized, idle-deferred fetch now serves both.
 const UPDATE_MANIFEST_URL = 'https://raw.githubusercontent.com/dhairyajangir/honest/main/package.json';
 let _latestVersionPromise = null;
@@ -1137,10 +1137,10 @@ function isNewerVersion(remote, current) {
 }
 
 // Helper to get app element safely
-const getApp = () => document.querySelector('cheating-daddy-app');
+const getApp = () => document.querySelector('honest-app');
 
-// Consolidated cheatingDaddy object - all functions in one place
-const cheatingDaddy = {
+// Consolidated honest object - all functions in one place
+const honest = {
     // App version
     getVersion: async () => ipcRenderer.invoke('get-app-version'),
 
@@ -1225,8 +1225,8 @@ const cheatingDaddy = {
 };
 
 // Make it globally available
-window.cheatingDaddy = cheatingDaddy;
-window.honest = cheatingDaddy;
+window.honest = honest;
+window.honest = honest;
 
 // Load theme after DOM is ready
 if (document.readyState === 'loading') {

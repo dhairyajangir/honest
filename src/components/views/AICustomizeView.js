@@ -99,7 +99,7 @@ export class AICustomizeView extends LitElement {
 
     async _loadFromStorage() {
         try {
-            const prefs = await cheatingDaddy.storage.getPreferences();
+            const prefs = await honest.storage.getPreferences();
             if (!this.isConnected) return;
             this._context = prefs.customPrompt || '';
             this.requestUpdate();
@@ -114,7 +114,7 @@ export class AICustomizeView extends LitElement {
 
     async _saveContext(val) {
         this._context = val;
-        await cheatingDaddy.storage.updatePreference('customPrompt', val);
+        await honest.storage.updatePreference('customPrompt', val);
     }
 
     _getProfileName(profile) {
