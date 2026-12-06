@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HONEST — Your License Key</title>
+  <title>HONEST — Checkout Status</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&amp;family=Geist+Mono:wght@400..700&amp;display=swap">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=12">
   <style>
     .success-wrap {
       min-height: 100vh;
@@ -27,7 +27,18 @@
       font-size: 20px;
       letter-spacing: 0.08em;
       color: #f5f5f5;
+    }
+    .license-box.copyable {
       cursor: pointer;
+    }
+    .license-box.failed {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+    }
+    .eyebrow.failed {
+      color: #f87171;
     }
     .meta-line {
       color: #a1a1aa;
@@ -44,25 +55,66 @@
 </head>
 <body>
   <main class="success-wrap">
-    <p class="eyebrow">SUBSCRIPTION ACTIVE</p>
-    <h1 style="font-size: clamp(32px, 5vw, 52px); margin: 12px 0;">You're in.</h1>
-    <p class="subtitle">Paste this license key inside HONEST to unlock your monthly quota.</p>
-    <div id="license-key" class="license-box" title="Click to copy">Loading your key...</div>
+    <p id="status-eyebrow" class="eyebrow">VERIFYING PAYMENT</p>
+    <h1 id="status-title" style="font-size: clamp(32px, 5vw, 52px); margin: 12px 0;">Checking payment...</h1>
+    <p id="status-subtitle" class="subtitle">Confirming your subscription status.</p>
+    <div id="license-key" class="license-box">Activating your license...</div>
     <p id="license-meta" class="meta-line"></p>
-    <a class="back-link" href="./index.html">Back to beinghonest.here</a>
+    <a id="action-link" class="back-link" href="./index.html">Back to beinghonest.here</a>
   </main>
   <script>
+    const eyebrowEl = document.getElementById('status-eyebrow');
+    const titleEl = document.getElementById('status-title');
+    const subtitleEl = document.getElementById('status-subtitle');
     const keyEl = document.getElementById('license-key');
     const metaEl = document.getElementById('license-meta');
+    const actionLink = document.getElementById('action-link');
+
+    function showFailed(message) {
+      document.title = 'HONEST — Payment Failed';
+      eyebrowEl.textContent = 'PAYMENT FAILED';
+      eyebrowEl.classList.add('failed');
+      titleEl.textContent = 'Payment failed.';
+      subtitleEl.textContent = 'Your payment was declined, canceled, or did not complete. No active license was issued.';
+      keyEl.className = 'license-box failed';
+      keyEl.removeAttribute('title');
+      keyEl.textContent = message || 'Payment failed. Please try again.';
+      metaEl.textContent = 'Need help? Email hello@beinghonest.here';
+      actionLink.textContent = 'Try again';
+      actionLink.href = './index.html#pricing';
+    }
+
+    function showSuccess(data) {
+      document.title = 'HONEST — Your License Key';
+      eyebrowEl.textContent = 'SUBSCRIPTION ACTIVE';
+      eyebrowEl.classList.remove('failed');
+      titleEl.textContent = "You're in.";
+      subtitleEl.textContent = 'Paste this license key inside HONEST to unlock your monthly quota.';
+      keyEl.className = 'license-box copyable';
+      keyEl.title = 'Click to copy';
+      keyEl.textContent = data.licenseKey;
+      metaEl.textContent = `Plan: ${(data.plan || '').toUpperCase()} · ${data.remaining} / ${data.limit} requests remaining`;
+      actionLink.textContent = 'Back to beinghonest.here';
+      actionLink.href = './index.html';
+      keyEl.addEventListener('click', () => {
+        navigator.clipboard.writeText(data.licenseKey);
+        metaEl.textContent = `Copied! Paste into HONEST (${data.remaining}/${data.limit} requests)`;
+      });
+    }
+
     const params = new URLSearchParams(window.location.search);
+    const urlStatus = (params.get('status') || '').trim().toLowerCase();
     const subId = params.get('subscription_id') || params.get('payment_id') || params.get('session_id');
-    if (!subId) {
-      keyEl.textContent = 'No subscription ID found';
+
+    if (['failed', 'cancelled', 'canceled', 'expired', 'declined', 'on_hold'].includes(urlStatus)) {
+      showFailed('Payment was not completed. Please try again.');
+    } else if (!subId) {
+      showFailed('No subscription or payment ID found.');
     } else {
       const qParam = params.get('subscription_id') ? 'subscription_id' : params.get('payment_id') ? 'payment_id' : 'session_id';
       const delays = [0, 1000, 1500, 2000, 2500, 3000, 3500];
       const loadLicense = async () => {
-        let lastError = 'License is still activating. Refresh this page in a moment.';
+        let lastError = 'Payment could not be confirmed. Please try again.';
         for (let attempt = 0; attempt < delays.length; attempt++) {
           if (delays[attempt]) {
             keyEl.textContent = 'Activating your license...';
@@ -71,22 +123,17 @@
           try {
             const res = await fetch(`https://api.beinghonest.here/api/checkout/session?${qParam}=${encodeURIComponent(subId)}`);
             const data = await res.json().catch(() => ({}));
-            if (data.licenseKey) {
-              keyEl.textContent = data.licenseKey;
-              metaEl.textContent = `Plan: ${(data.plan || '').toUpperCase()} · ${data.remaining} / ${data.limit} requests remaining`;
-              keyEl.addEventListener('click', () => {
-                navigator.clipboard.writeText(data.licenseKey);
-                metaEl.textContent = `Copied! Paste into HONEST (${data.remaining}/${data.limit} requests)`;
-              });
+            if (res.ok && data.licenseKey && data.status === 'active') {
+              showSuccess(data);
               return;
             }
             lastError = data.error || lastError;
             if (res.status && res.status !== 404) break;
           } catch {
-            lastError = 'Could not reach billing API';
+            lastError = 'Could not reach billing API. Please try again.';
           }
         }
-        keyEl.textContent = lastError;
+        showFailed(lastError);
       };
       loadLicense();
     }

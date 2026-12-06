@@ -401,11 +401,16 @@ async function handleCheckout(request, env) {
   return json({ url: session.checkout_url, sessionId: session.session_id });
 }
 
+const FAILED_STATUSES = new Set(['failed', 'cancelled', 'canceled', 'expired', 'on_hold', 'declined']);
+
 async function handleCheckoutLookup(url, env) {
   const refId = url.searchParams.get('subscription_id') || url.searchParams.get('payment_id') || url.searchParams.get('session_id');
   if (!refId) return json({ error: 'Missing subscription_id or payment_id' }, 400);
 
   let row = await findLicenseById(env, refId);
+  if (row && FAILED_STATUSES.has(String(row.status || '').toLowerCase())) {
+    return json({ error: 'Payment failed or subscription is inactive. Please try again.', paymentStatus: row.status }, 402);
+  }
 
   if (!row && env.DODO_API_KEY && refId.startsWith('sub_')) {
     const sub = await dodoRequest(env, 'GET', `/subscriptions/${encodeURIComponent(refId)}`).catch(err => {
@@ -413,11 +418,25 @@ async function handleCheckoutLookup(url, env) {
       return null;
     });
     const subStatus = String(sub?.status || '').toLowerCase();
+    if (sub && FAILED_STATUSES.has(subStatus)) {
+      return json({ error: 'Payment failed or was not completed. Please try again.', paymentStatus: subStatus }, 402);
+    }
     if (sub && subStatus === 'pending') {
       console.error('[billing] Not provisioning a pending Dodo subscription.', { subscription_id: refId });
     } else if (sub && subStatus === 'active') {
       const result = await provisionActiveLicense(env, sub);
       if (result.ok) row = result.license;
+    }
+  }
+
+  if (!row && env.DODO_API_KEY && refId.startsWith('pay_')) {
+    const pay = await dodoRequest(env, 'GET', `/payments/${encodeURIComponent(refId)}`).catch(err => {
+      console.error('[billing] Dodo payment lookup failed.', err?.message || err);
+      return null;
+    });
+    const payStatus = String(pay?.status || '').toLowerCase();
+    if (pay && FAILED_STATUSES.has(payStatus)) {
+      return json({ error: 'Payment failed or was declined. Please try again.', paymentStatus: payStatus }, 402);
     }
   }
 
