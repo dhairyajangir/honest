@@ -18,6 +18,7 @@
 		}
 	],
 	"vars": {
+		"DODO_ENV": "test",
 		"SITE_URL": "https://beinghonest.here",
 		"STARTER_LIMIT": "150",
 		"PRO_LIMIT": "1000"
