@@ -106,7 +106,7 @@ document.querySelectorAll('[data-checkout]').forEach(btn => {
       }
       setMsg(data.error || 'Checkout unavailable right now.');
     } catch (_) {
-      setMsg('Checkout connecting — retry in a moment or email hello@beinghonest.here.');
+      setMsg('Checkout connecting — retry in a moment or email dhairya.collegeacc@gmail.com.');
     } finally {
       btn.disabled = false;
     }
