@@ -76,6 +76,7 @@ function createWindow(sendToRenderer, geminiSessionRef) {
             preload: path.join(__dirname, '../preload.js'),
             nodeIntegration: false,
             contextIsolation: true,
+            sandbox: true,
             backgroundThrottling: false,
             enableBlinkFeatures: 'GetDisplayMedia',
             webSecurity: true,

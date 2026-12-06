@@ -124,7 +124,7 @@ let _flushHooksInstalled = false;
 function _ensureDir(filePath) {
     const dir = path.dirname(filePath);
     if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
+        fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     }
 }
 
@@ -132,7 +132,7 @@ function _writeNow(filePath, data) {
     try {
         _ensureDir(filePath);
         const pretty = !filePath.includes(`${path.sep}history${path.sep}`);
-        fs.writeFileSync(filePath, pretty ? JSON.stringify(data, null, 2) : JSON.stringify(data), 'utf8');
+        fs.writeFileSync(filePath, pretty ? JSON.stringify(data, null, 2) : JSON.stringify(data), { encoding: 'utf8', mode: 0o600 });
         return true;
     } catch (error) {
         console.error(`[STORAGE] Error writing ${filePath}:`, error.message);
