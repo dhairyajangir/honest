@@ -827,6 +827,41 @@ async function handleEnterprise(request, env) {
   return json({ ok: true, message: 'Request received. We will reach out shortly.' });
 }
 
+async function handleSupport(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const email = typeof body.email === 'string' ? body.email.trim() : '';
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return json({ error: 'Valid email is required' }, 400);
+  }
+  const subject = (typeof body.subject === 'string' ? body.subject.trim() : '').slice(0, 140) || 'Support Request';
+  const message = (typeof body.message === 'string' ? body.message.trim() : '').slice(0, 2000);
+  if (!message) {
+    return json({ error: 'Please describe your issue' }, 400);
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare('INSERT INTO enterprise_requests (email, team_size, message, created_at) VALUES (?, ?, ?, ?)')
+    .bind(email, `support: ${subject}`.slice(0, 64), message, now)
+    .run();
+
+  if (env.EMAIL && typeof env.EMAIL.send === 'function') {
+    try {
+      await env.EMAIL.send({
+        from: { email: 'hello@beinghonest.here', name: 'HONEST Support' },
+        to: 'hello@beinghonest.here',
+        replyTo: email,
+        subject: `[HONEST Support] ${subject}`,
+        text: `From: ${email}\nSubject: ${subject}\n\n${message}`,
+        html: `<div style="font-family: -apple-system, sans-serif; color: #111;"><p><strong>From:</strong> ${escapeHtml(email)}</p><p><strong>Subject:</strong> ${escapeHtml(subject)}</p><pre style="white-space: pre-wrap; font-family: inherit;">${escapeHtml(message)}</pre></div>`,
+      });
+    } catch (err) {
+      console.error('[billing] Failed to forward support email:', err?.message || err);
+    }
+  }
+
+  return json({ ok: true, message: 'Message received — we will reply to your email shortly.' });
+}
+
 export { checkoutPlanConfig, resolvePlanFromProduct, parseDodoTimestamp, collectBillingIds, productIdsFromPayload };
 
 export default {
@@ -843,6 +878,7 @@ export default {
       if (url.pathname === '/api/license/verify' && request.method === 'POST') return await handleVerify(request, env);
       if (url.pathname === '/api/ai/proxy' && request.method === 'POST') return await handleAiProxy(request, env);
       if (url.pathname === '/api/enterprise' && request.method === 'POST') return await handleEnterprise(request, env);
+      if (url.pathname === '/api/support' && request.method === 'POST') return await handleSupport(request, env);
       return json({ error: 'Not found' }, 404);
     } catch (err) {
       console.error('[billing] Unhandled worker error:', err);
