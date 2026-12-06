@@ -56,6 +56,20 @@ All notable changes, improvements, and fixes across every **HONEST** release (`v
 | `v0.0.5` | `██████░░░░` 6/10 | `███████░░░` 7/10 | `█████░░░░░` 5/10 | Zero-setup global keys + Windows OCR |
 | `v0.0.2` | `████░░░░░░` 4/10 | `█████░░░░░` 5/10 | `████░░░░░░` 4/10 | One-click in-app auto-updater |
 
+### Version Progression Chart (`v0.0.2` → `v1.5.10`)
+
+```mermaid
+xychart-beta
+  title "HONEST Version Progression (Score / 10)"
+  x-axis ["v0.0.2", "v0.0.5", "v0.0.9", "v0.1.0", "v1.5.0", "v1.5.3", "v1.5.6", "v1.5.7", "v1.5.8", "v1.5.9", "v1.5.10"]
+  y-axis "Score (0-10)" 0 --> 10
+  line [4.0, 5.8, 7.0, 8.4, 8.9, 9.2, 9.4, 9.5, 9.6, 9.7, 9.9]
+  line [5.0, 6.5, 7.5, 8.5, 8.8, 9.0, 9.1, 9.3, 9.6, 9.8, 9.9]
+  line [3.5, 4.5, 5.5, 6.5, 7.8, 8.5, 8.8, 9.0, 9.2, 9.6, 9.9]
+```
+
+> Lines (top to bottom at `v1.5.10`): **Responsiveness & Speed**, **Cost Efficiency**, **Security & Reliability**.
+
 ---
 
 ## [v1.5.7](https://github.com/dhairyajangir/honest/releases/tag/v1.5.7) — Stripe Paywall, Monthly Quotas & `beinghonest.here` Launch
