@@ -60,23 +60,35 @@
       keyEl.textContent = 'No subscription ID found';
     } else {
       const qParam = params.get('subscription_id') ? 'subscription_id' : params.get('payment_id') ? 'payment_id' : 'session_id';
-      fetch(`https://api.beinghonest.here/api/checkout/session?${qParam}=${encodeURIComponent(subId)}`)
-        .then(r => r.json())
-        .then(data => {
-          if (data.licenseKey) {
-            keyEl.textContent = data.licenseKey;
-            metaEl.textContent = `Plan: ${data.plan.toUpperCase()} · ${data.remaining} / ${data.limit} requests remaining`;
-            keyEl.addEventListener('click', () => {
-              navigator.clipboard.writeText(data.licenseKey);
-              metaEl.textContent = `Copied! Paste into HONEST (${data.remaining}/${data.limit} requests)`;
-            });
-          } else {
-            keyEl.textContent = data.error || 'Pending activation — refresh in a moment';
+      const delays = [0, 1000, 1500, 2000, 2500, 3000, 3500];
+      const loadLicense = async () => {
+        let lastError = 'License is still activating. Refresh this page in a moment.';
+        for (let attempt = 0; attempt < delays.length; attempt++) {
+          if (delays[attempt]) {
+            keyEl.textContent = 'Activating your license...';
+            await new Promise(resolve => setTimeout(resolve, delays[attempt]));
           }
-        })
-        .catch(() => {
-          keyEl.textContent = 'Could not reach billing API';
-        });
+          try {
+            const res = await fetch(`https://api.beinghonest.here/api/checkout/session?${qParam}=${encodeURIComponent(subId)}`);
+            const data = await res.json().catch(() => ({}));
+            if (data.licenseKey) {
+              keyEl.textContent = data.licenseKey;
+              metaEl.textContent = `Plan: ${(data.plan || '').toUpperCase()} · ${data.remaining} / ${data.limit} requests remaining`;
+              keyEl.addEventListener('click', () => {
+                navigator.clipboard.writeText(data.licenseKey);
+                metaEl.textContent = `Copied! Paste into HONEST (${data.remaining}/${data.limit} requests)`;
+              });
+              return;
+            }
+            lastError = data.error || lastError;
+            if (res.status && res.status !== 404) break;
+          } catch {
+            lastError = 'Could not reach billing API';
+          }
+        }
+        keyEl.textContent = lastError;
+      };
+      loadLicense();
     }
   </script>
 </body>

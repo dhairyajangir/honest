@@ -97,79 +97,288 @@ async function verifyStandardWebhook(rawBody, headers, secret) {
   });
 }
 
-function getPlanConfig(env, plan) {
+const LICENSE_LOOKUP_SQL =
+  'SELECT license_key, plan, status, monthly_limit, used_this_period, period_start, period_end, stripe_customer_id, stripe_subscription_id, stripe_session_id, email FROM licenses WHERE stripe_subscription_id = ? OR stripe_session_id = ?';
+
+function checkoutPlanConfig(env, plan) {
   if (plan === 'pro') {
-    return {
-      plan: 'pro',
-      productId: env.DODO_PRODUCT_PRO,
-      limit: Number(env.PRO_LIMIT || 1000),
-    };
+    return { plan: 'pro', productId: env.DODO_PRODUCT_PRO, limit: Number(env.PRO_LIMIT || 1000) };
   }
+  if (plan === 'starter') {
+    return { plan: 'starter', productId: env.DODO_PRODUCT_STARTER, limit: Number(env.STARTER_LIMIT || 150) };
+  }
+  return null;
+}
+
+function collectBillingIds(data) {
+  const ids = [];
+  const push = value => {
+    if (typeof value === 'string' && value.trim()) ids.push(value.trim());
+  };
+  push(data?.subscription_id);
+  if (Array.isArray(data?.subscription_ids)) data.subscription_ids.forEach(push);
+  push(data?.payment_id);
+  push(data?.checkout_session_id);
+  return [...new Set(ids)];
+}
+
+function productIdsFromPayload(data) {
+  const ids = [];
+  if (typeof data?.product_id === 'string' && data.product_id.trim()) ids.push(data.product_id.trim());
+  if (Array.isArray(data?.product_cart)) {
+    for (const item of data.product_cart) {
+      if (item && typeof item.product_id === 'string' && item.product_id.trim()) ids.push(item.product_id.trim());
+    }
+  }
+  return [...new Set(ids)];
+}
+
+// Plan comes only from the Dodo product id. Checkout metadata is not a plan:
+// a paid event with no matching product must not become Starter.
+function resolvePlanFromProduct(env, data) {
+  const products = productIdsFromPayload(data);
+  if (products.length === 0) return null;
+  const proId = env.DODO_PRODUCT_PRO || '';
+  const starterId = env.DODO_PRODUCT_STARTER || '';
+  let plan = null;
+  for (const id of products) {
+    let matched = null;
+    if (proId && id === proId) matched = 'pro';
+    else if (starterId && id === starterId) matched = 'starter';
+    else return null;
+    if (plan && plan !== matched) return null;
+    plan = matched;
+  }
+  if (!plan) return null;
   return {
-    plan: 'starter',
-    productId: env.DODO_PRODUCT_STARTER,
-    limit: Number(env.STARTER_LIMIT || 150),
+    plan,
+    limit: plan === 'pro' ? Number(env.PRO_LIMIT || 1000) : Number(env.STARTER_LIMIT || 150),
   };
 }
 
-async function provisionLicenseFromDodo(env, data, fallbackPlan = 'starter') {
+function parseDodoTimestamp(value) {
+  if (value == null || value === '') return null;
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    const ms = value > 1e12 ? value : value * 1000;
+    return Math.floor(ms / 1000);
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (/^\d+$/.test(trimmed)) return parseDodoTimestamp(Number(trimmed));
+    const ms = Date.parse(trimmed);
+    if (Number.isFinite(ms)) return Math.floor(ms / 1000);
+  }
+  return null;
+}
+
+function customerOf(data) {
+  return {
+    id: data?.customer?.customer_id || data?.customer_id || '',
+    email: data?.customer?.email || data?.customer_email || '',
+  };
+}
+
+function isConstraintError(err) {
+  const msg = String(err?.message || err || '');
+  if (/UNIQUE constraint failed/i.test(msg)) return true;
+  return Boolean(err?.cause && isConstraintError(err.cause));
+}
+
+async function findLicenseById(env, id) {
+  if (!id) return null;
+  return env.DB.prepare(LICENSE_LOOKUP_SQL).bind(id, id).first();
+}
+
+async function findLicense(env, ids) {
+  for (const id of ids) {
+    const row = await findLicenseById(env, id);
+    if (row) return row;
+  }
+  return null;
+}
+
+async function linkedSubscriptionId(env, paymentId) {
+  if (!paymentId) return '';
+  try {
+    const link = await env.DB.prepare('SELECT subscription_id FROM payment_links WHERE payment_id = ?').bind(paymentId).first();
+    return link?.subscription_id || '';
+  } catch (err) {
+    console.error('[billing] payment_links is missing. Apply cloudflare-billing/schema.sql before taking live payments.', err?.message || err);
+    return '';
+  }
+}
+
+async function linkedPaymentId(env, subscriptionId) {
+  if (!subscriptionId) return '';
+  try {
+    const link = await env.DB.prepare('SELECT payment_id FROM payment_links WHERE subscription_id = ?').bind(subscriptionId).first();
+    return link?.payment_id || '';
+  } catch (err) {
+    console.error('[billing] payment_links is missing. Apply cloudflare-billing/schema.sql before taking live payments.', err?.message || err);
+    return '';
+  }
+}
+
+async function findLicenseForEvent(env, data) {
+  const direct = await findLicense(env, collectBillingIds(data));
+  if (direct) return direct;
+  const paymentId = typeof data?.payment_id === 'string' ? data.payment_id.trim() : '';
+  const subscriptionId = await linkedSubscriptionId(env, paymentId);
+  if (!subscriptionId) return null;
+  return findLicenseById(env, subscriptionId);
+}
+
+async function rememberPaymentLink(env, data) {
+  const paymentId = typeof data?.payment_id === 'string' ? data.payment_id.trim() : '';
+  if (!paymentId) return;
+  const subscriptionId = typeof data?.subscription_id === 'string' ? data.subscription_id.trim() : '';
   const now = Math.floor(Date.now() / 1000);
-  const subId = data.subscription_id || data.payment_id || '';
-  const customerId = data.customer?.customer_id || data.customer_id || '';
-  const email = data.customer?.email || data.customer_email || '';
-  const productId = data.product_id || data.product_cart?.[0]?.product_id || '';
-
-  const planName =
-    data.metadata?.plan === 'pro' || (env.DODO_PRODUCT_PRO && productId === env.DODO_PRODUCT_PRO)
-      ? 'pro'
-      : fallbackPlan;
-  const cfg = getPlanConfig(env, planName);
-
-  if (subId) {
-    const existing = await env.DB.prepare(
-      'SELECT license_key, plan, status, monthly_limit, used_this_period, period_end FROM licenses WHERE stripe_subscription_id = ? OR stripe_session_id = ?'
+  try {
+    await env.DB.prepare(
+      `INSERT INTO payment_links (payment_id, subscription_id, created_at) VALUES (?, ?, ?)
+       ON CONFLICT(payment_id) DO UPDATE SET subscription_id = excluded.subscription_id`
     )
-      .bind(subId, subId)
-      .first();
-    if (existing) return existing;
+      .bind(paymentId, subscriptionId || null, now)
+      .run();
+  } catch (err) {
+    console.error('[billing] Could not record payment_id for later refunds. Apply cloudflare-billing/schema.sql.', err?.message || err);
+  }
+}
+
+async function attachPaymentId(env, row, paymentId) {
+  if (!row || !paymentId || paymentId === row.stripe_subscription_id || row.stripe_session_id === paymentId) return row;
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare('UPDATE licenses SET stripe_session_id = ?, updated_at = ? WHERE license_key = ?')
+    .bind(paymentId, now, row.license_key)
+    .run();
+  return { ...row, stripe_session_id: paymentId, updated_at: now };
+}
+
+async function provisionActiveLicense(env, data) {
+  const status = String(data?.status || 'active').toLowerCase();
+  if (status === 'pending') {
+    console.error('[billing] Not provisioning a pending Dodo subscription.', {
+      subscription_id: data?.subscription_id || null,
+    });
+    return { ok: false, reason: 'pending' };
+  }
+
+  const plan = resolvePlanFromProduct(env, data);
+  if (!plan) {
+    console.error('[billing] Refusing to provision: Dodo product does not match DODO_PRODUCT_STARTER or DODO_PRODUCT_PRO.', {
+      product_id: data?.product_id || null,
+      subscription_id: data?.subscription_id || null,
+      payment_id: data?.payment_id || null,
+    });
+    return { ok: false, reason: 'unknown_product' };
+  }
+
+  const periodEnd = parseDodoTimestamp(data?.next_billing_date);
+  if (!periodEnd) {
+    console.error('[billing] Refusing to provision: Dodo payload has no next_billing_date. Not using a 30-day guess.', {
+      subscription_id: data?.subscription_id || null,
+    });
+    return { ok: false, reason: 'missing_period_end' };
+  }
+
+  const ids = collectBillingIds(data);
+  const subscriptionId = (typeof data?.subscription_id === 'string' && data.subscription_id.trim()) || ids[0] || '';
+  if (!subscriptionId) return { ok: false, reason: 'missing_subscription' };
+
+  const paymentId =
+    (typeof data?.payment_id === 'string' && data.payment_id.trim()) || (await linkedPaymentId(env, subscriptionId)) || '';
+  const now = Math.floor(Date.now() / 1000);
+  const existing = await findLicense(env, ids.length ? ids : [subscriptionId]);
+  const periodStart =
+    parseDodoTimestamp(data?.previous_billing_date) || existing?.period_start || parseDodoTimestamp(data?.created_at) || now;
+  const customer = customerOf(data);
+  const sessionId = paymentId && paymentId !== subscriptionId ? paymentId : existing?.stripe_session_id || null;
+
+  if (existing) {
+    await env.DB.prepare(
+      `UPDATE licenses SET plan = ?, status = 'active', monthly_limit = ?, period_start = ?, period_end = ?, stripe_subscription_id = ?, stripe_session_id = ?, updated_at = ? WHERE license_key = ?`
+    )
+      .bind(plan.plan, plan.limit, periodStart, periodEnd, existing.stripe_subscription_id || subscriptionId, sessionId, now, existing.license_key)
+      .run();
+    return {
+      ok: true,
+      created: false,
+      license: {
+        ...existing,
+        plan: plan.plan,
+        status: 'active',
+        monthly_limit: plan.limit,
+        period_start: periodStart,
+        period_end: periodEnd,
+        stripe_subscription_id: existing.stripe_subscription_id || subscriptionId,
+        stripe_session_id: sessionId,
+      },
+    };
   }
 
   const licenseKey = generateLicenseKey();
-  const periodStart = now;
-  const periodEnd = now + 30 * 86400;
-
-  await env.DB.prepare(
-    `INSERT INTO licenses (license_key, stripe_customer_id, stripe_subscription_id, stripe_session_id, email, plan, status, monthly_limit, used_this_period, period_start, period_end, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, 'active', ?, 0, ?, ?, ?, ?)`
-  )
-    .bind(
-      licenseKey,
-      customerId || null,
-      subId || null,
-      subId || null,
-      email,
-      cfg.plan,
-      cfg.limit,
-      periodStart,
-      periodEnd,
-      now,
-      now
+  try {
+    await env.DB.prepare(
+      `INSERT INTO licenses (license_key, stripe_customer_id, stripe_subscription_id, stripe_session_id, email, plan, status, monthly_limit, used_this_period, period_start, period_end, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'active', ?, 0, ?, ?, ?, ?)`
     )
-    .run();
+      .bind(
+        licenseKey,
+        customer.id || null,
+        subscriptionId,
+        sessionId,
+        customer.email,
+        plan.plan,
+        plan.limit,
+        periodStart,
+        periodEnd,
+        now,
+        now
+      )
+      .run();
+  } catch (err) {
+    if (!isConstraintError(err)) throw err;
+    const raced = await findLicense(env, [subscriptionId, paymentId].filter(Boolean));
+    if (!raced) throw err;
+    return provisionActiveLicense(env, data);
+  }
 
   return {
-    license_key: licenseKey,
-    plan: cfg.plan,
-    status: 'active',
-    monthly_limit: cfg.limit,
-    used_this_period: 0,
-    period_end: periodEnd,
+    ok: true,
+    created: true,
+    license: {
+      license_key: licenseKey,
+      plan: plan.plan,
+      status: 'active',
+      monthly_limit: plan.limit,
+      used_this_period: 0,
+      period_start: periodStart,
+      period_end: periodEnd,
+      stripe_subscription_id: subscriptionId,
+      stripe_session_id: sessionId,
+      email: customer.email,
+    },
+  };
+}
+
+function licenseResponse(row) {
+  return {
+    licenseKey: row.license_key,
+    plan: row.plan,
+    status: row.status,
+    limit: row.monthly_limit,
+    used: row.used_this_period,
+    remaining: Math.max(0, row.monthly_limit - row.used_this_period),
+    periodEnd: row.period_end,
   };
 }
 
 async function handleCheckout(request, env) {
   const body = await request.json().catch(() => ({}));
-  const cfg = getPlanConfig(env, body.plan);
+  const cfg = checkoutPlanConfig(env, body.plan);
+  if (!cfg) {
+    return json({ error: 'Unknown plan. Choose starter or pro.' }, 400);
+  }
   if (!cfg.productId) {
     return json({ error: `Dodo product ID for plan "${cfg.plan}" is not configured.` }, 500);
   }
@@ -186,16 +395,19 @@ async function handleCheckoutLookup(url, env) {
   const refId = url.searchParams.get('subscription_id') || url.searchParams.get('payment_id') || url.searchParams.get('session_id');
   if (!refId) return json({ error: 'Missing subscription_id or payment_id' }, 400);
 
-  let row = await env.DB.prepare(
-    'SELECT license_key, plan, status, monthly_limit, used_this_period, period_end, email FROM licenses WHERE stripe_subscription_id = ? OR stripe_session_id = ?'
-  )
-    .bind(refId, refId)
-    .first();
+  let row = await findLicenseById(env, refId);
 
   if (!row && env.DODO_API_KEY && refId.startsWith('sub_')) {
-    const sub = await dodoRequest(env, 'GET', `/subscriptions/${encodeURIComponent(refId)}`).catch(() => null);
-    if (sub && (sub.status === 'active' || sub.status === 'pending')) {
-      row = await provisionLicenseFromDodo(env, sub);
+    const sub = await dodoRequest(env, 'GET', `/subscriptions/${encodeURIComponent(refId)}`).catch(err => {
+      console.error('[billing] Dodo subscription lookup failed.', err?.message || err);
+      return null;
+    });
+    const subStatus = String(sub?.status || '').toLowerCase();
+    if (sub && subStatus === 'pending') {
+      console.error('[billing] Not provisioning a pending Dodo subscription.', { subscription_id: refId });
+    } else if (sub && subStatus === 'active') {
+      const result = await provisionActiveLicense(env, sub);
+      if (result.ok) row = result.license;
     }
   }
 
@@ -203,50 +415,147 @@ async function handleCheckoutLookup(url, env) {
     return json({ error: 'License not ready yet. Please refresh in a few seconds.' }, 404);
   }
 
-  return json({
-    licenseKey: row.license_key,
-    plan: row.plan,
-    status: row.status,
-    limit: row.monthly_limit,
-    used: row.used_this_period,
-    remaining: Math.max(0, row.monthly_limit - row.used_this_period),
-    periodEnd: row.period_end,
-  });
+  return json(licenseResponse(row));
+}
+
+const SUSPEND_STATUS = {
+  'subscription.cancelled': 'canceled',
+  'subscription.expired': 'expired',
+  'subscription.failed': 'failed',
+  'subscription.on_hold': 'on_hold',
+  'subscription.past_due': 'past_due',
+  'subscription.paused': 'paused',
+  'payment.failed': 'past_due',
+};
+
+async function setLicenseStatus(env, data, status) {
+  const row = await findLicenseForEvent(env, data);
+  if (!row) {
+    console.error(`[billing] ${status} event did not match a license.`, { ids: collectBillingIds(data) });
+    return null;
+  }
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare('UPDATE licenses SET status = ?, updated_at = ? WHERE license_key = ?').bind(status, now, row.license_key).run();
+  return { ...row, status, updated_at: now };
 }
 
 async function handleWebhook(request, env) {
+  if (!env.DODO_WEBHOOK_SECRET) {
+    console.error('[billing] DODO_WEBHOOK_SECRET is not set. Refusing the webhook until the Cloudflare secret is configured.');
+    return json({ error: 'Webhook secret is not configured' }, 500);
+  }
+
   const rawBody = await request.text();
   const valid = await verifyStandardWebhook(rawBody, request.headers, env.DODO_WEBHOOK_SECRET);
   if (!valid) {
     return json({ error: 'Invalid Dodo webhook signature' }, 401);
   }
 
-  const event = JSON.parse(rawBody);
+  let event;
+  try {
+    event = JSON.parse(rawBody);
+  } catch {
+    return json({ error: 'Invalid JSON' }, 400);
+  }
   const data = event.data || {};
   const now = Math.floor(Date.now() / 1000);
-  const subId = data.subscription_id || data.payment_id || '';
 
-  if (event.type === 'subscription.active' || event.type === 'payment.succeeded') {
-    await provisionLicenseFromDodo(env, data);
-  } else if (event.type === 'subscription.renewed' && subId) {
+  if (event.type === 'payment.succeeded') {
+    await rememberPaymentLink(env, data);
+    const existing = await findLicenseForEvent(env, data);
+    if (existing) {
+      const paymentId = typeof data.payment_id === 'string' ? data.payment_id.trim() : '';
+      await attachPaymentId(env, existing, paymentId);
+      return json({ received: true, created: false, licenseKey: existing.license_key });
+    }
+    const plan = resolvePlanFromProduct(env, data);
+    if (!plan) {
+      console.log('[billing] payment.succeeded has no configured product. Not creating a license; waiting for subscription.active.', {
+        payment_id: data.payment_id || null,
+        subscription_id: data.subscription_id || null,
+      });
+      return json({ received: true, deferred: true });
+    }
+    const result = await provisionActiveLicense(env, { ...data, status: data.status || 'active' });
+    if (!result.ok) return json({ received: true, error: result.reason });
+    return json({ received: true, created: result.created, licenseKey: result.license.license_key });
+  }
+
+  if (event.type === 'subscription.active') {
+    const result = await provisionActiveLicense(env, data);
+    if (!result.ok) return json({ received: true, error: result.reason });
+    return json({ received: true, created: result.created, licenseKey: result.license.license_key });
+  }
+
+  if (event.type === 'subscription.renewed') {
+    const row = await findLicenseForEvent(env, data);
+    const periodEnd = parseDodoTimestamp(data.next_billing_date);
+    if (!row) {
+      console.error('[billing] subscription.renewed did not match a license.', { subscription_id: data.subscription_id || null });
+      return json({ received: true, error: 'license_not_found' });
+    }
+    if (!periodEnd) {
+      console.error('[billing] subscription.renewed is missing next_billing_date. Usage was not reset and period_end was left unchanged.', {
+        subscription_id: data.subscription_id || null,
+      });
+      return json({ received: true, error: 'missing_period_end' });
+    }
+    const periodStart = parseDodoTimestamp(data.previous_billing_date) || now;
     await env.DB.prepare(
-      `UPDATE licenses SET status = 'active', used_this_period = 0, period_start = ?, period_end = ?, updated_at = ?
-       WHERE stripe_subscription_id = ?`
+      `UPDATE licenses SET status = 'active', used_this_period = 0, period_start = ?, period_end = ?, updated_at = ? WHERE license_key = ?`
     )
-      .bind(now, now + 30 * 86400, now, subId)
+      .bind(periodStart, periodEnd, now, row.license_key)
       .run();
-  } else if (
-    (event.type === 'subscription.cancelled' ||
-      event.type === 'subscription.expired' ||
-      event.type === 'subscription.on_hold' ||
-      event.type === 'subscription.failed') &&
-    subId
-  ) {
-    await env.DB.prepare(
-      `UPDATE licenses SET status = 'canceled', updated_at = ? WHERE stripe_subscription_id = ?`
-    )
-      .bind(now, subId)
+    return json({ received: true, licenseKey: row.license_key, periodEnd });
+  }
+
+  if (event.type === 'subscription.plan_changed') {
+    const plan = resolvePlanFromProduct(env, data);
+    const row = await findLicenseForEvent(env, data);
+    if (!row) {
+      console.error('[billing] subscription.plan_changed did not match a license.', { subscription_id: data.subscription_id || null });
+      return json({ received: true, error: 'license_not_found' });
+    }
+    if (!plan) {
+      console.error('[billing] subscription.plan_changed product does not match a configured plan. Leaving the current cap.', {
+        product_id: data.product_id || null,
+        subscription_id: data.subscription_id || null,
+      });
+      return json({ received: true, error: 'unknown_product' });
+    }
+    const periodEnd = parseDodoTimestamp(data.next_billing_date) || row.period_end;
+    await env.DB.prepare('UPDATE licenses SET plan = ?, monthly_limit = ?, period_end = ?, updated_at = ? WHERE license_key = ?')
+      .bind(plan.plan, plan.limit, periodEnd, now, row.license_key)
       .run();
+    return json({ received: true, licenseKey: row.license_key, plan: plan.plan, limit: plan.limit });
+  }
+
+  if (event.type === 'subscription.unpaused') {
+    const row = await findLicenseForEvent(env, data);
+    if (!row) {
+      console.error('[billing] subscription.unpaused did not match a license.', { subscription_id: data.subscription_id || null });
+      return json({ received: true, error: 'license_not_found' });
+    }
+    const periodEnd = parseDodoTimestamp(data.next_billing_date) || row.period_end;
+    await env.DB.prepare(`UPDATE licenses SET status = 'active', period_end = ?, updated_at = ? WHERE license_key = ?`)
+      .bind(periodEnd, now, row.license_key)
+      .run();
+    return json({ received: true, licenseKey: row.license_key });
+  }
+
+  if (event.type === 'refund.succeeded') {
+    await rememberPaymentLink(env, data);
+    if (data.is_partial === true) {
+      console.error('[billing] Partial refund left the license active.', { payment_id: data.payment_id || null, refund_id: data.refund_id || null });
+      return json({ received: true, partialRefund: true });
+    }
+    const row = await setLicenseStatus(env, data, 'canceled');
+    return json({ received: true, revoked: Boolean(row), licenseKey: row?.license_key || null });
+  }
+
+  if (SUSPEND_STATUS[event.type]) {
+    const row = await setLicenseStatus(env, data, SUSPEND_STATUS[event.type]);
+    return json({ received: true, status: SUSPEND_STATUS[event.type], licenseKey: row?.license_key || null });
   }
 
   return json({ received: true });
@@ -356,6 +665,8 @@ async function handleEnterprise(request, env) {
     .run();
   return json({ ok: true, message: 'Request received. We will reach out shortly.' });
 }
+
+export { checkoutPlanConfig, resolvePlanFromProduct, parseDodoTimestamp, collectBillingIds, productIdsFromPayload };
 
 export default {
   async fetch(request, env) {
