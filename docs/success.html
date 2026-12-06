@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HONEST — Your License Key</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&amp;family=Geist+Mono:wght@400..700&amp;display=swap">
+  <link rel="stylesheet" href="style.css?v=4">
+  <style>
+    .success-wrap {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+      text-align: center;
+    }
+    .license-box {
+      margin: 24px 0 16px;
+      padding: 16px 22px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(17, 19, 24, 0.9);
+      font-family: "Geist Mono", ui-monospace, monospace;
+      font-size: 20px;
+      letter-spacing: 0.08em;
+      color: #f5f5f5;
+      cursor: pointer;
+    }
+    .meta-line {
+      color: #a1a1aa;
+      font-size: 13px;
+      margin-bottom: 24px;
+    }
+    .back-link {
+      color: #e5ded1;
+      font-size: 13px;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  </style>
+</head>
+<body>
+  <main class="success-wrap">
+    <p class="eyebrow">SUBSCRIPTION ACTIVE</p>
+    <h1 style="font-size: clamp(32px, 5vw, 52px); margin: 12px 0;">You're in.</h1>
+    <p class="subtitle">Paste this license key inside HONEST to unlock your monthly quota.</p>
+    <div id="license-key" class="license-box" title="Click to copy">Loading your key...</div>
+    <p id="license-meta" class="meta-line"></p>
+    <a class="back-link" href="./index.html">Back to beinghonest.here</a>
+  </main>
+  <script>
+    const keyEl = document.getElementById('license-key');
+    const metaEl = document.getElementById('license-meta');
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get('session_id');
+    if (!sessionId) {
+      keyEl.textContent = 'No session ID found';
+    } else {
+      fetch(`https://api.beinghonest.here/api/checkout/session?session_id=${encodeURIComponent(sessionId)}`)
+        .then(r => r.json())
+        .then(data => {
+          if (data.licenseKey) {
+            keyEl.textContent = data.licenseKey;
+            metaEl.textContent = `Plan: ${data.plan.toUpperCase()} · ${data.remaining} / ${data.limit} requests remaining`;
+            keyEl.addEventListener('click', () => {
+              navigator.clipboard.writeText(data.licenseKey);
+              metaEl.textContent = `Copied! Paste into HONEST (${data.remaining}/${data.limit} requests)`;
+            });
+          } else {
+            keyEl.textContent = data.error || 'Pending activation — refresh in a moment';
+          }
+        })
+        .catch(() => {
+          keyEl.textContent = 'Could not reach billing API';
+        });
+    }
+  </script>
+</body>
+</html>
