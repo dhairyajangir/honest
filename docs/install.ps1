@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 
-$SetupUrl = "https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.9/honest-1.5.9.Setup.exe"
-$TmpExe = Join-Path $env:TEMP "honest-1.5.9.Setup.exe"
+$SetupUrl = "https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.10/honest-1.5.10.Setup.exe"
+$TmpExe = Join-Path $env:TEMP "honest-1.5.10.Setup.exe"
 
 Write-Host "Downloading HONEST for Windows..."
 Invoke-WebRequest -Uri $SetupUrl -OutFile $TmpExe -UseBasicParsing
