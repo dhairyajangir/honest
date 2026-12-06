@@ -114,3 +114,41 @@ jobs:
             sleep 5
           done
           exit 1
+
+      - name: Update Homebrew Cask (optional)
+        if: matrix.platform == 'darwin' && secrets.HOMEBREW_TAP_TOKEN != ''
+        shell: bash
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          DMG=$(ls release-assets/*-arm64.dmg | head -n 1)
+          if [ -z "$DMG" ]; then exit 0; fi
+          SHA=$(shasum -a 256 "$DMG" | awk '{print $1}')
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/dhairyajangir/homebrew-tap.git" /tmp/tap
+          cat <<EOF > /tmp/tap/Casks/honest.rb
+          cask "honest" do
+            version "${VER}"
+            sha256 "${SHA}"
+
+            url "https://github.com/dhairyajangir/honest/releases/download/v#{version}/honest-#{version}-arm64.dmg"
+            name "HONEST"
+            desc "Minimal stealth AI assistant for macOS"
+            homepage "https://beinghonest.here/"
+
+            depends_on arch: :arm64
+
+            app "honest.app"
+
+            zap trash: [
+              "~/Library/Application Support/honest",
+              "~/Library/Application Support/honest-config",
+            ]
+          end
+          EOF
+          cd /tmp/tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/honest.rb
+          git diff --cached --quiet || (git commit -m "Update honest cask to v${VER}" && git push origin main)
