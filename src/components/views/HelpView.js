@@ -265,6 +265,17 @@ export class HelpView extends LitElement {
                     </div>
 
                     <section class="surface">
+                        <div class="surface-title">Support &amp; Contact</div>
+                        <div class="shortcut-row" style="margin-bottom: 12px;">
+                            <span class="shortcut-label">Need help with billing, license keys, or an issue? Reach us at <strong>hello@beinghonest.here</strong>.</span>
+                        </div>
+                        <div class="action-row" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                            <button class="link-button" @click=${() => this._open('https://beinghonest.here/#support')}>Get Support</button>
+                            <button class="link-button" @click=${() => this._open('mailto:hello@beinghonest.here?subject=HONEST%20Support')}>Email hello@beinghonest.here</button>
+                        </div>
+                    </section>
+
+                    <section class="surface">
                         <div class="surface-title">Keyboard Shortcuts</div>
                         <div class="shortcut-grid">
                             ${shortcutRows.map(
