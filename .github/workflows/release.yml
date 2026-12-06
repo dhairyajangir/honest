@@ -116,11 +116,15 @@ jobs:
           exit 1
 
       - name: Update Homebrew Cask (optional)
-        if: matrix.platform == 'darwin' && secrets.HOMEBREW_TAP_TOKEN != ''
+        if: matrix.platform == 'darwin'
         shell: bash
         env:
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
+          if [ -z "$HOMEBREW_TAP_TOKEN" ]; then
+            echo "HOMEBREW_TAP_TOKEN not set; skipping Homebrew tap update."
+            exit 0
+          fi
           TAG="${{ github.event.inputs.tag || github.ref_name }}"
           VER="${TAG#v}"
           DMG=$(ls release-assets/*-arm64.dmg | head -n 1)
