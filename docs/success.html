@@ -51,6 +51,40 @@
       text-decoration: underline;
       text-underline-offset: 4px;
     }
+    .lost-key {
+      width: min(420px, 100%);
+      margin-top: 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .lost-key p {
+      margin: 0;
+      text-align: center;
+    }
+    .lost-key input,
+    .lost-key button {
+      font: inherit;
+      height: 42px;
+      border-radius: 8px;
+      padding: 0 14px;
+    }
+    .lost-key input {
+      background: rgba(17, 19, 24, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f5f5f5;
+    }
+    .lost-key button {
+      background: #f5f5f5;
+      color: #090909;
+      border: 0;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lost-key button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
   </style>
 </head>
 <body>
@@ -61,6 +95,12 @@
     <div id="license-key" class="license-box">Activating your license...</div>
     <p id="license-meta" class="meta-line"></p>
     <a id="action-link" class="back-link" href="./index.html">Back to beinghonest.here</a>
+    <form id="lost-key" class="lost-key">
+      <p class="meta-line">Lost your license key?</p>
+      <input type="email" name="email" required autocomplete="email" placeholder="Email you used at checkout" maxlength="254">
+      <button type="submit">Email it to me</button>
+      <p id="lost-key-status" class="meta-line" role="status"></p>
+    </form>
   </main>
   <script>
     const eyebrowEl = document.getElementById('status-eyebrow');
@@ -157,6 +197,30 @@
       };
       loadLicense();
     }
+
+    const lostKeyForm = document.getElementById('lost-key');
+    const lostKeyStatus = document.getElementById('lost-key-status');
+    lostKeyForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = lostKeyForm.querySelector('button');
+      button.disabled = true;
+      lostKeyStatus.textContent = 'Checking...';
+      try {
+        const res = await fetch('https://api.beinghonest.here/api/license/resend', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: lostKeyForm.email.value.trim() }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 429) lostKeyStatus.textContent = data.error || 'Too many requests. Try again in a little while.';
+        else if (!res.ok) lostKeyStatus.textContent = data.error || 'Could not reach billing API.';
+        else lostKeyStatus.textContent = data.message || "If a license exists for that email, we've sent it.";
+      } catch {
+        lostKeyStatus.textContent = 'Could not reach billing API.';
+      } finally {
+        button.disabled = false;
+      }
+    });
   </script>
 </body>
 </html>

@@ -390,16 +390,11 @@ function redactLicense(message, licenseKey) {
 }
 
 function renderLicenseEmail(license, siteUrl) {
-  const planLabel = String(license?.plan || 'starter')
-    .toUpperCase()
-    .replace(/[\r\n]+/g, ' ')
-    .trim();
+  const planLabel = String(license?.plan || 'starter').toUpperCase().trim();
   const limit = Number(license?.monthly_limit || 150);
   const key = String(license?.license_key || '');
-  const safeSite = String(siteUrl || 'https://beinghonest.here')
-    .replace(/[\r\n]+/g, '')
-    .replace(/\/$/, '');
-  const subject = `Your HONEST ${planLabel} License Key`.replace(/[\r\n]+/g, ' ');
+  const safeSite = String(siteUrl || 'https://beinghonest.here').replace(/\/$/, '');
+  const subject = `Your HONEST ${planLabel} License Key`;
   const text = [
     'Thank you for subscribing to HONEST.',
     '',
@@ -431,32 +426,164 @@ function renderLicenseEmail(license, siteUrl) {
   return { subject, text, html };
 }
 
-async function sendLicenseEmail(env, license) {
-  if (!env.EMAIL || typeof env.EMAIL.send !== 'function') {
-    return { sent: false, reason: 'EMAIL binding is not configured' };
+const GMAIL_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+const GMAIL_SEND_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
+const GMAIL_FROM = 'HONEST <hello@beinghonest.here>';
+const GMAIL_REPLY_TO = 'hello@beinghonest.here';
+const RESEND_MESSAGE = "If a license exists for that email, we've sent it.";
+const RESEND_LIMIT = 3;
+const RESEND_WINDOW_SEC = 60 * 60;
+
+const gmailTokenCache = { accessToken: '', expiresAt: 0 };
+
+function resetGmailTokenCache() {
+  gmailTokenCache.accessToken = '';
+  gmailTokenCache.expiresAt = 0;
+}
+
+function gmailSecretsReady(env) {
+  return Boolean(env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.GMAIL_REFRESH_TOKEN);
+}
+
+function assertHeaderValue(value, name) {
+  const text = String(value ?? '');
+  if (/[\r\n]/.test(text)) {
+    throw new Error(`Refusing ${name} header: value contains CR or LF`);
   }
+  return text;
+}
+
+function encodeRfc2047(value) {
+  const text = assertHeaderValue(value, 'header');
+  if (/^[\t\x20-\x7E]*$/.test(text)) return text;
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return `=?UTF-8?B?${btoa(bin)}?=`;
+}
+
+function formatFromHeader(from) {
+  const raw = assertHeaderValue(from, 'From');
+  const match = raw.match(/^(.*)<([^<>]+)>\s*$/);
+  if (!match) return encodeRfc2047(raw);
+  const name = match[1].trim();
+  const addr = assertHeaderValue(match[2].trim(), 'From');
+  if (!name) return addr;
+  const encodedName = encodeRfc2047(name);
+  if (encodedName.startsWith('=?')) return `${encodedName} <${addr}>`;
+  if (/[",]/.test(encodedName)) return `"${encodedName.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}" <${addr}>`;
+  return `${encodedName} <${addr}>`;
+}
+
+function bytesToBase64Url(bytes) {
+  let bin = '';
+  const size = 0x8000;
+  for (let i = 0; i < bytes.length; i += size) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + size));
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function crlf(text) {
+  return String(text ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\n/g, '\r\n');
+}
+
+function buildRawMime({ to, subject, text, html, replyTo = GMAIL_REPLY_TO, from = GMAIL_FROM }) {
+  const boundary = `b_${bytesToBase64Url(crypto.getRandomValues(new Uint8Array(18)))}`;
+  const headers = [
+    `From: ${formatFromHeader(from)}`,
+    `To: ${assertHeaderValue(to, 'To')}`,
+    `Reply-To: ${assertHeaderValue(replyTo, 'Reply-To')}`,
+    `Subject: ${encodeRfc2047(assertHeaderValue(subject, 'Subject'))}`,
+    `Date: ${new Date().toUTCString().replace(/GMT$/, '+0000')}`,
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+  ];
+  const parts = [
+    ['text/plain', text],
+    ['text/html', html],
+  ].map(([type, body]) =>
+    [`--${boundary}`, `Content-Type: ${type}; charset=UTF-8`, 'Content-Transfer-Encoding: 8bit', '', crlf(body)].join('\r\n')
+  );
+  const raw = `${headers.join('\r\n')}\r\n\r\n${parts.join('\r\n')}\r\n--${boundary}--\r\n`;
+  return bytesToBase64Url(new TextEncoder().encode(raw));
+}
+
+async function getGmailAccessToken(env) {
+  const now = Date.now();
+  if (gmailTokenCache.accessToken && gmailTokenCache.expiresAt - 60_000 > now) {
+    return gmailTokenCache.accessToken;
+  }
+  const body = new URLSearchParams({
+    client_id: env.GMAIL_CLIENT_ID,
+    client_secret: env.GMAIL_CLIENT_SECRET,
+    refresh_token: env.GMAIL_REFRESH_TOKEN,
+    grant_type: 'refresh_token',
+  });
+  const res = await fetch(GMAIL_TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: body.toString(),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.access_token) {
+    const detail = data.error_description || data.error || `Gmail token exchange failed (${res.status})`;
+    throw new Error(String(detail).slice(0, 300));
+  }
+  const expiresIn = Number(data.expires_in);
+  gmailTokenCache.accessToken = data.access_token;
+  gmailTokenCache.expiresAt = now + (Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn : 3600) * 1000;
+  return gmailTokenCache.accessToken;
+}
+
+async function sendGmailMessage(env, { to, subject, text, html, replyTo, from, licenseKey }) {
+  if (!gmailSecretsReady(env)) {
+    return { sent: false, reason: 'Gmail secrets are not configured' };
+  }
+  try {
+    const raw = buildRawMime({ to, subject, text, html, replyTo, from });
+    const token = await getGmailAccessToken(env);
+    const res = await fetch(GMAIL_SEND_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ raw }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) resetGmailTokenCache();
+    if (!res.ok) {
+      const message = data?.error?.message || data?.error_description || `Gmail send failed (${res.status})`;
+      throw new Error(message);
+    }
+    return { sent: true, messageId: data.id || null };
+  } catch (err) {
+    return { sent: false, reason: redactLicense(err?.message || err, licenseKey) };
+  }
+}
+
+async function sendLicenseEmail(env, license) {
   const to = typeof license?.email === 'string' ? license.email.trim() : '';
   if (!to || /[\r\n]/.test(to) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
     return { sent: false, reason: 'missing_customer_email' };
   }
-
+  if (!gmailSecretsReady(env)) {
+    return { sent: false, reason: 'Gmail secrets are not configured' };
+  }
   const siteUrl = (env.SITE_URL || 'https://beinghonest.here').replace(/\/$/, '');
   const rendered = renderLicenseEmail(license, siteUrl);
-  try {
-    const result = await env.EMAIL.send({
-      from: { email: 'hello@beinghonest.here', name: 'HONEST' },
-      to,
-      replyTo: 'hello@beinghonest.here',
-      subject: rendered.subject,
-      text: rendered.text,
-      html: rendered.html,
-    });
-    return { sent: true, messageId: result?.messageId || null };
-  } catch (err) {
-    const reason = redactLicense(err?.message || err, license?.license_key);
-    console.error('[billing] Failed to send license email:', reason);
-    return { sent: false, reason };
-  }
+  const result = await sendGmailMessage(env, {
+    to,
+    subject: rendered.subject,
+    text: rendered.text,
+    html: rendered.html,
+    replyTo: GMAIL_REPLY_TO,
+    from: GMAIL_FROM,
+    licenseKey: license?.license_key,
+  });
+  if (!result.sent) console.error('[billing] Failed to send license email:', result.reason);
+  return result;
 }
 
 async function recordLicenseEmailError(env, licenseKey, message) {
@@ -509,9 +636,9 @@ async function deliverLicenseEmail(env, license) {
       .run();
     if (!claim.meta?.changes) return;
 
-    if (!env.EMAIL || typeof env.EMAIL.send !== 'function') {
-      console.error('[billing] Skipping license email: EMAIL binding is not configured.');
-      await recordLicenseEmailError(env, licenseKey, 'EMAIL binding is not configured');
+    if (!gmailSecretsReady(env)) {
+      console.error('[billing] Skipping license email: GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, or GMAIL_REFRESH_TOKEN is not set.');
+      await recordLicenseEmailError(env, licenseKey, 'Gmail secrets are not configured');
       return;
     }
 
@@ -537,6 +664,103 @@ async function deliverLicenseEmail(env, license) {
       );
     }
   }
+}
+
+function clientIp(request) {
+  const cf = request.headers.get('CF-Connecting-IP');
+  if (cf && cf.trim() && !/[\r\n]/.test(cf)) return cf.trim().slice(0, 64);
+  const forwarded = request.headers.get('X-Forwarded-For');
+  if (forwarded) {
+    const ip = forwarded.split(',')[0].trim();
+    if (ip && !/[\r\n]/.test(ip)) return ip.slice(0, 64);
+  }
+  return 'unknown';
+}
+
+async function rememberResend(env, license, result) {
+  const now = Math.floor(Date.now() / 1000);
+  const email = typeof license.email === 'string' ? license.email.trim() : '';
+  if (result.sent) {
+    await env.DB.prepare(
+      `INSERT INTO license_emails (license_key, email, sent_at, last_error, updated_at)
+       VALUES (?, ?, ?, NULL, ?)
+       ON CONFLICT(license_key) DO UPDATE SET
+         email = excluded.email,
+         sent_at = excluded.sent_at,
+         last_error = NULL,
+         updated_at = excluded.updated_at`
+    )
+      .bind(license.license_key, email, now, now)
+      .run();
+    return;
+  }
+  await env.DB.prepare(
+    `INSERT INTO license_emails (license_key, email, sent_at, last_error, updated_at)
+     VALUES (?, ?, NULL, ?, ?)
+     ON CONFLICT(license_key) DO UPDATE SET
+       email = excluded.email,
+       last_error = excluded.last_error,
+       updated_at = excluded.updated_at`
+  )
+    .bind(license.license_key, email, redactLicense(result.reason, license.license_key), now)
+    .run();
+}
+
+async function resendIsLimited(env, email, ip) {
+  const now = Math.floor(Date.now() / 1000);
+  const windowStart = now - RESEND_WINDOW_SEC;
+  const buckets = [`email:${email.toLowerCase()}`, `ip:${ip}`];
+  for (const bucket of buckets) {
+    const row = await env.DB.prepare(
+      'SELECT COUNT(*) AS n FROM license_resend_attempts WHERE bucket = ? AND created_at > ?'
+    )
+      .bind(bucket, windowStart)
+      .first();
+    if (Number(row?.n || 0) >= RESEND_LIMIT) return true;
+  }
+  for (const bucket of buckets) {
+    await env.DB.prepare('INSERT INTO license_resend_attempts (bucket, created_at) VALUES (?, ?)').bind(bucket, now).run();
+  }
+  await env.DB.prepare('DELETE FROM license_resend_attempts WHERE created_at <= ?').bind(windowStart).run();
+  return false;
+}
+
+async function handleLicenseResend(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const email = typeof body.email === 'string' ? body.email.trim() : '';
+  if (!email || email.length > 254 || /[\r\n]/.test(email) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return json({ error: 'Valid email is required' }, 400);
+  }
+
+  try {
+    if (await resendIsLimited(env, email, clientIp(request))) {
+      return json({ error: 'Too many requests. Try again in a little while.' }, 429);
+    }
+  } catch (err) {
+    console.error('[billing] License resend rate limit failed. Apply cloudflare-billing/schema.sql.', err?.message || err);
+    return json({ message: RESEND_MESSAGE });
+  }
+
+  try {
+    const found = await env.DB.prepare(
+      `SELECT license_key, email, plan, status, monthly_limit FROM licenses WHERE lower(email) = lower(?) AND status = 'active'`
+    )
+      .bind(email)
+      .all();
+    for (const row of found?.results || []) {
+      const to = typeof row.email === 'string' ? row.email.trim() : '';
+      if (!to || to.toLowerCase() !== email.toLowerCase()) continue;
+      const result = await sendLicenseEmail(env, row);
+      try {
+        await rememberResend(env, row, result);
+      } catch (err) {
+        console.error('[billing] Could not record license resend. Apply cloudflare-billing/schema.sql.', err?.message || err);
+      }
+    }
+  } catch (err) {
+    console.error('[billing] License resend failed.', redactLicense(err?.message || err, ''));
+  }
+  return json({ message: RESEND_MESSAGE });
 }
 
 function licenseResponse(row) {
@@ -945,20 +1169,15 @@ async function handleSupport(request, env) {
     .bind(email, `support: ${subject}`.slice(0, 64), message, now)
     .run();
 
-  if (env.EMAIL && typeof env.EMAIL.send === 'function') {
-    try {
-      await env.EMAIL.send({
-        from: { email: 'hello@beinghonest.here', name: 'HONEST Support' },
-        to: 'hello@beinghonest.here',
-        replyTo: email,
-        subject: `[HONEST Support] ${subject}`,
-        text: `From: ${email}\nSubject: ${subject}\n\n${message}`,
-        html: `<div style="font-family: -apple-system, sans-serif; color: #111;"><p><strong>From:</strong> ${escapeHtml(email)}</p><p><strong>Subject:</strong> ${escapeHtml(subject)}</p><pre style="white-space: pre-wrap; font-family: inherit;">${escapeHtml(message)}</pre></div>`,
-      });
-    } catch (err) {
-      console.error('[billing] Failed to forward support email:', err?.message || err);
-    }
-  }
+  const forwarded = await sendGmailMessage(env, {
+    to: 'hello@beinghonest.here',
+    replyTo: email,
+    from: 'HONEST Support <hello@beinghonest.here>',
+    subject: `[HONEST Support] ${subject}`,
+    text: `From: ${email}\nSubject: ${subject}\n\n${message}`,
+    html: `<div style="font-family: -apple-system, sans-serif; color: #111;"><p><strong>From:</strong> ${escapeHtml(email)}</p><p><strong>Subject:</strong> ${escapeHtml(subject)}</p><pre style="white-space: pre-wrap; font-family: inherit;">${escapeHtml(message)}</pre></div>`,
+  });
+  if (!forwarded.sent) console.error('[billing] Failed to forward support email:', forwarded.reason);
 
   return json({ ok: true, message: 'Message received — we will reply to your email shortly.' });
 }
@@ -971,6 +1190,8 @@ export {
   productIdsFromPayload,
   escapeHtml,
   renderLicenseEmail,
+  buildRawMime,
+  resetGmailTokenCache,
 };
 
 export default {
@@ -985,6 +1206,7 @@ export default {
       if (url.pathname === '/api/checkout/session' && request.method === 'GET') return await handleCheckoutLookup(url, env);
       if (url.pathname === '/api/webhook' && request.method === 'POST') return await handleWebhook(request, env);
       if (url.pathname === '/api/license/verify' && request.method === 'POST') return await handleVerify(request, env);
+      if (url.pathname === '/api/license/resend' && request.method === 'POST') return await handleLicenseResend(request, env);
       if (url.pathname === '/api/ai/proxy' && request.method === 'POST') return await handleAiProxy(request, env);
       if (url.pathname === '/api/enterprise' && request.method === 'POST') return await handleEnterprise(request, env);
       if (url.pathname === '/api/support' && request.method === 'POST') return await handleSupport(request, env);

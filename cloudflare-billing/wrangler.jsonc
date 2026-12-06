@@ -17,12 +17,6 @@
 			"remote": true
 		}
 	],
-	"send_email": [
-		{
-			"name": "EMAIL",
-			"allowed_sender_addresses": ["hello@beinghonest.here"]
-		}
-	],
 	"vars": {
 		"DODO_ENV": "test",
 		"SITE_URL": "https://beinghonest.here",

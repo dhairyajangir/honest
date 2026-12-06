@@ -47,3 +47,11 @@ CREATE TABLE IF NOT EXISTS license_emails (
   last_error TEXT,
   updated_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS license_resend_attempts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  bucket TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_license_resend_bucket ON license_resend_attempts (bucket, created_at);

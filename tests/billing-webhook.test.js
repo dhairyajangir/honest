@@ -12,6 +12,7 @@ function createDb() {
     const licenses = [];
     const links = [];
     const emails = [];
+    const attempts = [];
 
     function licenseById(id) {
         return licenses.find(row => row.stripe_subscription_id === id || row.stripe_session_id === id) || null;
@@ -25,11 +26,48 @@ function createDb() {
                     if (compact.includes('FROM license_emails')) {
                         return emails.find(row => row.license_key === args[0]) || null;
                     }
-                    if (compact.startsWith('INSERT INTO license_emails')) {
+                    if (compact.startsWith('INSERT INTO license_emails') && compact.includes('DO NOTHING')) {
                         const [license_key, email, updated_at] = args;
                         if (!emails.some(row => row.license_key === license_key)) {
                             emails.push({ license_key, email, sent_at: null, last_error: null, updated_at });
                         }
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.startsWith('INSERT INTO license_emails') && compact.includes('sent_at = excluded.sent_at')) {
+                        const [license_key, email, sent_at, updated_at] = args;
+                        const row = emails.find(item => item.license_key === license_key);
+                        if (row) Object.assign(row, { email, sent_at, last_error: null, updated_at });
+                        else emails.push({ license_key, email, sent_at, last_error: null, updated_at });
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.startsWith('INSERT INTO license_emails') && compact.includes('last_error = excluded.last_error')) {
+                        const [license_key, email, last_error, updated_at] = args;
+                        const row = emails.find(item => item.license_key === license_key);
+                        if (row) Object.assign(row, { email, last_error, updated_at });
+                        else emails.push({ license_key, email, sent_at: null, last_error, updated_at });
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.startsWith('SELECT COUNT(*) AS n FROM license_resend_attempts')) {
+                        const [bucket, windowStart] = args;
+                        return { n: attempts.filter(row => row.bucket === bucket && row.created_at > windowStart).length };
+                    }
+                    if (compact.startsWith('INSERT INTO license_resend_attempts')) {
+                        attempts.push({ bucket: args[0], created_at: args[1] });
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.startsWith('DELETE FROM license_resend_attempts')) {
+                        const cutoff = args[0];
+                        for (let i = attempts.length - 1; i >= 0; i--) {
+                            if (attempts[i].created_at <= cutoff) attempts.splice(i, 1);
+                        }
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.includes('lower(email)')) {
+                        const email = String(args[0] || '').toLowerCase();
+                        const matches = licenses.filter(row => String(row.email || '').toLowerCase() === email && row.status === 'active');
+                        return mode === 'all' ? matches : matches[0] || null;
+                    }
+                    if (compact.startsWith('INSERT INTO enterprise_requests')) {
                         return { meta: { changes: 1 } };
                     }
                     if (compact.includes("last_error = 'sending'")) {
@@ -162,12 +200,16 @@ function createDb() {
                         const result = exec('run');
                         return result && result.meta ? result : { meta: { changes: 1 } };
                     },
+                    async all() {
+                        const result = exec('all');
+                        return { results: Array.isArray(result) ? result : result ? [result] : [] };
+                    },
                 };
             },
         };
     }
 
-    return { prepare, licenses, links, emails };
+    return { prepare, licenses, links, emails, attempts };
 }
 
 function testEnv(db = createDb()) {
@@ -475,10 +517,81 @@ test('success page retries license lookup', () => {
     assert.match(html, /for \(let attempt = 0; attempt < delays\.length; attempt\+\+\)/);
     assert.match(html, /Activating your license/);
     assert.match(html, /We emailed it to the address you used at checkout/);
+    assert.match(html, /Lost your license key/);
+    assert.match(html, /\/api\/license\/resend/);
     assert.match(html, /res\.status === 402/);
     assert.match(html, /showPending/);
     assert.doesNotMatch(html, /\.then\(r => r\.json\(\)\)/);
+    const licensePage = fs.readFileSync(path.join(__dirname, '../docs/license.html'), 'utf8');
+    assert.match(licensePage, /\/api\/license\/resend/);
+    assert.match(fs.readFileSync(path.join(__dirname, '../docs/index.html'), 'utf8'), /license\.html/);
 });
+
+function decodeBase64Url(value) {
+    const pad = value.length % 4 === 0 ? '' : '='.repeat(4 - (value.length % 4));
+    return Buffer.from(value.replace(/-/g, '+').replace(/_/g, '/') + pad, 'base64').toString('utf8');
+}
+
+function headerValue(mime, name) {
+    const head = mime.split('\r\n\r\n')[0];
+    const line = head.split('\r\n').find(item => item.toLowerCase().startsWith(`${name.toLowerCase()}:`));
+    return line ? line.slice(name.length + 1).trim() : '';
+}
+
+function withGmail(env, { failSend } = {}) {
+    worker.resetGmailTokenCache();
+    env.GMAIL_CLIENT_ID = 'client-id';
+    env.GMAIL_CLIENT_SECRET = 'client-secret';
+    env.GMAIL_REFRESH_TOKEN = 'refresh-token';
+    const sent = [];
+    let tokenCalls = 0;
+    const original = global.fetch;
+    global.fetch = async (url, init = {}) => {
+        const target = String(url);
+        if (target === 'https://oauth2.googleapis.com/token') {
+            tokenCalls += 1;
+            const params = new URLSearchParams(typeof init.body === 'string' ? init.body : '');
+            assert.equal(params.get('client_id'), 'client-id');
+            assert.equal(params.get('client_secret'), 'client-secret');
+            assert.equal(params.get('refresh_token'), 'refresh-token');
+            assert.equal(params.get('grant_type'), 'refresh_token');
+            return Response.json({ access_token: 'ya29.test', expires_in: 3600, token_type: 'Bearer' });
+        }
+        if (target === 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send') {
+            const auth = init.headers && (init.headers.Authorization || init.headers.authorization);
+            assert.equal(auth, 'Bearer ya29.test');
+            const payload = JSON.parse(init.body);
+            assert.match(payload.raw, /^[A-Za-z0-9_-]+$/);
+            const mime = decodeBase64Url(payload.raw);
+            if (failSend && failSend()) {
+                return Response.json({ error: { message: `smtp down ${mime}` } }, { status: 500 });
+            }
+            sent.push(mime);
+            return Response.json({ id: `gmsg_${sent.length}` });
+        }
+        return original(url, init);
+    };
+    return {
+        sent,
+        tokenCalls: () => tokenCalls,
+        restore() {
+            global.fetch = original;
+            worker.resetGmailTokenCache();
+        },
+    };
+}
+
+async function postJson(env, path, body, headers = {}) {
+    const response = await worker.default.fetch(
+        new Request(`https://api.beinghonest.here${path}`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', ...headers },
+            body: JSON.stringify(body),
+        }),
+        env
+    );
+    return { status: response.status, json: await response.json(), headers: response.headers };
+}
 
 test('license email HTML-escapes interpolated values', () => {
     const rendered = worker.renderLicenseEmail(
@@ -492,53 +605,49 @@ test('license email HTML-escapes interpolated values', () => {
     assert.doesNotMatch(rendered.html, /HONEST-<KEY>/);
 });
 
-test('a successful payment emails the license key once', async () => {
+test('a successful payment emails the license key once through Gmail', async () => {
     const env = testEnv();
-    const sent = [];
-    env.EMAIL = {
-        async send(message) {
-            sent.push(message);
-            return { messageId: `m${sent.length}` };
-        },
-    };
-    const activated = await postWebhook(env, activeEvent());
-    assert.equal(activated.status, 200);
-    assert.equal(activated.json.created, true);
-    assert.equal(sent.length, 1);
-    assert.equal(sent[0].to, 'buyer@example.com');
-    assert.deepEqual(sent[0].from, { email: 'hello@beinghonest.here', name: 'HONEST' });
-    assert.equal(sent[0].replyTo, 'hello@beinghonest.here');
-    assert.match(sent[0].subject, /Your HONEST PRO License Key/);
-    assert.match(sent[0].text, new RegExp(activated.json.licenseKey));
-    assert.match(sent[0].html, new RegExp(activated.json.licenseKey));
-    assert.ok(env.DB.emails[0].sent_at);
-    assert.equal(env.DB.emails[0].last_error, null);
+    const gmail = withGmail(env);
+    try {
+        const activated = await postWebhook(env, activeEvent());
+        assert.equal(activated.status, 200);
+        assert.equal(activated.json.created, true);
+        assert.equal(gmail.sent.length, 1);
+        assert.equal(gmail.tokenCalls(), 1);
+        const mime = gmail.sent[0];
+        assert.equal(headerValue(mime, 'From'), 'HONEST <hello@beinghonest.here>');
+        assert.equal(headerValue(mime, 'To'), 'buyer@example.com');
+        assert.equal(headerValue(mime, 'Reply-To'), 'hello@beinghonest.here');
+        assert.match(headerValue(mime, 'Subject'), /Your HONEST PRO License Key/);
+        assert.match(headerValue(mime, 'Content-Type'), /multipart\/alternative/);
+        assert.match(mime, new RegExp(activated.json.licenseKey));
+        assert.match(mime, /Content-Type: text\/plain/);
+        assert.match(mime, /Content-Type: text\/html/);
+        assert.ok(env.DB.emails[0].sent_at);
+        assert.equal(env.DB.emails[0].last_error, null);
 
-    await postWebhook(env, activeEvent());
-    await postWebhook(env, {
-        type: 'payment.succeeded',
-        data: {
-            payload_type: 'Payment',
-            payment_id: 'pay_1',
-            subscription_id: 'sub_pro_1',
-            customer: { customer_id: 'cus_1', email: 'buyer@example.com' },
-        },
-    });
-    assert.equal(sent.length, 1);
-    assert.equal(env.DB.licenses.length, 1);
+        await postWebhook(env, activeEvent());
+        await postWebhook(env, {
+            type: 'payment.succeeded',
+            data: {
+                payload_type: 'Payment',
+                payment_id: 'pay_1',
+                subscription_id: 'sub_pro_1',
+                customer: { customer_id: 'cus_1', email: 'buyer@example.com' },
+            },
+        });
+        assert.equal(gmail.sent.length, 1);
+        assert.equal(gmail.tokenCalls(), 1);
+        assert.equal(env.DB.licenses.length, 1);
+    } finally {
+        gmail.restore();
+    }
 });
 
-test('a failed license email keeps the webhook successful and the next delivery sends once', async () => {
+test('a failed Gmail send keeps the webhook successful and the next delivery sends once', async () => {
     const env = testEnv();
     let fail = true;
-    const sent = [];
-    env.EMAIL = {
-        async send(message) {
-            if (fail) throw new Error(`smtp down ${message.text}`);
-            sent.push(message);
-            return { messageId: 'm-retry' };
-        },
-    };
+    const gmail = withGmail(env, { failSend: () => fail });
     const errors = [];
     const original = console.error;
     console.error = (...args) => errors.push(args.map(String).join(' '));
@@ -546,7 +655,7 @@ test('a failed license email keeps the webhook successful and the next delivery 
         const first = await postWebhook(env, activeEvent());
         assert.equal(first.status, 200);
         assert.equal(first.json.created, true);
-        assert.equal(sent.length, 0);
+        assert.equal(gmail.sent.length, 0);
         assert.equal(env.DB.emails[0].sent_at, null);
         assert.match(env.DB.emails[0].last_error, /smtp down/);
         assert.doesNotMatch(env.DB.emails[0].last_error, new RegExp(first.json.licenseKey));
@@ -556,31 +665,149 @@ test('a failed license email keeps the webhook successful and the next delivery 
         const second = await postWebhook(env, activeEvent());
         assert.equal(second.status, 200);
         assert.equal(second.json.created, false);
-        assert.equal(sent.length, 1);
-        assert.equal(sent[0].to, 'buyer@example.com');
-        assert.match(sent[0].text, new RegExp(first.json.licenseKey));
+        assert.equal(gmail.sent.length, 1);
+        assert.equal(headerValue(gmail.sent[0], 'To'), 'buyer@example.com');
+        assert.match(gmail.sent[0], new RegExp(first.json.licenseKey));
         assert.ok(env.DB.emails[0].sent_at);
         assert.equal(env.DB.emails[0].last_error, null);
         assert.equal(env.DB.licenses.length, 1);
     } finally {
         console.error = original;
+        gmail.restore();
     }
 });
 
-test('a missing EMAIL binding skips sending without failing the webhook', async () => {
+test('missing Gmail secrets skip sending without failing the webhook', async () => {
     const env = testEnv();
     const errors = [];
     const original = console.error;
     console.error = (...args) => errors.push(args.map(String).join(' '));
+    let called = false;
+    const originalFetch = global.fetch;
+    global.fetch = async () => {
+        called = true;
+        throw new Error('Gmail should not be called');
+    };
     try {
         const activated = await postWebhook(env, activeEvent());
         assert.equal(activated.status, 200);
         assert.equal(activated.json.created, true);
-        assert.match(errors.join('\n'), /EMAIL binding is not configured/);
+        assert.equal(called, false);
+        assert.match(errors.join('\n'), /GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, or GMAIL_REFRESH_TOKEN is not set/);
         assert.equal(env.DB.emails[0].sent_at, null);
-        assert.match(env.DB.emails[0].last_error, /EMAIL binding is not configured/);
+        assert.match(env.DB.emails[0].last_error, /Gmail secrets are not configured/);
         assert.doesNotMatch(errors.join('\n'), new RegExp(activated.json.licenseKey));
     } finally {
+        global.fetch = originalFetch;
         console.error = original;
+    }
+});
+
+test('header values with CR or LF are rejected before Gmail is called', () => {
+    assert.throws(
+        () =>
+            worker.buildRawMime({
+                to: 'buyer@example.com\r\nBcc: evil@example.com',
+                subject: 'Your HONEST license key',
+                text: 'key',
+                html: '<p>key</p>',
+            }),
+        /CR or LF/
+    );
+    const raw = worker.buildRawMime({
+        to: 'buyer@example.com',
+        subject: 'Your HONEST PROÉ License Key',
+        text: 'plain',
+        html: '<p>html</p>',
+        replyTo: 'hello@beinghonest.here',
+        from: 'HONEST <hello@beinghonest.here>',
+    });
+    const mime = decodeBase64Url(raw);
+    assert.match(headerValue(mime, 'Subject'), /^=\?UTF-8\?B\?/);
+    assert.doesNotMatch(mime.split('\r\n\r\n')[0], /É/);
+});
+
+test('license resend returns the same response whether or not a license exists', async () => {
+    const env = testEnv();
+    const gmail = withGmail(env);
+    const message = "If a license exists for that email, we've sent it.";
+    try {
+        const missing = await postJson(env, '/api/license/resend', { email: 'nobody@example.com', to: 'evil@example.com' }, { 'CF-Connecting-IP': '203.0.113.10' });
+        assert.equal(missing.status, 200);
+        assert.deepEqual(missing.json, { message });
+        assert.equal(missing.headers.get('access-control-allow-origin'), '*');
+        assert.equal(missing.headers.get('x-content-type-options'), 'nosniff');
+        assert.equal(gmail.sent.length, 0);
+
+        const activated = await postWebhook(env, activeEvent());
+        assert.equal(gmail.sent.length, 1);
+        const known = await postJson(
+            env,
+            '/api/license/resend',
+            { email: 'Buyer@Example.com', to: 'evil@example.com' },
+            { 'CF-Connecting-IP': '203.0.113.11' }
+        );
+        assert.equal(known.status, 200);
+        assert.deepEqual(known.json, missing.json);
+        assert.equal(gmail.sent.length, 2);
+        assert.equal(headerValue(gmail.sent[1], 'To'), 'buyer@example.com');
+        assert.match(gmail.sent[1], new RegExp(activated.json.licenseKey));
+        assert.equal(gmail.tokenCalls(), 1);
+
+        const invalid = await postJson(env, '/api/license/resend', { email: 'not-an-email' });
+        assert.equal(invalid.status, 400);
+    } finally {
+        gmail.restore();
+    }
+});
+
+test('license resend is limited to 3 per hour for an email and for an IP', async () => {
+    const env = testEnv();
+    const gmail = withGmail(env);
+    try {
+        await postWebhook(env, activeEvent());
+        assert.equal(gmail.sent.length, 1);
+        for (let i = 0; i < 3; i++) {
+            const response = await postJson(env, '/api/license/resend', { email: 'buyer@example.com' }, { 'CF-Connecting-IP': '203.0.113.20' });
+            assert.equal(response.status, 200);
+        }
+        assert.equal(gmail.sent.length, 4);
+        const blockedEmail = await postJson(env, '/api/license/resend', { email: 'buyer@example.com' }, { 'CF-Connecting-IP': '198.51.100.8' });
+        assert.equal(blockedEmail.status, 429);
+        assert.match(blockedEmail.json.error, /too many requests/i);
+        assert.equal(gmail.sent.length, 4);
+
+        for (let i = 0; i < 3; i++) {
+            const response = await postJson(env, '/api/license/resend', { email: `none${i}@example.com` }, { 'CF-Connecting-IP': '203.0.113.30' });
+            assert.equal(response.status, 200);
+            assert.equal(response.json.message, "If a license exists for that email, we've sent it.");
+        }
+        const blockedIp = await postJson(env, '/api/license/resend', { email: 'none9@example.com' }, { 'CF-Connecting-IP': '203.0.113.30' });
+        assert.equal(blockedIp.status, 429);
+        assert.equal(gmail.sent.length, 4);
+    } finally {
+        gmail.restore();
+    }
+});
+
+test('support mail uses Gmail and replies to the person who wrote in', async () => {
+    const env = testEnv();
+    const gmail = withGmail(env);
+    try {
+        const response = await postJson(env, '/api/support', {
+            email: 'buyer@example.com',
+            subject: 'License missing',
+            message: 'I paid and did not see a key.',
+            to: 'evil@example.com',
+        });
+        assert.equal(response.status, 200);
+        assert.equal(response.json.ok, true);
+        assert.equal(gmail.sent.length, 1);
+        assert.equal(headerValue(gmail.sent[0], 'To'), 'hello@beinghonest.here');
+        assert.equal(headerValue(gmail.sent[0], 'Reply-To'), 'buyer@example.com');
+        assert.equal(headerValue(gmail.sent[0], 'From'), 'HONEST Support <hello@beinghonest.here>');
+        assert.match(gmail.sent[0], /I paid and did not see a key/);
+    } finally {
+        gmail.restore();
     }
 });
