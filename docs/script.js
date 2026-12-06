@@ -63,11 +63,11 @@ fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`,
   })
   .catch(() => {});
 
-// Click-to-copy Homebrew install command
+// Click-to-copy macOS terminal install command
 const brewBtn = document.querySelector('[data-copy-brew]');
 if (brewBtn) {
   const copyLabel = brewBtn.querySelector('.brew-copy');
-  const cmd = 'brew install --cask dhairyajangir/tap/honest';
+  const cmd = 'curl -fsSL https://beinghonest.here/install.sh | sh';
   brewBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(cmd);
@@ -101,7 +101,7 @@ document.querySelectorAll('[data-checkout]').forEach(btn => {
       }
       if (checkoutStatus) checkoutStatus.textContent = data.error || 'Checkout unavailable right now.';
     } catch (_) {
-      if (checkoutStatus) checkoutStatus.textContent = 'Billing API not deployed yet. Email dhairyajangir@gmail.com for early access.';
+      if (checkoutStatus) checkoutStatus.textContent = 'Billing API not deployed yet. Email hello@beinghonest.here for early access.';
     } finally {
       btn.disabled = false;
     }
