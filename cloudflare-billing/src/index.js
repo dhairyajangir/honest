@@ -23,94 +23,118 @@ function generateLicenseKey() {
   return `HONEST-${out}`;
 }
 
-async function stripeRequest(env, method, path, params = null) {
-  if (!env.STRIPE_SECRET_KEY) {
-    throw new Error('STRIPE_SECRET_KEY is not configured');
+function getDodoBase(env) {
+  return env.DODO_ENV === 'test' ? 'https://test.dodopayments.com' : 'https://live.dodopayments.com';
+}
+
+async function dodoRequest(env, method, path, body = null) {
+  if (!env.DODO_API_KEY) {
+    throw new Error('DODO_API_KEY is not configured');
   }
   const init = {
     method,
     headers: {
-      Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+      Authorization: `Bearer ${env.DODO_API_KEY}`,
+      'Content-Type': 'application/json',
     },
   };
-  if (params && method !== 'GET') {
-    init.headers['Content-Type'] = 'application/x-www-form-urlencoded';
-    init.body = new URLSearchParams(params).toString();
+  if (body && method !== 'GET') {
+    init.body = JSON.stringify(body);
   }
-  const res = await fetch(`https://api.stripe.com/v1${path}`, init);
-  const data = await res.json();
+  const res = await fetch(`${getDodoBase(env)}${path}`, init);
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error?.message || `Stripe error (${res.status})`);
+    throw new Error(data?.message || data?.error || `Dodo Payments error (${res.status})`);
   }
   return data;
 }
 
-async function verifyStripeSignature(rawBody, sigHeader, secret) {
-  if (!sigHeader || !secret) return false;
-  const parts = Object.fromEntries(
-    sigHeader.split(',').map(p => {
-      const idx = p.indexOf('=');
-      return [p.slice(0, idx).trim(), p.slice(idx + 1).trim()];
-    })
-  );
-  const timestamp = parts.t;
-  const sig = parts.v1;
-  if (!timestamp || !sig) return false;
+function base64ToBytes(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
 
-  const ageSec = Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp));
+function bytesToBase64(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+async function verifyStandardWebhook(rawBody, headers, secret) {
+  if (!secret) return false;
+  const whId = headers.get('webhook-id');
+  const whTs = headers.get('webhook-timestamp');
+  const whSig = headers.get('webhook-signature');
+  if (!whId || !whTs || !whSig) return false;
+
+  const ageSec = Math.abs(Math.floor(Date.now() / 1000) - Number(whTs));
   if (!Number.isFinite(ageSec) || ageSec > 300) return false;
 
-  const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey(
+  const rawSecret = secret.startsWith('whsec_') ? secret.slice(6) : secret;
+  const keyBytes = base64ToBytes(rawSecret);
+  const cryptoKey = await crypto.subtle.importKey(
     'raw',
-    enc.encode(secret),
+    keyBytes,
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign']
   );
-  const mac = await crypto.subtle.sign('HMAC', key, enc.encode(`${timestamp}.${rawBody}`));
-  const expected = Array.from(new Uint8Array(mac))
-    .map(b => b.toString(16).padStart(2, '0'))
-    .join('');
 
-  if (expected.length !== sig.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) {
-    diff |= expected.charCodeAt(i) ^ sig.charCodeAt(i);
-  }
-  return diff === 0;
+  const enc = new TextEncoder();
+  const mac = await crypto.subtle.sign('HMAC', cryptoKey, enc.encode(`${whId}.${whTs}.${rawBody}`));
+  const expected = bytesToBase64(new Uint8Array(mac));
+
+  const signatures = whSig.split(' ').map(s => s.split(',')[1]).filter(Boolean);
+  return signatures.some(sig => {
+    if (sig.length !== expected.length) return false;
+    let diff = 0;
+    for (let i = 0; i < expected.length; i++) {
+      diff |= expected.charCodeAt(i) ^ sig.charCodeAt(i);
+    }
+    return diff === 0;
+  });
 }
 
 function getPlanConfig(env, plan) {
   if (plan === 'pro') {
     return {
       plan: 'pro',
-      priceId: env.STRIPE_PRICE_PRO,
+      productId: env.DODO_PRODUCT_PRO,
       limit: Number(env.PRO_LIMIT || 1000),
     };
   }
   return {
     plan: 'starter',
-    priceId: env.STRIPE_PRICE_STARTER,
+    productId: env.DODO_PRODUCT_STARTER,
     limit: Number(env.STARTER_LIMIT || 150),
   };
 }
 
-async function provisionLicenseFromSession(env, session) {
+async function provisionLicenseFromDodo(env, data, fallbackPlan = 'starter') {
   const now = Math.floor(Date.now() / 1000);
-  const planName = session.metadata?.plan === 'pro' ? 'pro' : 'starter';
+  const subId = data.subscription_id || data.payment_id || '';
+  const customerId = data.customer?.customer_id || data.customer_id || '';
+  const email = data.customer?.email || data.customer_email || '';
+  const productId = data.product_id || data.product_cart?.[0]?.product_id || '';
+
+  const planName =
+    data.metadata?.plan === 'pro' || (env.DODO_PRODUCT_PRO && productId === env.DODO_PRODUCT_PRO)
+      ? 'pro'
+      : fallbackPlan;
   const cfg = getPlanConfig(env, planName);
 
-  const existing = await env.DB.prepare(
-    'SELECT license_key, plan, status, monthly_limit, used_this_period, period_end FROM licenses WHERE stripe_session_id = ? OR stripe_subscription_id = ?'
-  )
-    .bind(session.id, session.subscription || '')
-    .first();
-
-  if (existing) return existing;
+  if (subId) {
+    const existing = await env.DB.prepare(
+      'SELECT license_key, plan, status, monthly_limit, used_this_period, period_end FROM licenses WHERE stripe_subscription_id = ? OR stripe_session_id = ?'
+    )
+      .bind(subId, subId)
+      .first();
+    if (existing) return existing;
+  }
 
   const licenseKey = generateLicenseKey();
-  const email = session.customer_details?.email || session.customer_email || '';
   const periodStart = now;
   const periodEnd = now + 30 * 86400;
 
@@ -120,9 +144,9 @@ async function provisionLicenseFromSession(env, session) {
   )
     .bind(
       licenseKey,
-      session.customer || null,
-      session.subscription || null,
-      session.id,
+      customerId || null,
+      subId || null,
+      subId || null,
       email,
       cfg.plan,
       cfg.limit,
@@ -146,36 +170,32 @@ async function provisionLicenseFromSession(env, session) {
 async function handleCheckout(request, env) {
   const body = await request.json().catch(() => ({}));
   const cfg = getPlanConfig(env, body.plan);
-  if (!cfg.priceId) {
-    return json({ error: `Stripe price ID for plan "${cfg.plan}" is not configured.` }, 500);
+  if (!cfg.productId) {
+    return json({ error: `Dodo product ID for plan "${cfg.plan}" is not configured.` }, 500);
   }
   const siteUrl = (env.SITE_URL || 'https://beinghonest.here').replace(/\/$/, '');
-  const session = await stripeRequest(env, 'POST', '/checkout/sessions', {
-    mode: 'subscription',
-    'line_items[0][price]': cfg.priceId,
-    'line_items[0][quantity]': '1',
-    success_url: `${siteUrl}/success.html?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${siteUrl}/#pricing`,
-    'metadata[plan]': cfg.plan,
-    allow_promotion_codes: 'true',
+  const session = await dodoRequest(env, 'POST', '/checkouts', {
+    product_cart: [{ product_id: cfg.productId, quantity: 1 }],
+    return_url: `${siteUrl}/success.html`,
+    metadata: { plan: cfg.plan },
   });
-  return json({ url: session.url, sessionId: session.id });
+  return json({ url: session.checkout_url, sessionId: session.session_id });
 }
 
 async function handleCheckoutLookup(url, env) {
-  const sessionId = url.searchParams.get('session_id');
-  if (!sessionId) return json({ error: 'Missing session_id' }, 400);
+  const refId = url.searchParams.get('subscription_id') || url.searchParams.get('payment_id') || url.searchParams.get('session_id');
+  if (!refId) return json({ error: 'Missing subscription_id or payment_id' }, 400);
 
   let row = await env.DB.prepare(
-    'SELECT license_key, plan, status, monthly_limit, used_this_period, period_end, email FROM licenses WHERE stripe_session_id = ?'
+    'SELECT license_key, plan, status, monthly_limit, used_this_period, period_end, email FROM licenses WHERE stripe_subscription_id = ? OR stripe_session_id = ?'
   )
-    .bind(sessionId)
+    .bind(refId, refId)
     .first();
 
-  if (!row && env.STRIPE_SECRET_KEY) {
-    const session = await stripeRequest(env, 'GET', `/checkout/sessions/${encodeURIComponent(sessionId)}`);
-    if (session && session.payment_status === 'paid') {
-      row = await provisionLicenseFromSession(env, session);
+  if (!row && env.DODO_API_KEY && refId.startsWith('sub_')) {
+    const sub = await dodoRequest(env, 'GET', `/subscriptions/${encodeURIComponent(refId)}`).catch(() => null);
+    if (sub && (sub.status === 'active' || sub.status === 'pending')) {
+      row = await provisionLicenseFromDodo(env, sub);
     }
   }
 
@@ -196,47 +216,36 @@ async function handleCheckoutLookup(url, env) {
 
 async function handleWebhook(request, env) {
   const rawBody = await request.text();
-  const sig = request.headers.get('Stripe-Signature');
-  const valid = await verifyStripeSignature(rawBody, sig, env.STRIPE_WEBHOOK_SECRET);
+  const valid = await verifyStandardWebhook(rawBody, request.headers, env.DODO_WEBHOOK_SECRET);
   if (!valid) {
-    return json({ error: 'Invalid Stripe signature' }, 400);
+    return json({ error: 'Invalid Dodo webhook signature' }, 401);
   }
 
   const event = JSON.parse(rawBody);
+  const data = event.data || {};
   const now = Math.floor(Date.now() / 1000);
+  const subId = data.subscription_id || data.payment_id || '';
 
-  if (event.type === 'checkout.session.completed') {
-    const session = event.data.object;
-    if (session.payment_status === 'paid') {
-      await provisionLicenseFromSession(env, session);
-    }
-  } else if (event.type === 'invoice.paid') {
-    const invoice = event.data.object;
-    if (invoice.subscription) {
-      const line = invoice.lines?.data?.[0];
-      const periodStart = line?.period?.start || now;
-      const periodEnd = line?.period?.end || now + 30 * 86400;
-      await env.DB.prepare(
-        `UPDATE licenses SET status = 'active', used_this_period = 0, period_start = ?, period_end = ?, updated_at = ?
-         WHERE stripe_subscription_id = ?`
-      )
-        .bind(periodStart, periodEnd, now, invoice.subscription)
-        .run();
-    }
-  } else if (event.type === 'customer.subscription.updated') {
-    const sub = event.data.object;
-    const status = sub.status === 'active' || sub.status === 'trialing' ? 'active' : sub.status;
+  if (event.type === 'subscription.active' || event.type === 'payment.succeeded') {
+    await provisionLicenseFromDodo(env, data);
+  } else if (event.type === 'subscription.renewed' && subId) {
     await env.DB.prepare(
-      `UPDATE licenses SET status = ?, period_end = ?, updated_at = ? WHERE stripe_subscription_id = ?`
+      `UPDATE licenses SET status = 'active', used_this_period = 0, period_start = ?, period_end = ?, updated_at = ?
+       WHERE stripe_subscription_id = ?`
     )
-      .bind(status, sub.current_period_end || now + 30 * 86400, now, sub.id)
+      .bind(now, now + 30 * 86400, now, subId)
       .run();
-  } else if (event.type === 'customer.subscription.deleted') {
-    const sub = event.data.object;
+  } else if (
+    (event.type === 'subscription.cancelled' ||
+      event.type === 'subscription.expired' ||
+      event.type === 'subscription.on_hold' ||
+      event.type === 'subscription.failed') &&
+    subId
+  ) {
     await env.DB.prepare(
       `UPDATE licenses SET status = 'canceled', updated_at = ? WHERE stripe_subscription_id = ?`
     )
-      .bind(now, sub.id)
+      .bind(now, subId)
       .run();
   }
 
@@ -292,7 +301,6 @@ async function handleAiProxy(request, env) {
     return json({ error: 'Invalid AI request payload' }, 400);
   }
 
-  // Atomically reserve 1 unit of quota before calling upstream AI
   const now = Math.floor(Date.now() / 1000);
   const upd = await env.DB.prepare(
     `UPDATE licenses SET used_this_period = used_this_period + 1, updated_at = ?
@@ -335,19 +343,6 @@ async function handleAiProxy(request, env) {
   return new Response(upstream.body, { status: upstream.status, headers });
 }
 
-async function handlePortal(request, env) {
-  const body = await request.json().catch(() => ({}));
-  const key = (body.licenseKey || '').trim().toUpperCase();
-  const row = await env.DB.prepare('SELECT stripe_customer_id FROM licenses WHERE license_key = ?').bind(key).first();
-  if (!row?.stripe_customer_id) return json({ error: 'Customer not found' }, 404);
-  const siteUrl = (env.SITE_URL || 'https://beinghonest.here').replace(/\/$/, '');
-  const portal = await stripeRequest(env, 'POST', '/billing_portal/sessions', {
-    customer: row.stripe_customer_id,
-    return_url: siteUrl,
-  });
-  return json({ url: portal.url });
-}
-
 async function handleEnterprise(request, env) {
   const body = await request.json().catch(() => ({}));
   const email = (body.email || '').trim();
@@ -366,13 +361,12 @@ export default {
     }
     const url = new URL(request.url);
     try {
-      if (url.pathname === '/api/health') return json({ ok: true });
+      if (url.pathname === '/api/health') return json({ ok: true, provider: 'dodopayments' });
       if (url.pathname === '/api/checkout' && request.method === 'POST') return await handleCheckout(request, env);
       if (url.pathname === '/api/checkout/session' && request.method === 'GET') return await handleCheckoutLookup(url, env);
       if (url.pathname === '/api/webhook' && request.method === 'POST') return await handleWebhook(request, env);
       if (url.pathname === '/api/license/verify' && request.method === 'POST') return await handleVerify(request, env);
       if (url.pathname === '/api/ai/proxy' && request.method === 'POST') return await handleAiProxy(request, env);
-      if (url.pathname === '/api/portal' && request.method === 'POST') return await handlePortal(request, env);
       if (url.pathname === '/api/enterprise' && request.method === 'POST') return await handleEnterprise(request, env);
       return json({ error: 'Not found' }, 404);
     } catch (err) {
