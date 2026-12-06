@@ -136,38 +136,6 @@ document.querySelectorAll('[data-checkout]').forEach(btn => {
   });
 });
 
-const supportForm = document.getElementById('support-form');
-if (supportForm) {
-  const supportStatus = document.getElementById('support-status');
-  const submitBtn = supportForm.querySelector('.support-submit');
-  supportForm.addEventListener('submit', async e => {
-    e.preventDefault();
-    const email = document.getElementById('support-email')?.value.trim() || '';
-    const subject = document.getElementById('support-subject')?.value.trim() || '';
-    const message = document.getElementById('support-message')?.value.trim() || '';
-    if (supportStatus) supportStatus.textContent = 'Sending...';
-    if (submitBtn) submitBtn.disabled = true;
-    try {
-      const res = await fetch(`${API_BASE}/api/support`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, subject, message }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok) {
-        if (supportStatus) supportStatus.textContent = data.message || 'Sent! We will reply to your email shortly.';
-        supportForm.reset();
-      } else if (supportStatus) {
-        supportStatus.textContent = data.error || 'Could not send — please email hello@beinghonest.here.';
-      }
-    } catch (_) {
-      if (supportStatus) supportStatus.textContent = 'Could not reach server — please email hello@beinghonest.here.';
-    } finally {
-      if (submitBtn) submitBtn.disabled = false;
-    }
-  });
-}
-
 // Reveal oversized closing-credits wordmark on scroll
 const wordmark = document.querySelector('.wordmark');
 if (wordmark && 'IntersectionObserver' in window) {

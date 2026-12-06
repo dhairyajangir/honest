@@ -270,8 +270,7 @@ export class HelpView extends LitElement {
                             <span class="shortcut-label">Need help with billing, license keys, or an issue? Reach us at <strong>hello@beinghonest.here</strong>.</span>
                         </div>
                         <div class="action-row" style="display: flex; flex-wrap: wrap; gap: 10px;">
-                            <button class="link-button" @click=${() => this._open('https://beinghonest.here/#support')}>Get Support</button>
-                            <button class="link-button" @click=${() => this._open('mailto:hello@beinghonest.here?subject=HONEST%20Support')}>Email hello@beinghonest.here</button>
+                            <button class="link-button" @click=${() => this._open("mailto:hello@beinghonest.here?subject=HONEST%20Support&body=Hi%20HONEST%20team%2C%0A%0AI'm%20facing%20the%20following%20issue%3A%0A")}>Get Support</button>
                         </div>
                     </section>
 
