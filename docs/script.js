@@ -91,7 +91,7 @@ document.querySelectorAll('[data-checkout]').forEach(btn => {
       if (cardMsg) cardMsg.textContent = text;
       if (checkoutStatus) checkoutStatus.textContent = text;
     };
-    setMsg(`Opening Stripe checkout for ${plan}...`);
+    setMsg(`Opening checkout for ${plan}...`);
     btn.disabled = true;
     try {
       const res = await fetch(`${API_BASE}/api/checkout`, {
