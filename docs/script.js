@@ -63,6 +63,22 @@ fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`,
   })
   .catch(() => {});
 
+// Click-to-copy Homebrew install command
+const brewBtn = document.querySelector('[data-copy-brew]');
+if (brewBtn) {
+  const copyLabel = brewBtn.querySelector('.brew-copy');
+  const cmd = 'brew install --cask dhairyajangir/tap/honest';
+  brewBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(cmd);
+      if (copyLabel) copyLabel.textContent = 'Copied';
+      setTimeout(() => {
+        if (copyLabel) copyLabel.textContent = 'Copy';
+      }, 1800);
+    } catch (_) {}
+  });
+}
+
 // Reveal oversized closing-credits wordmark on scroll
 const wordmark = document.querySelector('.wordmark');
 if (wordmark && 'IntersectionObserver' in window) {
