@@ -24,7 +24,8 @@
         "name": "sohzm",
         "email": "sohambharambe9@gmail.com"
     },
-    "license": "GPL-3.0",
+    "license": "UNLICENSED",
+    "private": true,
     "dependencies": {
         "@google/genai": "^1.2.0",
         "electron-squirrel-startup": "^1.0.1",
