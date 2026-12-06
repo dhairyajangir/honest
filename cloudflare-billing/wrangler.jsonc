@@ -1,24 +1,25 @@
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "honest-billing-api",
-  "main": "src/index.js",
-  "compatibility_date": "2026-12-01",
-  "routes": [
-    {
-      "pattern": "api.beinghonest.here/*",
-      "zone_name": "beinghonest.here"
-    }
-  ],
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "honest-billing",
-      "database_id": "REPLACE_WITH_D1_ID"
-    }
-  ],
-  "vars": {
-    "SITE_URL": "https://beinghonest.here",
-    "STARTER_LIMIT": "150",
-    "PRO_LIMIT": "1000"
-  }
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "honest-billing-api",
+	"main": "src/index.js",
+	"compatibility_date": "2026-12-01",
+	"routes": [
+		{
+			"pattern": "api.beinghonest.here/*",
+			"zone_name": "beinghonest.here"
+		}
+	],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "honest-billing",
+			"database_id": "6a2cd2af-28d1-4edb-b268-5dfea6bbffb0",
+			"remote": true
+		}
+	],
+	"vars": {
+		"SITE_URL": "https://beinghonest.here",
+		"STARTER_LIMIT": "150",
+		"PRO_LIMIT": "1000"
+	}
 }
