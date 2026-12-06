@@ -286,21 +286,16 @@ h2 span {
   margin-top: 12px;
 }
 
-/* Pricing section */
+/* Pricing section — flat obsidian, equal edges, zero slop */
 .pricing {
   background: var(--bg-base);
   border-top: 1px solid var(--line);
-  padding: clamp(72px, 9vw, 120px) clamp(24px, 5vw, 80px);
-}
-
-.pricing-inner {
-  max-width: 1160px;
-  margin: 0 auto;
+  padding: clamp(64px, 8vw, 112px) clamp(24px, 5vw, 80px);
 }
 
 .pricing-header {
-  max-width: 640px;
-  margin-bottom: 44px;
+  max-width: 620px;
+  margin-bottom: 40px;
 }
 
 .pricing-header h2 {
@@ -324,7 +319,7 @@ h2 span {
 
 .pricing-sub {
   color: var(--muted);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.6;
   margin: 16px 0 0;
 }
@@ -332,112 +327,76 @@ h2 span {
 .pricing-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  gap: 16px;
   align-items: stretch;
 }
 
 .plan-card {
   display: flex;
   flex-direction: column;
-  padding: 32px 28px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: linear-gradient(180deg, rgba(15, 15, 16, 0.92) 0%, rgba(9, 9, 10, 0.98) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  padding: 28px;
+  border-radius: 8px;
+  border: 1px solid #222222;
+  background: #0b0b0c;
+  transition: border-color 0.18s ease;
 }
 
 .plan-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(255, 255, 255, 0.18);
+  border-color: #3a3a3a;
 }
 
 .plan-card.featured {
-  border-color: rgba(229, 222, 209, 0.36);
-  background:
-    radial-gradient(120% 70% at 50% 0%, rgba(229, 222, 209, 0.10) 0%, transparent 65%),
-    linear-gradient(180deg, rgba(18, 18, 19, 0.96) 0%, rgba(10, 10, 11, 0.98) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(229, 222, 209, 0.22),
-    0 20px 50px rgba(0, 0, 0, 0.45);
+  border-color: rgba(229, 222, 209, 0.4);
+  background: #0f0f10;
 }
 
 .plan-card.featured:hover {
-  border-color: rgba(229, 222, 209, 0.55);
-}
-
-.plan-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 26px;
-  margin-bottom: 18px;
+  border-color: rgba(229, 222, 209, 0.65);
 }
 
 .plan-tier {
   font-family: "Geist Mono", ui-monospace, monospace;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: #d4d4d8;
-  white-space: nowrap;
+  letter-spacing: 0.14em;
+  color: #888888;
+  margin-bottom: 18px;
 }
 
-.plan-badge {
-  font-family: "Geist Mono", ui-monospace, monospace;
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(229, 222, 209, 0.14);
+.plan-card.featured .plan-tier {
   color: #e5ded1;
-  border: 1px solid rgba(229, 222, 209, 0.28);
-  white-space: nowrap;
-}
-
-.plan-badge.subtle {
-  background: rgba(255, 255, 255, 0.05);
-  color: #a1a1aa;
-  border-color: rgba(255, 255, 255, 0.1);
 }
 
 .plan-price {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .plan-price strong {
   font-family: "Bricolage Grotesque", "Geist", sans-serif;
-  font-size: 44px;
+  font-size: 42px;
   line-height: 1;
-  letter-spacing: -0.04em;
-  color: #fafafa;
+  letter-spacing: -0.045em;
+  color: #f5f5f5;
   font-weight: 700;
 }
 
 .plan-price span {
-  font-size: 14px;
-  color: #8b919c;
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-size: 12px;
+  color: #777777;
 }
 
 .plan-cap {
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.5;
-  color: #e5ded1;
-  margin: 0;
-  min-height: 42px;
-}
-
-.plan-divider {
-  height: 1px;
-  background: rgba(255, 255, 255, 0.08);
-  margin: 20px 0;
+  color: #cccccc;
+  margin: 0 0 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #1e1e1e;
 }
 
 .plan-card ul {
@@ -446,29 +405,16 @@ h2 span {
   margin: 0 0 28px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: #b4b8c2;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #999999;
   flex: 1;
 }
 
-.plan-card ul li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.plan-card ul li svg {
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-  flex-shrink: 0;
-  color: #a1a1aa;
-}
-
-.plan-card.featured ul li svg {
-  color: #e5ded1;
+.plan-card ul li::before {
+  content: "· ";
+  color: #555555;
 }
 
 .plan-btn {
@@ -476,27 +422,27 @@ h2 span {
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 44px;
-  padding: 0 18px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.03);
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid #333333;
+  background: transparent;
   color: #f5f5f5;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.1s ease;
 }
 
 .plan-btn:hover {
-  border-color: rgba(255, 255, 255, 0.36);
-  background: rgba(255, 255, 255, 0.08);
+  background: #171717;
+  border-color: #666666;
 }
 
 .plan-btn:active {
-  transform: scale(0.985);
+  transform: translateY(1px);
 }
 
 .plan-btn.primary {
@@ -506,24 +452,22 @@ h2 span {
 }
 
 .plan-btn.primary:hover {
-  background: #e5ded1;
-  border-color: #e5ded1;
+  background: #d4d4d8;
+  border-color: #d4d4d8;
+  color: #090909;
 }
 
 .checkout-status {
-  margin-top: 20px;
+  margin-top: 18px;
   font-family: "Geist Mono", ui-monospace, monospace;
   font-size: 12px;
-  color: #a1a1aa;
+  color: #888888;
   min-height: 1em;
 }
 
 @media (max-width: 900px) {
   .pricing-grid {
     grid-template-columns: 1fr;
-  }
-  .plan-cap {
-    min-height: 0;
   }
 }
 
