@@ -106,10 +106,16 @@
           </a>
         </div>
 
-        <button type="button" class="brew-cmd" data-copy-brew aria-label="Copy macOS terminal install command">
-          <code>curl -fsSL https://beinghonest.here/install.sh | sh</code>
-          <span class="brew-copy">Copy</span>
-        </button>
+        <div class="cli-wrap">
+          <div class="cli-tabs" role="tablist" aria-label="CLI installer platform">
+            <button type="button" class="cli-tab active" data-cli-tab="mac" role="tab" aria-selected="true">macOS</button>
+            <button type="button" class="cli-tab" data-cli-tab="windows" role="tab" aria-selected="false">Windows</button>
+          </div>
+          <button type="button" class="brew-cmd" data-copy-brew aria-label="Copy terminal install command">
+            <code data-cli-code>curl -fsSL https://beinghonest.here/install.sh | sh</code>
+            <span class="brew-copy">Copy</span>
+          </button>
+        </div>
 
         <p class="fine">Native. Stealth. No judgement.</p>
         <a class="source" href="#pricing">View pricing &amp; plans</a>
@@ -190,6 +196,7 @@
         <a data-platform="mac">macOS (Apple Silicon)</a>
         <a data-platform="windows">Windows (x64)</a>
         <a href="./install.sh" download>macOS CLI Installer</a>
+        <a href="./install.ps1" download>Windows CLI Installer</a>
       </div>
       <div>
         <h3>Legal</h3>

@@ -63,14 +63,37 @@ fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`,
   })
   .catch(() => {});
 
-// Click-to-copy macOS terminal install command
+// Click-to-copy terminal install command (macOS + Windows)
+const CLI_COMMANDS = {
+  mac: 'curl -fsSL https://beinghonest.here/install.sh | sh',
+  windows: 'irm https://beinghonest.here/install.ps1 | iex',
+};
+let activeCliOs = /win/i.test(platform) ? 'windows' : 'mac';
 const brewBtn = document.querySelector('[data-copy-brew]');
+const cliCodeEl = document.querySelector('[data-cli-code]');
+const cliTabs = document.querySelectorAll('[data-cli-tab]');
+
+function setCliOs(os) {
+  if (!CLI_COMMANDS[os]) return;
+  activeCliOs = os;
+  if (cliCodeEl) cliCodeEl.textContent = CLI_COMMANDS[os];
+  cliTabs.forEach(tab => {
+    const isActive = tab.getAttribute('data-cli-tab') === os;
+    tab.classList.toggle('active', isActive);
+    tab.setAttribute('aria-selected', String(isActive));
+  });
+}
+
+cliTabs.forEach(tab => {
+  tab.addEventListener('click', () => setCliOs(tab.getAttribute('data-cli-tab')));
+});
+setCliOs(activeCliOs);
+
 if (brewBtn) {
   const copyLabel = brewBtn.querySelector('.brew-copy');
-  const cmd = 'curl -fsSL https://beinghonest.here/install.sh | sh';
   brewBtn.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(cmd);
+      await navigator.clipboard.writeText(CLI_COMMANDS[activeCliOs]);
       if (copyLabel) copyLabel.textContent = 'Copied';
       setTimeout(() => {
         if (copyLabel) copyLabel.textContent = 'Copy';
