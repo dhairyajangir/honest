@@ -194,6 +194,58 @@ test('getModelForToday handles empty or partial groq limits safely', () => {
     assert.ok(model === null || typeof model === 'string');
 });
 
+test('empty credentials do not gain a built-in provider key', () => {
+    const saved = {
+        deepseek: process.env.DEEPSEEK_API_KEY,
+        xai: process.env.XAI_API_KEY,
+        groq: process.env.GROQ_API_KEY,
+        openrouter: process.env.OPENROUTER_API_KEY,
+        gemini: process.env.GEMINI_API_KEY,
+        google: process.env.GOOGLE_API_KEY,
+        studio: process.env.GOOGLE_AI_STUDIO_KEY,
+    };
+    try {
+        delete process.env.DEEPSEEK_API_KEY;
+        delete process.env.XAI_API_KEY;
+        delete process.env.GROQ_API_KEY;
+        delete process.env.OPENROUTER_API_KEY;
+        delete process.env.GEMINI_API_KEY;
+        delete process.env.GOOGLE_API_KEY;
+        delete process.env.GOOGLE_AI_STUDIO_KEY;
+        storage.setCredentials({
+            deepseekApiKey: '',
+            xaiApiKey: '',
+            groqApiKey: '',
+            openrouterApiKey: '',
+            geminiApiKeys: [],
+            apiKey: '',
+        });
+        storage.clearInvalidKeys();
+        const creds = storage.getCredentials();
+        assert.strictEqual(creds.deepseekApiKey, '');
+        assert.strictEqual(creds.xaiApiKey, '');
+        assert.strictEqual(creds.groqApiKey, '');
+        assert.strictEqual(creds.openrouterApiKey, '');
+        assert.deepStrictEqual(storage.getGeminiApiKeys(), []);
+        assert.strictEqual(storage.getApiKey(), '');
+        assert.strictEqual(storage.getGroqApiKey(), '');
+        assert.strictEqual(storage.getOpenRouterApiKey(), '');
+    } finally {
+        for (const [name, value] of [
+            ['DEEPSEEK_API_KEY', saved.deepseek],
+            ['XAI_API_KEY', saved.xai],
+            ['GROQ_API_KEY', saved.groq],
+            ['OPENROUTER_API_KEY', saved.openrouter],
+            ['GEMINI_API_KEY', saved.gemini],
+            ['GOOGLE_API_KEY', saved.google],
+            ['GOOGLE_AI_STUDIO_KEY', saved.studio],
+        ]) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+        }
+    }
+});
+
 test('autoWriteSpeed defaults to 150wpm and migrates legacy fast', () => {
     const prefs = storage.getPreferences();
     assert.strictEqual(prefs.autoWriteSpeed, '150wpm');

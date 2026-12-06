@@ -27,3 +27,6 @@ jobs:
 
       - name: Run unit tests
         run: npm test
+
+      - name: Reject embedded provider API keys
+        run: node scripts/scan-packaged-secrets.js src
