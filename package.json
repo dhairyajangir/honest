@@ -24,7 +24,8 @@
         "name": "HONEST",
         "email": "hello@beinghonest.here"
     },
-    "license": "GPL-3.0",
+    "license": "UNLICENSED",
+    "private": true,
     "dependencies": {
         "@google/genai": "^1.2.0",
         "electron-squirrel-startup": "^1.0.1",
