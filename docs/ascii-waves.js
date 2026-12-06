@@ -36,7 +36,8 @@
     const style = document.createElement("style");
     style.id = "honest-ascii-wave-transition";
     style.textContent = `
-      .hero-stage:has(> .ascii-wave-layer):has(+ #about) {
+      .hero-stage:has(> .ascii-wave-layer):has(+ #about),
+      .hero-stage:has(> .ascii-wave-layer):has(+ #pricing) {
         --ascii-wave-bg: var(--bg, #090909);
         --ascii-wave-ink: #b0b0b0;
         --ascii-wave-scrim: none;
@@ -45,7 +46,12 @@
         --hero-blend-color: var(--bg-footer, #101010);
       }
 
-      .hero-stage:has(> .ascii-wave-layer):has(+ #about)::after {
+      .hero-stage:has(> .ascii-wave-layer):has(+ #pricing) {
+        --hero-blend-color: var(--bg-base, #070707);
+      }
+
+      .hero-stage:has(> .ascii-wave-layer):has(+ #about)::after,
+      .hero-stage:has(> .ascii-wave-layer):has(+ #pricing)::after {
         background:
           linear-gradient(
             to bottom,
@@ -60,7 +66,8 @@
           linear-gradient(to bottom, rgba(9, 9, 9, .25), transparent 20%);
       }
 
-      .hero-stage:has(+ #about) > .ascii-wave-layer::after {
+      .hero-stage:has(+ #about) > .ascii-wave-layer::after,
+      .hero-stage:has(+ #pricing) > .ascii-wave-layer::after {
         content: "";
         position: absolute;
         inset: auto 0 0;
@@ -72,7 +79,8 @@
         mask-image: linear-gradient(to bottom, transparent 8%, #000 78%);
       }
 
-      .hero-stage:has(> .ascii-wave-layer) + #about {
+      .hero-stage:has(> .ascii-wave-layer) + #about,
+      .hero-stage:has(> .ascii-wave-layer) + #pricing {
         border-top: 0;
       }
     `;
@@ -118,7 +126,7 @@
     });
     layer.append(canvas, scrim);
     hero.prepend(layer);
-    if (hero.nextElementSibling?.id === "about" && hero.classList.contains("hero-stage")) {
+    if ((hero.nextElementSibling?.id === "about" || hero.nextElementSibling?.id === "pricing") && hero.classList.contains("hero-stage")) {
       installHonestTransition();
     }
 
