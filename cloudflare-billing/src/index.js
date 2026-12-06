@@ -310,20 +310,19 @@ async function provisionActiveLicense(env, data) {
     )
       .bind(plan.plan, plan.limit, periodStart, periodEnd, existing.stripe_subscription_id || subscriptionId, sessionId, now, existing.license_key)
       .run();
-    return {
-      ok: true,
-      created: false,
-      license: {
-        ...existing,
-        plan: plan.plan,
-        status: 'active',
-        monthly_limit: plan.limit,
-        period_start: periodStart,
-        period_end: periodEnd,
-        stripe_subscription_id: existing.stripe_subscription_id || subscriptionId,
-        stripe_session_id: sessionId,
-      },
+    const activated = {
+      ...existing,
+      plan: plan.plan,
+      status: 'active',
+      monthly_limit: plan.limit,
+      period_start: periodStart,
+      period_end: periodEnd,
+      stripe_subscription_id: existing.stripe_subscription_id || subscriptionId,
+      stripe_session_id: sessionId,
+      email: (typeof customer.email === 'string' && customer.email.trim()) || existing.email,
     };
+    await deliverLicenseEmail(env, activated);
+    return { ok: true, created: false, license: activated };
   }
 
   const licenseKey = generateLicenseKey();
@@ -366,7 +365,7 @@ async function provisionActiveLicense(env, data) {
     email: customer.email,
   };
 
-  await sendLicenseEmail(env, newLicense);
+  await deliverLicenseEmail(env, newLicense);
 
   return {
     ok: true,
@@ -380,23 +379,27 @@ function escapeHtml(value) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
-async function sendLicenseEmail(env, license) {
-  if (!env.EMAIL || typeof env.EMAIL.send !== 'function') {
-    return { sent: false, reason: 'email_binding_unavailable' };
-  }
-  const to = typeof license?.email === 'string' ? license.email.trim() : '';
-  if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
-    return { sent: false, reason: 'missing_customer_email' };
-  }
+function redactLicense(message, licenseKey) {
+  let text = String(message || 'send_failed');
+  if (licenseKey) text = text.split(String(licenseKey)).join('[redacted]');
+  return text.slice(0, 500);
+}
 
-  const planLabel = String(license.plan || 'starter').toUpperCase();
-  const limit = Number(license.monthly_limit || 150);
-  const key = String(license.license_key || '');
-  const siteUrl = (env.SITE_URL || 'https://beinghonest.here').replace(/\/$/, '');
-
+function renderLicenseEmail(license, siteUrl) {
+  const planLabel = String(license?.plan || 'starter')
+    .toUpperCase()
+    .replace(/[\r\n]+/g, ' ')
+    .trim();
+  const limit = Number(license?.monthly_limit || 150);
+  const key = String(license?.license_key || '');
+  const safeSite = String(siteUrl || 'https://beinghonest.here')
+    .replace(/[\r\n]+/g, '')
+    .replace(/\/$/, '');
+  const subject = `Your HONEST ${planLabel} License Key`.replace(/[\r\n]+/g, ' ');
   const text = [
     'Thank you for subscribing to HONEST.',
     '',
@@ -404,12 +407,11 @@ async function sendLicenseEmail(env, license) {
     `Plan: ${planLabel} (${limit} AI requests / month)`,
     '',
     'How to activate:',
-    `1. Download HONEST for macOS or Windows at ${siteUrl}`,
+    `1. Download HONEST for macOS or Windows at ${safeSite}`,
     '2. Open HONEST and paste your license key into the License Key field.',
     '',
     'Keep this email for your records. Need help? Reply to hello@beinghonest.here.',
   ].join('\n');
-
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #09090b; color: #f4f4f5; padding: 32px 24px; max-width: 560px; margin: 0 auto; border-radius: 12px;">
       <p style="font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #a1a1aa; margin: 0 0 10px;">HONEST LICENSE KEY</p>
@@ -421,25 +423,119 @@ async function sendLicenseEmail(env, license) {
         ${escapeHtml(key)}
       </div>
       <p style="font-size: 13px; line-height: 1.6; color: #a1a1aa; margin: 0 0 16px;">
-        Download the macOS or Windows app at <a href="${escapeHtml(siteUrl)}" style="color: #e5ded1;">${escapeHtml(siteUrl)}</a> and paste this key into the License Key field.
+        Download the macOS or Windows app at <a href="${escapeHtml(safeSite)}" style="color: #e5ded1;">${escapeHtml(safeSite)}</a> and paste this key into the License Key field.
       </p>
       <p style="font-size: 12px; color: #71717a; margin: 0;">Questions? Reply to <a href="mailto:hello@beinghonest.here" style="color: #a1a1aa;">hello@beinghonest.here</a>.</p>
     </div>
   `.trim();
+  return { subject, text, html };
+}
 
+async function sendLicenseEmail(env, license) {
+  if (!env.EMAIL || typeof env.EMAIL.send !== 'function') {
+    return { sent: false, reason: 'EMAIL binding is not configured' };
+  }
+  const to = typeof license?.email === 'string' ? license.email.trim() : '';
+  if (!to || /[\r\n]/.test(to) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) {
+    return { sent: false, reason: 'missing_customer_email' };
+  }
+
+  const siteUrl = (env.SITE_URL || 'https://beinghonest.here').replace(/\/$/, '');
+  const rendered = renderLicenseEmail(license, siteUrl);
   try {
     const result = await env.EMAIL.send({
       from: { email: 'hello@beinghonest.here', name: 'HONEST' },
       to,
       replyTo: 'hello@beinghonest.here',
-      subject: `Your HONEST ${planLabel} License Key`,
-      text,
-      html,
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
     });
     return { sent: true, messageId: result?.messageId || null };
   } catch (err) {
-    console.error('[billing] Failed to send license email:', err?.message || err);
-    return { sent: false, reason: err?.message || 'send_failed' };
+    const reason = redactLicense(err?.message || err, license?.license_key);
+    console.error('[billing] Failed to send license email:', reason);
+    return { sent: false, reason };
+  }
+}
+
+async function recordLicenseEmailError(env, licenseKey, message) {
+  const now = Math.floor(Date.now() / 1000);
+  await env.DB.prepare(
+    `UPDATE license_emails SET last_error = ?, updated_at = ? WHERE license_key = ? AND sent_at IS NULL`
+  )
+    .bind(redactLicense(message, licenseKey), now, licenseKey)
+    .run();
+}
+
+// Claim the row before sending so two webhook deliveries cannot both send.
+// A failed send clears the claim (last_error set, sent_at left null) so the next delivery retries.
+async function deliverLicenseEmail(env, license) {
+  const licenseKey = typeof license?.license_key === 'string' ? license.license_key : '';
+  const email = typeof license?.email === 'string' ? license.email.trim() : '';
+  if (!licenseKey) return;
+
+  try {
+    if (!email || /[\r\n]/.test(email) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      console.error('[billing] Skipping license email: checkout email is missing or invalid.');
+      return;
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    await env.DB.prepare(
+      `INSERT INTO license_emails (license_key, email, sent_at, last_error, updated_at)
+       VALUES (?, ?, NULL, NULL, ?)
+       ON CONFLICT(license_key) DO NOTHING`
+    )
+      .bind(licenseKey, email, now)
+      .run();
+
+    const row = await env.DB.prepare(
+      'SELECT license_key, email, sent_at, last_error, updated_at FROM license_emails WHERE license_key = ?'
+    )
+      .bind(licenseKey)
+      .first();
+    if (row?.sent_at) return;
+
+    const staleBefore = now - 120;
+    const claim = await env.DB.prepare(
+      `UPDATE license_emails
+       SET email = ?, updated_at = ?, last_error = 'sending'
+       WHERE license_key = ?
+         AND sent_at IS NULL
+         AND (last_error IS NULL OR last_error != 'sending' OR updated_at < ?)`
+    )
+      .bind(email, now, licenseKey, staleBefore)
+      .run();
+    if (!claim.meta?.changes) return;
+
+    if (!env.EMAIL || typeof env.EMAIL.send !== 'function') {
+      console.error('[billing] Skipping license email: EMAIL binding is not configured.');
+      await recordLicenseEmailError(env, licenseKey, 'EMAIL binding is not configured');
+      return;
+    }
+
+    const result = await sendLicenseEmail(env, { ...license, email });
+    if (result.sent) {
+      await env.DB.prepare(
+        `UPDATE license_emails SET sent_at = ?, last_error = NULL, email = ?, updated_at = ? WHERE license_key = ?`
+      )
+        .bind(now, email, now, licenseKey)
+        .run();
+      return;
+    }
+    await recordLicenseEmailError(env, licenseKey, result.reason || 'send_failed');
+  } catch (err) {
+    const reason = redactLicense(err?.message || err, licenseKey);
+    console.error('[billing] License email failed.', reason);
+    try {
+      await recordLicenseEmailError(env, licenseKey, reason);
+    } catch (recordErr) {
+      console.error(
+        '[billing] Could not record license email error. Apply cloudflare-billing/schema.sql.',
+        redactLicense(recordErr?.message || recordErr, licenseKey)
+      );
+    }
   }
 }
 
@@ -566,8 +662,13 @@ async function handleWebhook(request, env) {
     const existing = await findLicenseForEvent(env, data);
     if (existing) {
       const paymentId = typeof data.payment_id === 'string' ? data.payment_id.trim() : '';
-      await attachPaymentId(env, existing, paymentId);
-      return json({ received: true, created: false, licenseKey: existing.license_key });
+      const row = await attachPaymentId(env, existing, paymentId);
+      const customer = customerOf(data);
+      await deliverLicenseEmail(env, {
+        ...row,
+        email: (typeof customer.email === 'string' && customer.email.trim()) || row.email,
+      });
+      return json({ received: true, created: false, licenseKey: row.license_key });
     }
     const plan = resolvePlanFromProduct(env, data);
     if (!plan) {
@@ -862,7 +963,15 @@ async function handleSupport(request, env) {
   return json({ ok: true, message: 'Message received — we will reply to your email shortly.' });
 }
 
-export { checkoutPlanConfig, resolvePlanFromProduct, parseDodoTimestamp, collectBillingIds, productIdsFromPayload };
+export {
+  checkoutPlanConfig,
+  resolvePlanFromProduct,
+  parseDodoTimestamp,
+  collectBillingIds,
+  productIdsFromPayload,
+  escapeHtml,
+  renderLicenseEmail,
+};
 
 export default {
   async fetch(request, env) {

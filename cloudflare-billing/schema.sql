@@ -37,3 +37,13 @@ CREATE TABLE IF NOT EXISTS enterprise_requests (
   message TEXT,
   created_at INTEGER NOT NULL
 );
+
+-- One row per license. sent_at is set only after Email Service accepts the message,
+-- so a webhook retry can send again after a failure and will not send a second copy.
+CREATE TABLE IF NOT EXISTS license_emails (
+  license_key TEXT PRIMARY KEY,
+  email TEXT NOT NULL,
+  sent_at INTEGER,
+  last_error TEXT,
+  updated_at INTEGER NOT NULL
+);

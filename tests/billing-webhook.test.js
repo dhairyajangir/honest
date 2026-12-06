@@ -11,6 +11,7 @@ let worker;
 function createDb() {
     const licenses = [];
     const links = [];
+    const emails = [];
 
     function licenseById(id) {
         return licenses.find(row => row.stripe_subscription_id === id || row.stripe_session_id === id) || null;
@@ -21,6 +22,38 @@ function createDb() {
         return {
             bind(...args) {
                 const exec = mode => {
+                    if (compact.includes('FROM license_emails')) {
+                        return emails.find(row => row.license_key === args[0]) || null;
+                    }
+                    if (compact.startsWith('INSERT INTO license_emails')) {
+                        const [license_key, email, updated_at] = args;
+                        if (!emails.some(row => row.license_key === license_key)) {
+                            emails.push({ license_key, email, sent_at: null, last_error: null, updated_at });
+                        }
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.includes("last_error = 'sending'")) {
+                        const [email, updated_at, license_key, staleBefore] = args;
+                        const row = emails.find(item => item.license_key === license_key);
+                        if (!row || row.sent_at) return { meta: { changes: 0 } };
+                        const held = row.last_error === 'sending' && row.updated_at >= staleBefore;
+                        if (held) return { meta: { changes: 0 } };
+                        Object.assign(row, { email, updated_at, last_error: 'sending' });
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.startsWith('UPDATE license_emails SET sent_at')) {
+                        const [sent_at, email, updated_at, license_key] = args;
+                        const row = emails.find(item => item.license_key === license_key);
+                        Object.assign(row, { sent_at, email, updated_at, last_error: null });
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.startsWith('UPDATE license_emails SET last_error')) {
+                        const [last_error, updated_at, license_key] = args;
+                        const row = emails.find(item => item.license_key === license_key);
+                        if (!row || row.sent_at) return { meta: { changes: 0 } };
+                        Object.assign(row, { last_error, updated_at });
+                        return { meta: { changes: 1 } };
+                    }
                     if (compact.includes('FROM licenses WHERE')) {
                         return licenseById(args[0]);
                     }
@@ -134,7 +167,7 @@ function createDb() {
         };
     }
 
-    return { prepare, licenses, links };
+    return { prepare, licenses, links, emails };
 }
 
 function testEnv(db = createDb()) {
@@ -441,5 +474,113 @@ test('success page retries license lookup', () => {
     const html = fs.readFileSync(path.join(__dirname, '../docs/success.html'), 'utf8');
     assert.match(html, /for \(let attempt = 0; attempt < delays\.length; attempt\+\+\)/);
     assert.match(html, /Activating your license/);
+    assert.match(html, /We emailed it to the address you used at checkout/);
+    assert.match(html, /res\.status === 402/);
+    assert.match(html, /showPending/);
     assert.doesNotMatch(html, /\.then\(r => r\.json\(\)\)/);
+});
+
+test('license email HTML-escapes interpolated values', () => {
+    const rendered = worker.renderLicenseEmail(
+        { plan: 'pro"><img', license_key: "HONEST-<KEY>&\"'", monthly_limit: 150, email: 'buyer@example.com' },
+        'https://beinghonest.here/'
+    );
+    assert.equal(rendered.subject, 'Your HONEST PRO"><IMG License Key');
+    assert.match(rendered.html, /HONEST-&lt;KEY&gt;&amp;&quot;&#39;/);
+    assert.match(rendered.html, /PRO&quot;&gt;&lt;IMG/);
+    assert.doesNotMatch(rendered.html, /<img/i);
+    assert.doesNotMatch(rendered.html, /HONEST-<KEY>/);
+});
+
+test('a successful payment emails the license key once', async () => {
+    const env = testEnv();
+    const sent = [];
+    env.EMAIL = {
+        async send(message) {
+            sent.push(message);
+            return { messageId: `m${sent.length}` };
+        },
+    };
+    const activated = await postWebhook(env, activeEvent());
+    assert.equal(activated.status, 200);
+    assert.equal(activated.json.created, true);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].to, 'buyer@example.com');
+    assert.deepEqual(sent[0].from, { email: 'hello@beinghonest.here', name: 'HONEST' });
+    assert.equal(sent[0].replyTo, 'hello@beinghonest.here');
+    assert.match(sent[0].subject, /Your HONEST PRO License Key/);
+    assert.match(sent[0].text, new RegExp(activated.json.licenseKey));
+    assert.match(sent[0].html, new RegExp(activated.json.licenseKey));
+    assert.ok(env.DB.emails[0].sent_at);
+    assert.equal(env.DB.emails[0].last_error, null);
+
+    await postWebhook(env, activeEvent());
+    await postWebhook(env, {
+        type: 'payment.succeeded',
+        data: {
+            payload_type: 'Payment',
+            payment_id: 'pay_1',
+            subscription_id: 'sub_pro_1',
+            customer: { customer_id: 'cus_1', email: 'buyer@example.com' },
+        },
+    });
+    assert.equal(sent.length, 1);
+    assert.equal(env.DB.licenses.length, 1);
+});
+
+test('a failed license email keeps the webhook successful and the next delivery sends once', async () => {
+    const env = testEnv();
+    let fail = true;
+    const sent = [];
+    env.EMAIL = {
+        async send(message) {
+            if (fail) throw new Error(`smtp down ${message.text}`);
+            sent.push(message);
+            return { messageId: 'm-retry' };
+        },
+    };
+    const errors = [];
+    const original = console.error;
+    console.error = (...args) => errors.push(args.map(String).join(' '));
+    try {
+        const first = await postWebhook(env, activeEvent());
+        assert.equal(first.status, 200);
+        assert.equal(first.json.created, true);
+        assert.equal(sent.length, 0);
+        assert.equal(env.DB.emails[0].sent_at, null);
+        assert.match(env.DB.emails[0].last_error, /smtp down/);
+        assert.doesNotMatch(env.DB.emails[0].last_error, new RegExp(first.json.licenseKey));
+        assert.doesNotMatch(errors.join('\n'), new RegExp(first.json.licenseKey));
+
+        fail = false;
+        const second = await postWebhook(env, activeEvent());
+        assert.equal(second.status, 200);
+        assert.equal(second.json.created, false);
+        assert.equal(sent.length, 1);
+        assert.equal(sent[0].to, 'buyer@example.com');
+        assert.match(sent[0].text, new RegExp(first.json.licenseKey));
+        assert.ok(env.DB.emails[0].sent_at);
+        assert.equal(env.DB.emails[0].last_error, null);
+        assert.equal(env.DB.licenses.length, 1);
+    } finally {
+        console.error = original;
+    }
+});
+
+test('a missing EMAIL binding skips sending without failing the webhook', async () => {
+    const env = testEnv();
+    const errors = [];
+    const original = console.error;
+    console.error = (...args) => errors.push(args.map(String).join(' '));
+    try {
+        const activated = await postWebhook(env, activeEvent());
+        assert.equal(activated.status, 200);
+        assert.equal(activated.json.created, true);
+        assert.match(errors.join('\n'), /EMAIL binding is not configured/);
+        assert.equal(env.DB.emails[0].sent_at, null);
+        assert.match(env.DB.emails[0].last_error, /EMAIL binding is not configured/);
+        assert.doesNotMatch(errors.join('\n'), new RegExp(activated.json.licenseKey));
+    } finally {
+        console.error = original;
+    }
 });
