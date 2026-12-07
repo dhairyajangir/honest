@@ -222,11 +222,15 @@ function setupGeneralIpcHandlers() {
 
             const isDarwin = process.platform === 'darwin';
 
-            // On macOS, use native one-shot screencapture:
-            // - Silent (-x) when Screen Recording access is granted
-            // - Interactive selection (-i) fallback + explicit settings guidance when unpermitted
+            // On macOS, capture the entire active display via native one-shot screencapture (-x, no cursor selection)
             if (isDarwin) {
                 const screenAccess = systemPreferences.getMediaAccessStatus?.('screen') || 'unknown';
+                const allDisplays = screen.getAllDisplays();
+                const displayIndex = Math.max(
+                    1,
+                    allDisplays.findIndex(d => d.id === activeDisplay.id) + 1
+                );
+
                 const runNativeScreencapture = args =>
                     new Promise((resolve, reject) => {
                         execFile('/usr/sbin/screencapture', args, (err, _stdout, stderr) => {
@@ -254,23 +258,13 @@ function setupGeneralIpcHandlers() {
                 const tmpShot = path.join(os.tmpdir(), `honest-shot-${Date.now()}.jpg`);
                 let captureErr = null;
                 try {
-                    if (screenAccess === 'granted') {
-                        try {
-                            await runNativeScreencapture(['-x', '-t', 'jpg', tmpShot]);
-                            const encoded = readCapturedShot(tmpShot);
-                            if (encoded) return encoded;
-                        } catch (silentErr) {
-                            captureErr = silentErr;
-                        }
-                    }
-
-                    // Fallback to macOS interactive capture (-i) if silent capture is unpermitted or failed
+                    const args = allDisplays.length > 1 ? ['-x', '-D', String(displayIndex), '-t', 'jpg', tmpShot] : ['-x', '-t', 'jpg', tmpShot];
                     try {
-                        await runNativeScreencapture(['-i', '-t', 'jpg', tmpShot]);
+                        await runNativeScreencapture(args);
                         const encoded = readCapturedShot(tmpShot);
                         if (encoded) return encoded;
-                    } catch (interactiveErr) {
-                        captureErr = interactiveErr;
+                    } catch (silentErr) {
+                        captureErr = silentErr;
                     }
                 } finally {
                     try {
@@ -282,14 +276,14 @@ function setupGeneralIpcHandlers() {
                 const needsPermission = screenAccess !== 'granted' || /TCC|declined|display capture|not permitted/i.test(stderrDetail);
                 reportError({
                     source: 'capture:macos-screencapture',
-                    message: `macOS screenshot capture failed (screenAccess=${screenAccess}): ${stderrDetail || 'no image produced'}`,
+                    message: `macOS whole-screen capture failed (screenAccess=${screenAccess}): ${stderrDetail || 'no image produced'}`,
                 });
                 return {
                     success: false,
                     needsScreenPermission: needsPermission,
                     error: needsPermission
-                        ? 'Screen Recording permission is not enabled for HONEST. Click "Open Screen Recording Settings" below, toggle honest ON, and retry Cmd+Enter.'
-                        : 'Screenshot was canceled or could not be captured. Please try again.',
+                        ? 'Screen Recording permission is required for HONEST. Click "Open Screen Recording Settings", toggle honest ON (or remove with "-" and re-add if already ON), Quit & Reopen HONEST, then press Cmd+Enter.'
+                        : 'Could not capture full screen. Please try again.',
                 };
             }
 
