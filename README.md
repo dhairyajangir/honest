@@ -7,7 +7,7 @@
 **Website:** https://beinghonest.here  
 **Support & Enterprise:** hello@beinghonest.here
 
-## Download (`v1.5.12`)
+## Download (`v1.5.13`)
 
 - **macOS Terminal Installer:**
   ```bash
@@ -17,10 +17,10 @@
   ```powershell
   irm https://beinghonest.here/install.ps1 | iex
   ```
-- **macOS (Apple Silicon):** [honest-1.5.11-arm64.dmg](https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.12/honest-1.5.12-arm64.dmg)
-- **Windows (x64 Installer):** [honest-1.5.12.Setup.exe](https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.12/honest-1.5.12.Setup.exe)
+- **macOS (Apple Silicon):** [honest-1.5.11-arm64.dmg](https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.13/honest-1.5.13-arm64.dmg)
+- **Windows (x64 Installer):** [honest-1.5.13.Setup.exe](https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.13/honest-1.5.13.Setup.exe)
 - **Public Releases:** https://github.com/dhairyajangir/honest-releases/releases
-- **Changelog (`v0.0.1` → `v1.5.12`):** [CHANGELOG.md](./CHANGELOG.md)
+- **Changelog (`v0.0.1` → `v1.5.13`):** [CHANGELOG.md](./CHANGELOG.md)
 
 ## Plans & Access
 
