@@ -10,6 +10,7 @@ const ALLOWED_INVOKE_CHANNELS = new Set([
     'cancel-local-initialization',
     'capture-native-screen',
     'close-session',
+    'error:report',
     'get-app-version',
     'get-current-session',
     'initialize-cloud',
