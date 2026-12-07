@@ -13,6 +13,7 @@ function createDb() {
     const links = [];
     const emails = [];
     const attempts = [];
+    const receipts = [];
 
     function licenseById(id) {
         return licenses.find(row => row.stripe_subscription_id === id || row.stripe_session_id === id) || null;
@@ -53,6 +54,56 @@ function createDb() {
                     }
                     if (compact.startsWith('INSERT INTO license_resend_attempts')) {
                         attempts.push({ bucket: args[0], created_at: args[1] });
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.startsWith('CREATE TABLE')) {
+                        return { meta: { changes: 0 } };
+                    }
+                    if (compact.startsWith('DELETE FROM webhook_receipts WHERE webhook_id')) {
+                        const id = args[0];
+                        for (let i = receipts.length - 1; i >= 0; i--) {
+                            if (receipts[i].webhook_id === id) receipts.splice(i, 1);
+                        }
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.startsWith('DELETE FROM webhook_receipts')) {
+                        const cutoff = args[0];
+                        for (let i = receipts.length - 1; i >= 0; i--) {
+                            if (receipts[i].received_at < cutoff) receipts.splice(i, 1);
+                        }
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.startsWith('INSERT INTO webhook_receipts')) {
+                        const [webhook_id, received_at] = args;
+                        if (receipts.some(row => row.webhook_id === webhook_id)) {
+                            throw new Error('UNIQUE constraint failed: webhook_receipts.webhook_id');
+                        }
+                        receipts.push({ webhook_id, received_at });
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.startsWith('SELECT') && compact.includes('WHERE license_key = ?') && !compact.includes('stripe_subscription_id')) {
+                        return licenses.find(row => row.license_key === args[0]) || null;
+                    }
+                    if (compact.includes('used_this_period = used_this_period + 1')) {
+                        const [updated_at, license_key] = args;
+                        const row = licenses.find(
+                            item => item.license_key === license_key && item.status === 'active' && item.used_this_period < item.monthly_limit
+                        );
+                        if (!row) return { meta: { changes: 0 } };
+                        row.used_this_period += 1;
+                        row.updated_at = updated_at;
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.includes('used_this_period = MAX(used_this_period - 1, 0)')) {
+                        const [updated_at, license_key] = args;
+                        const row = licenses.find(item => item.license_key === license_key);
+                        if (row) {
+                            row.used_this_period = Math.max(0, row.used_this_period - 1);
+                            row.updated_at = updated_at;
+                        }
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.startsWith('INSERT INTO usage_logs') || compact.startsWith('INSERT INTO error_logs')) {
                         return { meta: { changes: 1 } };
                     }
                     if (compact.startsWith('DELETE FROM license_resend_attempts')) {
@@ -226,10 +277,12 @@ function testEnv(db = createDb()) {
     };
 }
 
-async function signBody(body) {
+let webhookCounter = 0;
+
+async function signBody(body, webhookId) {
     const keyBytes = Buffer.from(SECRET_RAW);
     const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    const id = 'msg_test';
+    const id = webhookId || `msg_test_${++webhookCounter}`;
     const ts = String(Math.floor(Date.now() / 1000));
     const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${id}.${ts}.${body}`));
     const sig = Buffer.from(mac).toString('base64');
@@ -240,10 +293,10 @@ async function signBody(body) {
     };
 }
 
-async function postWebhook(env, event, { sign = true } = {}) {
+async function postWebhook(env, event, { sign = true, webhookId } = {}) {
     const body = JSON.stringify(event);
     const headers = { 'content-type': 'application/json' };
-    if (sign) Object.assign(headers, await signBody(body));
+    if (sign) Object.assign(headers, await signBody(body, webhookId));
     const response = await worker.default.fetch(
         new Request('https://api.beinghonest.here/api/webhook', { method: 'POST', headers, body }),
         env
@@ -856,7 +909,7 @@ test('browser checkout is limited to the site origins and app calls with no Orig
         new Request('https://api.beinghonest.here/api/license/verify', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ licenseKey: 'HONEST-TEST' }),
+            body: JSON.stringify({ licenseKey: 'HONEST-ABCD-EFGH-JKLM' }),
         }),
         env
     );
@@ -873,4 +926,112 @@ test('browser checkout is limited to the site origins and app calls with no Orig
     );
     assert.equal(webhook.status, 401);
     assert.equal(webhook.headers.get('access-control-allow-origin'), '*');
+});
+
+test('replaying a signed webhook id does not reset usage', async () => {
+    const env = testEnv();
+    const activated = await postWebhook(env, activeEvent(), { webhookId: 'msg_activate_once' });
+    assert.equal(activated.json.created, true);
+    env.DB.licenses[0].used_this_period = 9;
+    const renewed = {
+        type: 'subscription.renewed',
+        data: {
+            subscription_id: 'sub_pro_1',
+            product_id: 'pdt_pro',
+            status: 'active',
+            next_billing_date: '2026-04-15T00:00:00.000Z',
+            previous_billing_date: PERIOD_END_ISO,
+            payment_id: 'pay_renewal_replay',
+        },
+    };
+    const first = await postWebhook(env, renewed, { webhookId: 'msg_renew_once' });
+    assert.equal(first.status, 200);
+    assert.equal(first.json.duplicate, undefined);
+    assert.equal(env.DB.licenses[0].used_this_period, 0);
+    env.DB.licenses[0].used_this_period = 9;
+    const replay = await postWebhook(env, renewed, { webhookId: 'msg_renew_once' });
+    assert.equal(replay.status, 200);
+    assert.equal(replay.json.duplicate, true);
+    assert.equal(env.DB.licenses[0].used_this_period, 9);
+});
+
+test('checkout only returns an https Dodo URL', async () => {
+    const env = testEnv();
+    const original = global.fetch;
+    const call = async payload => {
+        global.fetch = async () => new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } });
+        return worker.default.fetch(
+            new Request('https://api.beinghonest.here/api/checkout', {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', 'CF-Connecting-IP': '203.0.113.77' },
+                body: JSON.stringify({ plan: 'starter' }),
+            }),
+            env
+        );
+    };
+    try {
+        const blocked = await call({ checkout_url: 'https://evil.example/pay', session_id: 'cks_bad' });
+        assert.equal(blocked.status, 502);
+        const blockedBody = await blocked.json();
+        assert.equal(blockedBody.url, undefined);
+        const allowed = await call({ checkout_url: 'https://checkout.dodopayments.com/session/cks_ok', session_id: 'cks_ok' });
+        assert.equal(allowed.status, 200);
+        const allowedBody = await allowed.json();
+        assert.equal(allowedBody.url, 'https://checkout.dodopayments.com/session/cks_ok');
+    } finally {
+        global.fetch = original;
+    }
+});
+
+test('ai proxy hides an echoed upstream key and refunds a failed call', async () => {
+    const env = testEnv();
+    const upstreamKey = 'sk-test-deepseek-key-value';
+    env.DEEPSEEK_API_KEY = upstreamKey;
+    env.DB.licenses.push({
+        license_key: 'HONEST-ABCD-EFGH-JKLM',
+        plan: 'pro',
+        status: 'active',
+        monthly_limit: 10,
+        used_this_period: 0,
+        period_end: PERIOD_END,
+    });
+    const original = global.fetch;
+    const postProxy = () =>
+        worker.default.fetch(
+            new Request('https://api.beinghonest.here/api/ai/proxy', {
+                method: 'POST',
+                headers: {
+                    'content-type': 'application/json',
+                    Authorization: 'Bearer HONEST-ABCD-EFGH-JKLM',
+                },
+                body: JSON.stringify({ messages: [{ role: 'user', content: 'What is 2 + 2?' }] }),
+            }),
+            env
+        );
+    try {
+        global.fetch = async () =>
+            new Response(JSON.stringify({ error: { message: `rejected ${upstreamKey}` } }), {
+                status: 401,
+                headers: { 'content-type': 'application/json' },
+            });
+        const failed = await postProxy();
+        const failedText = await failed.text();
+        assert.equal(failed.status, 502);
+        assert.equal(failedText.includes(upstreamKey), false);
+        assert.equal(env.DB.licenses[0].used_this_period, 0);
+
+        global.fetch = async () =>
+            new Response(JSON.stringify({ choices: [{ message: { content: `answer ${upstreamKey}` } }] }), {
+                status: 200,
+                headers: { 'content-type': 'application/json' },
+            });
+        const ok = await postProxy();
+        const okText = await ok.text();
+        assert.equal(ok.status, 200);
+        assert.equal(okText.includes(upstreamKey), false);
+        assert.match(okText, /\[REDACTED\]/);
+        assert.equal(env.DB.licenses[0].used_this_period, 1);
+    } finally {
+        global.fetch = original;
+    }
 });

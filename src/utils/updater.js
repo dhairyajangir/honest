@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -43,6 +44,7 @@ function selectAssetForPlatform(assets, platform = process.platform, arch = proc
             name: a.name,
             url: a.browser_download_url || a.url,
             size: a.size || 0,
+            sha256: typeof a.sha256 === 'string' ? a.sha256.trim().toLowerCase() : '',
         }));
 
     if (platform === 'win32') {
@@ -244,11 +246,41 @@ async function downloadFileWithProgress(url, destPath, onProgress) {
     return destPath;
 }
 
+function safeUpdateFileName(name) {
+    const base = path.basename(String(name || ''));
+    if (!base || base !== String(name || '')) return null;
+    if (!/^[A-Za-z0-9._-]{1,180}$/.test(base)) return null;
+    if (!/\.(exe|dmg|zip|AppImage)$/i.test(base)) return null;
+    return base;
+}
+
+function fileMatchesSha256(filePath, expected) {
+    const hex = String(expected || '').trim().toLowerCase();
+    if (!/^[a-f0-9]{64}$/.test(hex)) return Promise.resolve(false);
+    return new Promise((resolve, reject) => {
+        const hash = crypto.createHash('sha256');
+        const stream = fs.createReadStream(filePath);
+        stream.on('data', chunk => hash.update(chunk));
+        stream.on('error', reject);
+        stream.on('end', () => {
+            const digest = hash.digest();
+            const expectedBuf = Buffer.from(hex, 'hex');
+            resolve(digest.length === expectedBuf.length && crypto.timingSafeEqual(digest, expectedBuf));
+        });
+    });
+}
+
 function buildWindowsInstallScript(installerPath) {
+    const raw = String(installerPath);
+    if (/["\r\n]/.test(raw)) {
+        throw new Error('Unsafe installer path');
+    }
+    // cmd.exe expands %VAR% even inside quotes.
+    const quoted = raw.replace(/%/g, '%%');
     return [
         '@echo off',
         'ping 127.0.0.1 -n 3 > nul',
-        `start "" "${installerPath}"`,
+        `start "" "${quoted}"`,
         'del "%~f0"',
         '',
     ].join('\r\n');
@@ -326,6 +358,8 @@ module.exports = {
     isNewerVersion,
     selectAssetForPlatform,
     resolveMacAppBundlePath,
+    safeUpdateFileName,
+    fileMatchesSha256,
     buildWindowsInstallScript,
     buildMacDmgInstallScript,
     checkForUpdate,

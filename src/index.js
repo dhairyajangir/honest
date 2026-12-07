@@ -29,6 +29,7 @@ const { setupGeminiIpcHandlers, stopMacOSAudioCapture, sendToRenderer, getLatest
 const autoWriter = require('./utils/autoWriter');
 const capsLed = require('./utils/capsLed');
 const updater = require('./utils/updater');
+const { isAllowedExternalUrl } = require('./utils/externalUrl');
 const storage = require('./storage');
 const { reportError, installGlobalErrorHandlers } = require('./utils/errorReporter');
 
@@ -336,14 +337,10 @@ function setupGeneralIpcHandlers() {
 
     ipcMain.handle('open-external', async (event, url) => {
         try {
-            if (typeof url !== 'string' || url.length === 0 || url.length > 2048) {
-                return { success: false, error: 'Invalid URL' };
+            if (!isAllowedExternalUrl(url)) {
+                return { success: false, error: 'Blocked disallowed URL' };
             }
-            const parsed = new URL(url.trim());
-            if (!['https:', 'http:', 'mailto:'].includes(parsed.protocol)) {
-                return { success: false, error: `Blocked disallowed URL protocol: ${parsed.protocol}` };
-            }
-            await shell.openExternal(parsed.toString());
+            await shell.openExternal(String(url).trim());
             return { success: true };
         } catch (error) {
             console.error('Error opening external URL:', error);
@@ -492,7 +489,13 @@ function setupGeneralIpcHandlers() {
                     return { success: false, error: errMsg };
                 }
 
-                const destPath = path.join(os.tmpdir(), check.asset.name);
+                const updateFileName = updater.safeUpdateFileName(check.asset.name);
+                if (!updateFileName) {
+                    const errMsg = 'Update file name is not allowed';
+                    sendToRenderer('updater:status', { state: 'error', percentage: null, message: errMsg });
+                    return { success: false, error: errMsg };
+                }
+                const destPath = path.join(os.tmpdir(), updateFileName);
                 sendToRenderer('updater:status', {
                     state: 'downloading',
                     percentage: 0,
@@ -508,6 +511,18 @@ function setupGeneralIpcHandlers() {
                         message: percentage !== null ? `Downloading ${percentage}%` : `Downloading v${check.latestVersion}...`,
                     });
                 });
+
+                if (check.asset.sha256) {
+                    const intact = await updater.fileMatchesSha256(destPath, check.asset.sha256);
+                    if (!intact) {
+                        try {
+                            fs.unlinkSync(destPath);
+                        } catch (_) {}
+                        const errMsg = 'Update file failed its integrity check';
+                        sendToRenderer('updater:status', { state: 'error', percentage: null, message: errMsg });
+                        return { success: false, error: errMsg };
+                    }
+                }
 
                 sendToRenderer('updater:status', {
                     state: 'installing',

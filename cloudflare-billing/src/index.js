@@ -139,6 +139,24 @@ async function verifyStandardWebhook(rawBody, headers, secret) {
 const LICENSE_LOOKUP_SQL =
   'SELECT license_key, plan, status, monthly_limit, used_this_period, period_start, period_end, stripe_customer_id, stripe_subscription_id, stripe_session_id, email FROM licenses WHERE stripe_subscription_id = ? OR stripe_session_id = ?';
 
+const LICENSE_KEY_RE = /^HONEST-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/;
+const MAX_WEBHOOK_BODY_BYTES = 1024 * 1024;
+const MAX_FORM_BODY_BYTES = 32 * 1024;
+
+function normalizeLicenseKey(value) {
+  return String(value || '').trim().toUpperCase();
+}
+
+function isAllowedCheckoutUrl(value) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    return url.protocol === 'https:' && (host === 'dodopayments.com' || host.endsWith('.dodopayments.com'));
+  } catch {
+    return false;
+  }
+}
+
 function checkoutPlanConfig(env, plan) {
   if (plan === 'pro') {
     return { plan: 'pro', productId: env.DODO_PRODUCT_PRO, limit: Number(env.PRO_LIMIT || 1000) };
@@ -696,14 +714,49 @@ async function deliverLicenseEmail(env, license) {
 }
 
 function clientIp(request) {
+  // Cloudflare sets CF-Connecting-IP. X-Forwarded-For is client-controlled and
+  // must not be used to bucket rate limits.
   const cf = request.headers.get('CF-Connecting-IP');
   if (cf && cf.trim() && !/[\r\n]/.test(cf)) return cf.trim().slice(0, 64);
-  const forwarded = request.headers.get('X-Forwarded-For');
-  if (forwarded) {
-    const ip = forwarded.split(',')[0].trim();
-    if (ip && !/[\r\n]/.test(ip)) return ip.slice(0, 64);
-  }
   return 'unknown';
+}
+
+const RATE_WINDOW_SEC = 60 * 60;
+
+async function consumeRateLimit(env, bucket, limit, windowSec = RATE_WINDOW_SEC) {
+  const now = Math.floor(Date.now() / 1000);
+  const windowStart = now - windowSec;
+  const row = await env.DB.prepare(
+    'SELECT COUNT(*) AS n FROM license_resend_attempts WHERE bucket = ? AND created_at > ?'
+  )
+    .bind(bucket, windowStart)
+    .first();
+  if (Number(row?.n || 0) >= limit) return true;
+  await env.DB.prepare('INSERT INTO license_resend_attempts (bucket, created_at) VALUES (?, ?)').bind(bucket, now).run();
+  await env.DB.prepare('DELETE FROM license_resend_attempts WHERE created_at <= ?').bind(windowStart).run();
+  return false;
+}
+
+// Missing rate-limit table fails open so a schema lag cannot take checkout or support offline.
+async function isThrottled(env, bucket, limit) {
+  try {
+    return await consumeRateLimit(env, bucket, limit, RATE_WINDOW_SEC);
+  } catch (err) {
+    console.error('[billing] Rate limit check failed.', err?.message || err);
+    return false;
+  }
+}
+
+async function readJsonLimited(request, maxBytes) {
+  const declared = Number(request.headers.get('content-length') || 0);
+  if (Number.isFinite(declared) && declared > maxBytes) return { tooLarge: true, body: {} };
+  const raw = await request.text();
+  if (raw.length > maxBytes) return { tooLarge: true, body: {} };
+  try {
+    return { tooLarge: false, body: raw ? JSON.parse(raw) : {} };
+  } catch {
+    return { tooLarge: false, body: {} };
+  }
 }
 
 async function rememberResend(env, license, result) {
@@ -755,7 +808,9 @@ async function resendIsLimited(env, email, ip) {
 }
 
 async function handleLicenseResend(request, env) {
-  const body = await request.json().catch(() => ({}));
+  const parsed = await readJsonLimited(request, MAX_FORM_BODY_BYTES);
+  if (parsed.tooLarge) return json({ error: 'Request payload is too large' }, 413);
+  const body = parsed.body;
   const email = typeof body.email === 'string' ? body.email.trim() : '';
   if (!email || email.length > 254 || /[\r\n]/.test(email) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ error: 'Valid email is required' }, 400);
@@ -805,7 +860,12 @@ function licenseResponse(row) {
 }
 
 async function handleCheckout(request, env) {
-  const body = await request.json().catch(() => ({}));
+  const parsed = await readJsonLimited(request, MAX_FORM_BODY_BYTES);
+  if (parsed.tooLarge) return json({ error: 'Request payload is too large' }, 413);
+  if (await isThrottled(env, `checkout:${clientIp(request)}`, 30)) {
+    return json({ error: 'Too many requests. Try again in a little while.' }, 429);
+  }
+  const body = parsed.body;
   const cfg = checkoutPlanConfig(env, body.plan);
   if (!cfg) {
     return json({ error: 'Unknown plan. Choose starter or pro.' }, 400);
@@ -819,6 +879,10 @@ async function handleCheckout(request, env) {
     return_url: `${siteUrl}/success.html`,
     metadata: { plan: cfg.plan },
   });
+  if (!isAllowedCheckoutUrl(session.checkout_url)) {
+    console.error('[billing] Refusing a Dodo checkout URL that is not an https dodopayments.com address.');
+    return json({ error: 'Checkout could not be started' }, 502);
+  }
   return json({ url: session.checkout_url, sessionId: session.session_id });
 }
 
@@ -889,13 +953,51 @@ async function setLicenseStatus(env, data, status) {
   return { ...row, status, updated_at: now };
 }
 
+async function claimWebhookDelivery(env, webhookId) {
+  const now = Math.floor(Date.now() / 1000);
+  const write = async () => {
+    await env.DB.prepare('DELETE FROM webhook_receipts WHERE received_at < ?').bind(now - 24 * 60 * 60).run();
+    try {
+      await env.DB.prepare('INSERT INTO webhook_receipts (webhook_id, received_at) VALUES (?, ?)').bind(webhookId, now).run();
+      return true;
+    } catch (err) {
+      if (isConstraintError(err)) return false;
+      throw err;
+    }
+  };
+  try {
+    return await write();
+  } catch (err) {
+    if (!/no such table/i.test(String(err?.message || err))) throw err;
+    await env.DB.prepare(
+      'CREATE TABLE IF NOT EXISTS webhook_receipts (webhook_id TEXT PRIMARY KEY, received_at INTEGER NOT NULL)'
+    ).run();
+    return write();
+  }
+}
+
+async function releaseWebhookDelivery(env, webhookId) {
+  try {
+    await env.DB.prepare('DELETE FROM webhook_receipts WHERE webhook_id = ?').bind(webhookId).run();
+  } catch (err) {
+    console.error('[billing] Could not release a webhook id after a failed delivery.', err?.message || err);
+  }
+}
+
 async function handleWebhook(request, env) {
   if (!env.DODO_WEBHOOK_SECRET) {
     console.error('[billing] DODO_WEBHOOK_SECRET is not set. Refusing the webhook until the Cloudflare secret is configured.');
     return json({ error: 'Webhook secret is not configured' }, 500);
   }
 
+  const declared = Number(request.headers.get('content-length') || 0);
+  if (Number.isFinite(declared) && declared > MAX_WEBHOOK_BODY_BYTES) {
+    return json({ error: 'Payload too large' }, 413);
+  }
   const rawBody = await request.text();
+  if (rawBody.length > MAX_WEBHOOK_BODY_BYTES) {
+    return json({ error: 'Payload too large' }, 413);
+  }
   const valid = await verifyStandardWebhook(rawBody, request.headers, env.DODO_WEBHOOK_SECRET);
   if (!valid) {
     return json({ error: 'Invalid Dodo webhook signature' }, 401);
@@ -907,6 +1009,26 @@ async function handleWebhook(request, env) {
   } catch {
     return json({ error: 'Invalid JSON' }, 400);
   }
+
+  const webhookId = request.headers.get('webhook-id');
+  let claimed = false;
+  try {
+    claimed = await claimWebhookDelivery(env, webhookId);
+  } catch (err) {
+    console.error('[billing] Webhook replay store failed. Refusing the event.', err?.message || err);
+    return json({ error: 'Webhook could not be recorded' }, 500);
+  }
+  if (!claimed) return json({ received: true, duplicate: true });
+
+  try {
+    return await dispatchWebhookEvent(env, event);
+  } catch (err) {
+    await releaseWebhookDelivery(env, webhookId);
+    throw err;
+  }
+}
+
+async function dispatchWebhookEvent(env, event) {
   const data = event.data || {};
   const now = Math.floor(Date.now() / 1000);
 
@@ -1018,9 +1140,12 @@ async function handleWebhook(request, env) {
 
 async function handleVerify(request, env) {
   const auth = request.headers.get('Authorization') || '';
-  const body = await request.json().catch(() => ({}));
-  const key = (body.licenseKey || auth.replace(/^Bearer\s+/i, '')).trim().toUpperCase();
+  const parsed = await readJsonLimited(request, 4096);
+  if (parsed.tooLarge) return json({ valid: false, error: 'Request payload is too large' }, 413);
+  const body = parsed.body;
+  const key = normalizeLicenseKey(body.licenseKey || auth.replace(/^Bearer\s+/i, ''));
   if (!key) return json({ valid: false, error: 'Missing license key' }, 400);
+  if (!LICENSE_KEY_RE.test(key)) return json({ valid: false, error: 'Invalid license key' }, 400);
 
   const row = await env.DB.prepare(
     'SELECT license_key, plan, status, monthly_limit, used_this_period, period_end FROM licenses WHERE license_key = ?'
@@ -1068,8 +1193,8 @@ async function refundProxyUse(env, licenseKey) {
 
 async function handleAiProxy(request, env) {
   const auth = request.headers.get('Authorization') || '';
-  const key = auth.replace(/^Bearer\s+/i, '').trim().toUpperCase();
-  if (!key) return json({ error: 'License key required' }, 401);
+  const key = normalizeLicenseKey(auth.replace(/^Bearer\s+/i, ''));
+  if (!key || !LICENSE_KEY_RE.test(key)) return json({ error: 'License key required' }, 401);
 
   const declaredLength = Number(request.headers.get('content-length') || 0);
   if (Number.isFinite(declaredLength) && declaredLength > MAX_PROXY_BODY_BYTES) {
@@ -1142,7 +1267,9 @@ async function handleAiProxy(request, env) {
         messages: payload.messages,
         temperature,
         max_tokens: maxTokens,
-        stream: Boolean(payload.stream),
+        // The desktop client sends stream:false. Buffering the body lets us
+        // strip the server key if an upstream payload ever echoes it.
+        stream: false,
       }),
     });
   } catch {
@@ -1152,22 +1279,36 @@ async function handleAiProxy(request, env) {
 
   if (!upstream.ok) {
     await refundProxyUse(env, key);
-  } else {
+    return json({ error: 'Upstream AI request failed' }, 502);
+  }
+
+  let responseText = await upstream.text();
+  if (env.DEEPSEEK_API_KEY && responseText.includes(env.DEEPSEEK_API_KEY)) {
+    responseText = responseText.split(env.DEEPSEEK_API_KEY).join('[REDACTED]');
+  }
+  try {
     await env.DB.prepare('INSERT INTO usage_logs (license_key, provider, model, created_at) VALUES (?, ?, ?, ?)')
       .bind(key, 'deepseek', requestedModel, now)
       .run();
+  } catch (err) {
+    console.error('[billing] Could not record AI usage. Apply cloudflare-billing/schema.sql.', err?.message || err);
   }
 
-  const usedAfter = upstream.ok ? row.used_this_period + 1 : row.used_this_period;
+  const usedAfter = row.used_this_period + 1;
   const headers = new Headers(CORS_HEADERS);
   headers.set('Content-Type', upstream.headers.get('Content-Type') || 'application/json');
   headers.set('X-Honest-Remaining', String(Math.max(0, row.monthly_limit - usedAfter)));
   headers.set('X-Honest-Plan', row.plan);
-  return new Response(upstream.body, { status: upstream.status, headers });
+  return new Response(responseText, { status: upstream.status, headers });
 }
 
 async function handleEnterprise(request, env) {
-  const body = await request.json().catch(() => ({}));
+  const parsed = await readJsonLimited(request, MAX_FORM_BODY_BYTES);
+  if (parsed.tooLarge) return json({ error: 'Request payload is too large' }, 413);
+  if (await isThrottled(env, `enterprise:${clientIp(request)}`, 8)) {
+    return json({ error: 'Too many requests. Try again in a little while.' }, 429);
+  }
+  const body = parsed.body;
   const email = typeof body.email === 'string' ? body.email.trim() : '';
   if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ error: 'Valid email is required' }, 400);
@@ -1182,7 +1323,12 @@ async function handleEnterprise(request, env) {
 }
 
 async function handleSupport(request, env) {
-  const body = await request.json().catch(() => ({}));
+  const parsed = await readJsonLimited(request, MAX_FORM_BODY_BYTES);
+  if (parsed.tooLarge) return json({ error: 'Request payload is too large' }, 413);
+  if (await isThrottled(env, `support:${clientIp(request)}`, 8)) {
+    return json({ error: 'Too many requests. Try again in a little while.' }, 429);
+  }
+  const body = parsed.body;
   const email = typeof body.email === 'string' ? body.email.trim() : '';
   if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ error: 'Valid email is required' }, 400);
@@ -1221,6 +1367,9 @@ function redactErrorText(input) {
 }
 
 async function handleErrorReport(request, env) {
+  if (await isThrottled(env, `error:${clientIp(request)}`, 30)) {
+    return json({ error: 'Too many requests. Try again in a little while.' }, 429);
+  }
   const declaredLength = Number(request.headers.get('content-length') || 0);
   if (Number.isFinite(declaredLength) && declaredLength > MAX_ERROR_BODY_BYTES) {
     return json({ error: 'Error payload too large' }, 413);
@@ -1256,20 +1405,26 @@ async function handleErrorReport(request, env) {
   return json({ ok: true });
 }
 
+async function tokenEquals(presented, expected) {
+  const enc = new TextEncoder();
+  const [left, right] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(String(presented))),
+    crypto.subtle.digest('SHA-256', enc.encode(String(expected))),
+  ]);
+  const a = new Uint8Array(left);
+  const b = new Uint8Array(right);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
 async function handleErrorList(request, url, env) {
   if (!env.ADMIN_ERRORS_TOKEN) {
     return json({ error: 'Error log endpoint not configured' }, 503);
   }
   const auth = request.headers.get('Authorization') || '';
   const token = auth.replace(/^Bearer\s+/i, '').trim();
-  if (token.length !== env.ADMIN_ERRORS_TOKEN.length) {
-    return json({ error: 'Unauthorized' }, 401);
-  }
-  let diff = 0;
-  for (let i = 0; i < token.length; i++) {
-    diff |= token.charCodeAt(i) ^ env.ADMIN_ERRORS_TOKEN.charCodeAt(i);
-  }
-  if (diff !== 0) {
+  if (!(await tokenEquals(token, env.ADMIN_ERRORS_TOKEN))) {
     return json({ error: 'Unauthorized' }, 401);
   }
   const limit = Math.max(1, Math.min(Number(url.searchParams.get('limit') || 100), 500));

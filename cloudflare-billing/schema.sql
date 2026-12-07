@@ -69,3 +69,11 @@ CREATE TABLE IF NOT EXISTS error_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_error_logs_created ON error_logs (created_at);
+
+-- Webhook ids already accepted. A replay inside the signature window must not
+-- reset usage or provision a second license. The worker also creates this
+-- table on first use if it is missing.
+CREATE TABLE IF NOT EXISTS webhook_receipts (
+  webhook_id TEXT PRIMARY KEY,
+  received_at INTEGER NOT NULL
+);
