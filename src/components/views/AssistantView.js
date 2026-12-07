@@ -799,6 +799,7 @@ export class AssistantView extends LitElement {
         teleprompterPlaying: { type: Boolean, state: true },
         teleprompterSpeed: { type: Number, state: true },
         teleprompterFontSize: { type: Number, state: true },
+        _needsScreenPermission: { type: Boolean, state: true },
     };
 
     constructor() {
@@ -812,6 +813,7 @@ export class AssistantView extends LitElement {
         this.stagedCount = 0;
         this.stagedScreenshots = [];
         this.previewModalItem = null;
+        this._needsScreenPermission = false;
         this.isAutoWriting = false;
         this.autoWriteProgress = 0;
         this.autoWriteStatus = '';
@@ -826,6 +828,11 @@ export class AssistantView extends LitElement {
         this._tpRafId = null;
         this._tpLastTs = 0;
         this._loadTeleprompterConfig();
+    }
+
+    setNeedsScreenPermission(val) {
+        this._needsScreenPermission = Boolean(val);
+        this.requestUpdate();
     }
 
     getProfileNames() {
@@ -1942,6 +1949,25 @@ export class AssistantView extends LitElement {
                                       more</span
                                   >
                               </div>
+                          </div>
+                      `
+                    : ''
+            }
+
+            ${
+                this._needsScreenPermission
+                    ? html`
+                          <div class="context-window-panel" style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px;">
+                              <span style="font-size:12px; color:var(--text-primary); line-height:1.4;">
+                                  Enable <strong>honest</strong> in <strong>Screen &amp; System Audio Recording</strong> for instant screenshots.
+                              </span>
+                              <button
+                                  class="action-pill-btn active"
+                                  style="white-space:nowrap; flex-shrink:0;"
+                                  @click=${() => window.honest?.openScreenRecordingSettings?.()}
+                              >
+                                  Open Screen Recording Settings
+                              </button>
                           </div>
                       `
                     : ''

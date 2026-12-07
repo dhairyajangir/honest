@@ -21,6 +21,7 @@ const ALLOWED_INVOKE_CHANNELS = new Set([
     'led:test-ready',
     'license:verify',
     'open-external',
+    'open-screen-recording-settings',
     'quit-application',
     'send-audio-content',
     'send-image-content',

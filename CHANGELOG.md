@@ -1,17 +1,24 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.11`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.12`).
 
-### Release Comparison (`v1.5.9` → `v1.5.11`)
+### Release Comparison (`v1.5.10` → `v1.5.12`)
 
-| Area | `v1.5.9` | `v1.5.10` | `v1.5.11` (Latest) |
+| Area | `v1.5.10` | `v1.5.11` | `v1.5.12` (Latest) |
 |---|---|---|---|
-| **AI Routing & Keys** | Removed embedded keys; BYOK + optional proxy | Same as `v1.5.9` | **Server-bundled DeepSeek only** — zero BYOK, Cloud, or Local AI menus |
-| **License & Activation** | Optional license check in Settings/Home | Same as `v1.5.10` | **Mandatory license gate on first launch** (`HONEST-XXXX-XXXX-XXXX`) |
-| **Capture & Permissions** | `desktopCapturer` fallback | One-shot `screencapture` on macOS | **Screenshot-only everywhere** — removed `SystemAudioDump`, audio entitlements & display-media picker |
-| **Default Mode & Updates** | `Job Interview` default, icon-only updater | HTTPS allowlist updater | **`Exam Assistant` default** + visible top-left **`Download Update`** + Settings **App Updates** |
+| **AI Routing & Keys** | BYOK + optional proxy | Server-bundled DeepSeek only — zero BYOK, Cloud, or Local AI | Same as `v1.5.11` |
+| **License & Activation** | Optional license check | Mandatory license gate on first launch (`HONEST-XXXX-XXXX-XXXX`) | Same as `v1.5.11` |
+| **Capture & Permissions** | One-shot `screencapture` on macOS | Removed `SystemAudioDump`, audio entitlements & display-media picker | **Interactive `-i` fallback + 1-click Open Screen Recording Settings + `errors.log` capture telemetry** |
+| **Default Mode & Updates** | HTTPS allowlist updater | `Exam Assistant` default + visible top-left **`Download Update`** | Website ASCII wave, closing-credits footer & font fixes |
 
 ---
+
+## [v1.5.12](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.5.12) — Screen Recording Guidance, Interactive Capture Fallback & Website Fixes
+
+- **macOS Screenshot Fallback & Settings Action:** If `kTCCServiceScreenCapture` is not yet granted on a fresh Mac, HONEST falls back cleanly to macOS interactive capture (`screencapture -i`), logs the underlying capture status via `reportError`, and surfaces an inline **Open Screen Recording Settings** button in the Assistant view instead of a generic failure.
+- **Website & Docs Sync:** Restored the live ASCII wave background animation, preset typography (`Bricolage Grotesque`, `Instrument Serif`, `Geist`, `Geist Mono`), and closing-credits footer on `beinghonest.here`, with all docs aligned to `v1.5.12`.
+
+**Compare:** [`v1.5.11...v1.5.12`](https://github.com/dhairyajangir/honest-releases/compare/v1.5.11...v1.5.12)
 
 ## [v1.5.11](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.5.11) — Zero-Prompt Screenshot Mode, License-Gated DeepSeek & In-App Updater
 
