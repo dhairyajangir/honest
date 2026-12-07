@@ -805,7 +805,7 @@ export class AssistantView extends LitElement {
         super();
         this.responses = [];
         this.currentResponseIndex = -1;
-        this.selectedProfile = 'interview';
+        this.selectedProfile = 'exam';
         this.liveTranscription = '';
         this.onSendText = () => {};
         this.isAnalyzing = false;

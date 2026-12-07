@@ -34,7 +34,7 @@ module.exports = {
         prune: true,
         // The macOS helpers are Mach-O binaries; there is no point shipping
         // them inside the Windows or Linux builds.
-        extraResource: process.platform === 'darwin' ? ['./src/assets/SystemAudioDump', './src/assets/caps-led-darwin', './src/assets/ocr-darwin'] : [],
+        extraResource: process.platform === 'darwin' ? ['./src/assets/caps-led-darwin', './src/assets/ocr-darwin'] : [],
         name: 'honest',
         appBundleId: 'com.honest.app',
         ...(process.platform === 'linux' ? { executableName: 'honest' } : {}),

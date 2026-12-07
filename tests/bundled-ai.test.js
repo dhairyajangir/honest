@@ -100,25 +100,27 @@ test('licensed users without a provider key are answered by the AI proxy', async
     }
 });
 
-test('a user-supplied DeepSeek key is called directly and does not use the proxy', async () => {
+test('legacy local keys are ignored and requests always use the HONEST proxy', async () => {
     const originalFetch = global.fetch;
     const calls = [];
     storage.setCredentials({ deepseekApiKey: 'user-deepseek-key', licenseKey: 'HONEST-TEST-KEY1' });
     global.fetch = async (url, options) => {
         const target = String(url);
         calls.push({ url: target, auth: options.headers && options.headers.Authorization });
-        if (target === 'https://api.deepseek.com/chat/completions') {
-            assert.equal(options.headers.Authorization, 'Bearer user-deepseek-key');
-            return streamResponse('direct');
+        if (target.endsWith('/api/license/verify')) return licenseResponse();
+        if (target.endsWith('/api/ai/proxy')) {
+            assert.equal(options.headers.Authorization, 'Bearer HONEST-TEST-KEY1');
+            return proxyResponse('proxied');
         }
         throw new Error('unexpected ' + target);
     };
     try {
         const result = await sendToConfiguredTextProvider('hello');
         assert.equal(result.success, true);
-        assert.equal(result.text, 'direct');
+        assert.equal(result.text, 'proxied');
+        assert.ok(calls.some(call => call.url.endsWith('/api/ai/proxy')));
         assert.equal(
-            calls.some(call => call.url.includes('/api/ai/proxy')),
+            calls.some(call => call.url.includes('api.deepseek.com')),
             false
         );
     } finally {

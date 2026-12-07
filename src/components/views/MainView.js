@@ -967,6 +967,8 @@ export class MainView extends LitElement {
         _keyError: { state: true },
         _licenseKey: { state: true },
         _licenseStatus: { state: true },
+        _licenseValid: { state: true },
+        _licenseChecking: { state: true },
         _geminiKeyIndex: { state: true },
         _keySwitchToast: { state: true },
         // Local AI state
@@ -980,7 +982,7 @@ export class MainView extends LitElement {
         super();
         this.onStart = () => {};
         this.onExternalLink = () => {};
-        this.selectedProfile = 'interview';
+        this.selectedProfile = 'exam';
         this.onProfileChange = () => {};
         this.isInitializing = false;
         this.whisperDownloading = false;
@@ -988,6 +990,10 @@ export class MainView extends LitElement {
         this.onCancelDownload = () => {};
 
         this._mode = 'byok';
+        this._licenseKey = '';
+        this._licenseStatus = '';
+        this._licenseValid = false;
+        this._licenseChecking = false;
         this._token = '';
         this._geminiKeys = '';
         this._groqKey = '';
@@ -1069,15 +1075,29 @@ export class MainView extends LitElement {
             const directCredentials = await honest.storage.getCredentials();
             this._xaiKey = directCredentials.xaiApiKey || '';
             this._deepseekKey = directCredentials.deepseekApiKey || '';
-            this._licenseKey = directCredentials.licenseKey || '';
+            this._licenseKey = (directCredentials.licenseKey || '').trim().toUpperCase();
             if (this._licenseKey) {
+                this._licenseChecking = true;
+                this._licenseStatus = 'Checking license...';
                 honest.verifyLicense(this._licenseKey).then(res => {
+                    this._licenseChecking = false;
                     if (res && res.valid) {
+                        this._licenseValid = true;
                         this._licenseStatus = `${(res.plan || 'pro').toUpperCase()} · ${res.remaining}/${res.limit} left`;
-                    } else if (res && res.error) {
-                        this._licenseStatus = res.error;
+                    } else {
+                        this._licenseValid = false;
+                        this._licenseStatus = (res && res.error) || 'Invalid or inactive license key';
                     }
-                }).catch(() => {});
+                    this.requestUpdate();
+                }).catch(() => {
+                    this._licenseChecking = false;
+                    this._licenseValid = false;
+                    this._licenseStatus = 'Could not verify license key';
+                    this.requestUpdate();
+                });
+            } else {
+                this._licenseValid = false;
+                this._licenseStatus = 'Enter your license key to activate HONEST';
             }
             this._xaiModel = config.xaiModel || 'grok-4.3';
             this._deepseekModel = config.deepseekModel || 'deepseek-flash';
@@ -1294,16 +1314,49 @@ export class MainView extends LitElement {
 
     // ── Start ──
 
-    _handleStart() {
-        if (this.isInitializing || (this.downloadProgress && this.downloadProgress.active)) return;
-
-        if (this._mode === 'local') {
-            if (!this._localLlmModel || !this._localLlmModel.trim()) {
-                return;
+    async _verifyLicenseKey() {
+        const key = (this._licenseKey || '').trim().toUpperCase();
+        if (!key) {
+            this.onExternalLink('https://beinghonest.here/#pricing');
+            return false;
+        }
+        this._licenseChecking = true;
+        this._keyError = false;
+        this._licenseStatus = 'Verifying license key...';
+        this.requestUpdate();
+        try {
+            await honest.storage.setCredentials({ licenseKey: key });
+            const res = await honest.verifyLicense(key);
+            if (res && res.valid) {
+                this._licenseValid = true;
+                this._licenseStatus = `${(res.plan || 'pro').toUpperCase()} · ${res.remaining}/${res.limit} left`;
+                return true;
             }
-        } else if (this._mode === 'cloud') {
-            if (!this._token || !this._token.trim()) {
-                this._tokenError = true;
+            this._licenseValid = false;
+            this._keyError = true;
+            this._licenseStatus = (res && res.error) || 'Invalid or inactive license key';
+            return false;
+        } catch (_) {
+            this._licenseValid = false;
+            this._keyError = true;
+            this._licenseStatus = 'Could not verify license key';
+            return false;
+        } finally {
+            this._licenseChecking = false;
+            this.requestUpdate();
+        }
+    }
+
+    async _handleStart() {
+        if (this.isInitializing || this._licenseChecking) return;
+
+        if (!this._licenseValid) {
+            if (this._licenseKey) {
+                const ok = await this._verifyLicenseKey();
+                if (!ok) return;
+            } else {
+                this._keyError = true;
+                this._licenseStatus = 'Valid license key required to start';
                 this.requestUpdate();
                 return;
             }
@@ -1373,35 +1426,18 @@ export class MainView extends LitElement {
             <path d="M20 4v7a4 4 0 0 1-4 4H4" />
         </svg>`;
 
+        const disabled = this.isInitializing || this._licenseChecking || !this._licenseValid;
         return html`
             <button
-                class="start-button ${this.isInitializing || isDownloading ? 'disabled' : ''}"
-                ?disabled=${this.isInitializing || isDownloading}
+                class="start-button ${disabled ? 'disabled' : ''}"
+                ?disabled=${disabled}
                 @click=${() => this._handleStart()}
             >
-                ${
-                    isDownloading
-                        ? html`<span
-                              class="download-progress-fill ${hasPercentage ? '' : 'indeterminate'}"
-                              style=${hasPercentage ? `width: ${percentage}%` : ''}
-                          ></span>`
-                        : ''
-                }
                 <span class="btn-label">
-                    ${isDownloading ? (hasPercentage ? `${percentage}%` : 'Preparing...') : 'Start Session'}
-                    ${isDownloading ? '' : html`<span class="shortcut-hint">${isMac ? cmdIcon : ctrlIcon}${enterIcon}</span>`}
+                    ${this._licenseValid ? 'Start Session' : 'Activate License to Start'}
+                    ${this._licenseValid ? html`<span class="shortcut-hint">${isMac ? cmdIcon : ctrlIcon}${enterIcon}</span>` : ''}
                 </span>
             </button>
-            ${
-                isDownloading
-                    ? html`
-                          <div class="download-controls">
-                              <span>Downloading: ${this.downloadProgress.label || 'Local AI files'}</span>
-                              <button class="download-cancel" @click=${() => this.onCancelDownload()}>Cancel</button>
-                          </div>
-                      `
-                    : ''
-            }
         `;
     }
 
@@ -1429,22 +1465,13 @@ export class MainView extends LitElement {
         `;
     }
 
-    _renderByokMode() {
-        const providerNames = {
-            auto: 'Auto Router',
-            deepseek: 'DeepSeek',
-            xai: 'xAI (Grok)',
-            groq: 'Groq',
-            openrouter: 'OpenRouter',
-            gemini: 'Gemini',
-        };
-        const activeProvider = providerNames[this._aiResponseProvider] || 'DeepSeek';
+    _renderLicenseMode() {
         return html`
             <div class="home-card">
                 <div class="home-row">
                     <div class="home-row-info">
                         <span class="home-row-label">License Key</span>
-                        <span class="home-row-desc">${this._licenseStatus || 'Unlock bundled AI & monthly quota'}</span>
+                        <span class="home-row-desc">${this._licenseStatus || 'Enter your license key to activate HONEST'}</span>
                     </div>
                     <div class="home-row-control" style="display:flex; gap:6px; align-items:center;">
                         <input
@@ -1454,198 +1481,67 @@ export class MainView extends LitElement {
                             .value=${this._licenseKey || ''}
                             @input=${async e => {
                                 this._licenseKey = e.target.value.trim().toUpperCase();
+                                this._licenseValid = false;
+                                this._keyError = false;
                                 await honest.storage.setCredentials({ licenseKey: this._licenseKey });
-                                this._licenseStatus = '';
+                                this._licenseStatus = this._licenseKey ? 'Click Verify to activate' : 'Enter your license key to activate HONEST';
+                                this.requestUpdate();
                             }}
-                            style="width:185px; font-family:monospace;"
+                            @keydown=${e => {
+                                if (e.key === 'Enter') this._verifyLicenseKey();
+                            }}
+                            style="width:190px; font-family:monospace;"
                         />
                         <button
-                            class="seg-btn"
-                            @click=${async () => {
-                                if (!this._licenseKey) {
-                                    this.onExternalLink('https://beinghonest.here/#pricing');
-                                    return;
-                                }
-                                this._licenseStatus = 'Checking...';
-                                const res = await honest.verifyLicense(this._licenseKey);
-                                this._licenseStatus = res.valid
-                                    ? `${(res.plan || 'pro').toUpperCase()} · ${res.remaining}/${res.limit} left`
-                                    : (res.error || 'Invalid key');
-                            }}
+                            class="seg-btn ${this._licenseValid ? 'active' : ''}"
+                            ?disabled=${this._licenseChecking}
+                            @click=${() => this._verifyLicenseKey()}
                         >
-                            ${this._licenseKey ? 'Verify' : 'Get Key'}
+                            ${this._licenseChecking ? 'Checking…' : this._licenseKey ? (this._licenseValid ? 'Active' : 'Verify') : 'Get Key'}
                         </button>
                     </div>
                 </div>
-                <div class="home-row">
-                    <div class="home-row-info">
-                        <span class="home-row-label">AI Engine</span>
-                        <span class="home-row-desc">Choose cloud API routing or offline local models</span>
-                    </div>
-                    <div class="home-row-control">
-                        <div class="segmented" role="group" aria-label="AI Engine">
-                            <button class="seg-btn active" @click=${() => this._saveMode('byok')}>Cloud / API</button>
-                            <button class="seg-btn" @click=${() => this._saveMode('local')}>Local AI</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="home-row">
-                    <div class="home-row-info">
-                        <span class="home-row-label">Session Mode</span>
-                        <span class="home-row-desc">Tailors system prompt, teleprompter, and provider routing</span>
-                    </div>
-                    <div class="home-row-control">
-                        <select
-                            id="home-session-profile"
-                            class="home-select"
-                            .value=${this.selectedProfile}
-                            @change=${e => this._handleProfileChange(e)}
-                        >
-                            <option value="interview">Job Interview (Teleprompter)</option>
-                            <option value="coding">Coding &amp; Technical Interview</option>
-                            <option value="exam">Exam Assistant</option>
-                            <option value="versatile_exam">Versatile Question Master</option>
-                            <option value="sales">Sales Call</option>
-                            <option value="meeting">Business Meeting</option>
-                            <option value="presentation">Presentation</option>
-                            <option value="negotiation">Negotiation</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="home-row">
-                    <div class="home-row-info">
-                        <span class="home-row-label">Configuration</span>
-                        <span class="home-row-desc">API Keys &amp; Caps Lock LED live in Settings</span>
-                    </div>
-                    <div class="home-row-control">
-                        <span class="ready-pill"><span class="ready-dot"></span>${activeProvider}</span>
-                    </div>
-                </div>
-            </div>
-
-            ${this._renderStartButton()}
-        `;
-    }
-
-    // ── Local AI mode ──
-
-    _renderLocalMode() {
-        return html`
-            <div class="home-card">
-                <div class="home-row">
-                    <div class="home-row-info">
-                        <span class="home-row-label">License Key</span>
-                        <span class="home-row-desc">${this._licenseStatus || 'Unlock bundled AI & monthly quota'}</span>
-                    </div>
-                    <div class="home-row-control" style="display:flex; gap:6px; align-items:center;">
-                        <input
-                            type="text"
-                            class="control-input ${this._keyError ? 'error' : ''}"
-                            placeholder="HONEST-XXXX-XXXX-XXXX"
-                            .value=${this._licenseKey || ''}
-                            @input=${async e => {
-                                this._licenseKey = e.target.value.trim().toUpperCase();
-                                await honest.storage.setCredentials({ licenseKey: this._licenseKey });
-                                this._licenseStatus = '';
-                            }}
-                            style="width:185px; font-family:monospace;"
-                        />
-                        <button
-                            class="seg-btn"
-                            @click=${async () => {
-                                if (!this._licenseKey) {
-                                    this.onExternalLink('https://beinghonest.here/#pricing');
-                                    return;
-                                }
-                                this._licenseStatus = 'Checking...';
-                                const res = await honest.verifyLicense(this._licenseKey);
-                                this._licenseStatus = res.valid
-                                    ? `${(res.plan || 'pro').toUpperCase()} · ${res.remaining}/${res.limit} left`
-                                    : (res.error || 'Invalid key');
-                            }}
-                        >
-                            ${this._licenseKey ? 'Verify' : 'Get Key'}
-                        </button>
-                    </div>
-                </div>
-                <div class="home-row">
-                    <div class="home-row-info">
-                        <span class="home-row-label">AI Engine</span>
-                        <span class="home-row-desc">Runs llama.cpp and whisper.cpp locally on your machine</span>
-                    </div>
-                    <div class="home-row-control">
-                        <div class="segmented" role="group" aria-label="AI Engine">
-                            <button class="seg-btn" @click=${() => this._saveMode('byok')}>Cloud / API</button>
-                            <button class="seg-btn active" @click=${() => this._saveMode('local')}>Local AI</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="home-row">
-                    <div class="home-row-info">
-                        <span class="home-row-label">Session Mode</span>
-                        <span class="home-row-desc">Tailors system prompt and teleprompter behavior</span>
-                    </div>
-                    <div class="home-row-control">
-                        <select
-                            id="home-session-profile-local"
-                            class="home-select"
-                            .value=${this.selectedProfile}
-                            @change=${e => this._handleProfileChange(e)}
-                        >
-                            <option value="interview">Job Interview (Teleprompter)</option>
-                            <option value="coding">Coding &amp; Technical Interview</option>
-                            <option value="exam">Exam Assistant</option>
-                            <option value="versatile_exam">Versatile Question Master</option>
-                            <option value="sales">Sales Call</option>
-                            <option value="meeting">Business Meeting</option>
-                            <option value="presentation">Presentation</option>
-                            <option value="negotiation">Negotiation</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="home-row">
-                    <div class="home-row-info">
-                        <span class="home-row-label">Language Model</span>
-                        <span class="home-row-desc">Q4 uses less memory; Q8 preserves higher quality</span>
-                    </div>
-                    <div class="home-row-control" style="flex-direction: column; align-items: flex-end; gap: 6px;">
-                        <select
-                            class="home-select"
-                            .value=${this._useCustomLocalLlmModel ? 'custom' : this._localLlmModel}
-                            @change=${event => this._selectLocalLlmModel(event.target.value)}
-                        >
-                            ${LOCAL_LLM_PRESETS.map(preset => html`<option value=${preset.value}>${preset.label}</option>`)}
-                            <option value="custom">Custom Hugging Face model or local GGUF…</option>
-                        </select>
-                        ${
-                            this._useCustomLocalLlmModel
-                                ? html`
-                                      <input
-                                          type="text"
+                ${
+                    this._licenseValid
+                        ? html`
+                              <div class="home-row">
+                                  <div class="home-row-info">
+                                      <span class="home-row-label">Session Mode</span>
+                                      <span class="home-row-desc">Optimizes prompt &amp; output formatting for your session</span>
+                                  </div>
+                                  <div class="home-row-control">
+                                      <select
+                                          id="home-session-profile"
                                           class="home-select"
-                                          style="cursor:text;"
-                                          placeholder="owner/repo:quant or /model.gguf"
-                                          .value=${this._localLlmModel}
-                                          @input=${event => this._saveLocalLlmModel(event.target.value)}
-                                      />
-                                  `
-                                : ''
-                        }
-                    </div>
-                </div>
-                <div class="home-row">
-                    <div class="home-row-info">
-                        <span class="home-row-label">Whisper Model ${this.whisperDownloading ? '· Downloading…' : ''}</span>
-                        <span class="home-row-desc">Local speech-to-text downloaded automatically on first use</span>
-                    </div>
-                    <div class="home-row-control">
-                        <select class="home-select" .value=${this._whisperModel} @change=${e => this._saveWhisperModel(e.target.value)}>
-                            <option value="tiny.en" ?selected=${this._whisperModel === 'tiny.en'}>Tiny English (75 MB)</option>
-                            <option value="base.en" ?selected=${this._whisperModel === 'base.en'}>Base English (142 MB)</option>
-                            <option value="small.en" ?selected=${this._whisperModel === 'small.en'}>Small English (466 MB)</option>
-                        </select>
-                    </div>
-                </div>
+                                          .value=${this.selectedProfile}
+                                          @change=${e => this._handleProfileChange(e)}
+                                      >
+                                          <option value="exam">Exam Assistant</option>
+                                          <option value="versatile_exam">Versatile Question Master</option>
+                                          <option value="coding">Coding &amp; Technical Interview</option>
+                                          <option value="interview">Job Interview (Teleprompter)</option>
+                                          <option value="sales">Sales Call</option>
+                                          <option value="meeting">Business Meeting</option>
+                                          <option value="presentation">Presentation</option>
+                                          <option value="negotiation">Negotiation</option>
+                                      </select>
+                                  </div>
+                              </div>
+                          `
+                        : html`
+                              <div class="home-row">
+                                  <div class="home-row-info">
+                                      <span class="home-row-label">Activation Required</span>
+                                      <span class="home-row-desc">Verify an active HONEST license key above to unlock screenshots &amp; AI answers.</span>
+                                  </div>
+                                  <div class="home-row-control">
+                                      <button class="seg-btn" @click=${() => this.onExternalLink('https://beinghonest.here/#pricing')}>
+                                          Purchase License
+                                      </button>
+                                  </div>
+                              </div>
+                          `
+                }
             </div>
 
             ${this._renderStartButton()}
@@ -1655,16 +1551,6 @@ export class MainView extends LitElement {
     // ── Main render ──
 
     render() {
-        const helpIcon = html`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-            <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
-                <path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0m9 5v.01" />
-                <path d="M12 13.5a1.5 1.5 0 0 1 1-1.5a2.6 2.6 0 1 0-3-4" />
-            </g>
-        </svg>`;
-        const closeIcon = html`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-            <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 6L6 18M6 6l12 12" />
-        </svg>`;
-
         return html`
             <div class="form-wrapper">
                 <div class="brand-hero">
@@ -1694,86 +1580,12 @@ export class MainView extends LitElement {
                     </svg>
                     <div class="brand-meta">
                         <span class="page-subtitle" style="margin-bottom: 0;">
-                            ${this._mode === 'byok' ? 'Real-time stealth assistant powered by your API keys' : 'Run language and speech models locally on your machine'}
+                            Fast, discreet screenshot &amp; exam assistant
                         </span>
-                        ${
-                            this._mode === 'local'
-                                ? html`<button class="help-btn" @click=${this._openLocalHelp} aria-label="Open Local AI help">${helpIcon}</button>`
-                                : ''
-                        }
                     </div>
                 </div>
 
-                <!-- Cloud mode render branch intentionally disabled. -->
-                ${this._mode === 'byok' ? this._renderByokMode() : ''} ${this._mode === 'local' ? this._renderLocalMode() : ''}
-            </div>
-            ${this._mode === 'local' && this._showLocalHelp ? this._renderLocalHelp(closeIcon) : ''}
-        `;
-    }
-
-    _renderLocalHelp(closeIcon) {
-        return html`
-            <div class="help-dialog-backdrop" @click=${this._closeLocalHelp}>
-                <section class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="local-help-title" @click=${this._handleHelpDialogClick}>
-                    <div class="help-dialog-header">
-                        <div id="local-help-title" class="help-dialog-title">Local AI setup</div>
-                        <button class="help-btn" @click=${this._closeLocalHelp} aria-label="Close Local AI help">${closeIcon}</button>
-                    </div>
-
-                    <div class="help-content">
-                        <div class="help-section">
-                            <div class="help-section-title">Native local AI</div>
-                            <div class="help-section-text">
-                                HONEST runs llama.cpp and whisper.cpp directly. Everything stays on your computer — no external AI service or Ollama
-                                installation is required.
-                            </div>
-                        </div>
-
-                        <div class="help-section">
-                            <div class="help-section-title">Automatic setup</div>
-                            <div class="help-section-text">
-                                The correct native runners, selected Whisper model, and language model are downloaded and checksum-verified on first
-                                use. They are stored in the HONEST config directory.
-                            </div>
-                        </div>
-
-                        <div class="help-section">
-                            <div class="help-section-title">Default model</div>
-                            <div class="help-models">
-                                <div class="help-model">
-                                    <span class="help-model-name">Qwen3.5 4B Q4_K_M</span><span>About 2.7 GB — balanced local quality and speed</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="help-section">
-                            <div class="help-section-title">Whisper</div>
-                            <div class="help-section-text">
-                                The selected whisper.cpp model is downloaded automatically once and kept in the config directory.
-                            </div>
-                        </div>
-
-                        <hr class="help-divider" />
-
-                        <div class="help-section">
-                            <div class="help-section-title">Computer hanging or slow?</div>
-                            <div class="help-section-text">
-                                Running models locally uses a lot of RAM and CPU. If your computer slows down or freezes, it's likely the LLM. Switch
-                                back to BYOK mode if you want to use a hosted provider instead.
-                            </div>
-                        </div>
-
-                        <button
-                            class="help-cloud-btn"
-                            @click=${() => {
-                                this._closeLocalHelp();
-                                this._saveMode('byok');
-                            }}
-                        >
-                            Switch to BYOK
-                        </button>
-                    </div>
-                </section>
+                ${this._renderLicenseMode()}
             </div>
         `;
     }
