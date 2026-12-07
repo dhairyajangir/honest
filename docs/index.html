@@ -28,8 +28,12 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Instrument+Serif:ital@1&family=Geist:wght@400..900&family=Geist+Mono:wght@400..700&display=swap">
-<link rel="stylesheet" href="/style.css?v=20">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..900&family=Geist+Mono:wght@400..700&display=swap">
+<link rel="stylesheet" href="/style.css?v=21">
+<script src="/script.js?v=9" defer></script>
+<script src="/ascii-waves.js?v=4" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://beinghonest.here/#org","name":"HONEST","url":"https://beinghonest.here/","logo":"https://beinghonest.here/assets/logo.png","email":"hello@beinghonest.here","sameAs":["https://github.com/dhairyajangir/honest-releases"]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://beinghonest.here/#website","url":"https://beinghonest.here/","name":"HONEST","publisher":{"@id":"https://beinghonest.here/#org"},"inLanguage":"en"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","@id":"https://beinghonest.here/#app","name":"HONEST","alternateName":"HONEST AI meeting copilot","operatingSystem":"macOS, Windows","applicationCategory":"BusinessApplication","applicationSubCategory":"AI meeting copilot and teleprompter","url":"https://beinghonest.here/","downloadUrl":"https://beinghonest.here/#download","screenshot":"https://beinghonest.here/assets/og-card.png","description":"HONEST is a private desktop AI meeting copilot and teleprompter for macOS and Windows with one-shortcut screen-to-answer, a top-aligned teleprompter and bundled AI.","featureList":["One-shortcut screen capture and AI answer","Top-aligned teleprompter","On-device text recognition","Bundled AI with no API key setup","Native macOS (Apple Silicon) and Windows (x64) app","Emergency Erase of local data"],"publisher":{"@id":"https://beinghonest.here/#org"},"offers":[{"@type":"Offer","name":"Starter","price":"9.00","priceCurrency":"USD","url":"https://beinghonest.here/#pricing","availability":"https://schema.org/InStock","description":"150 AI requests per month","priceSpecification":{"@type":"UnitPriceSpecification","price":"9.00","priceCurrency":"USD","unitText":"MONTH","billingDuration":1,"billingIncrement":1}},{"@type":"Offer","name":"Pro","price":"24.00","priceCurrency":"USD","url":"https://beinghonest.here/#pricing","availability":"https://schema.org/InStock","description":"1,000 AI requests per month with priority models","priceSpecification":{"@type":"UnitPriceSpecification","price":"24.00","priceCurrency":"USD","unitText":"MONTH","billingDuration":1,"billingIncrement":1}}]}</script>
@@ -53,11 +57,11 @@
   <h1>An AI copilot for<br>your meetings,<br><span>honestly.</span></h1>
   <p class="subtitle">HONEST turns your screen into a fast answer with one shortcut, and keeps answers and talking points near your camera with a built-in teleprompter. Private by design, and built to be the most honest copilot you can run.</p>
   <div class="downloads">
-    <a class="download" data-platform="mac" href="https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.10/honest-1.5.10-arm64.dmg">
+    <a class="download" data-platform="mac" href="https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.11/honest-1.5.11-arm64.dmg">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.1 12.3c0-2 1.6-3 1.7-3.1-1-1.5-2.6-1.7-3.1-1.7-1.3-.1-2.5.8-3.2.8-.6 0-1.6-.8-2.7-.8-1.4 0-2.7.8-3.4 2.1-1.5 2.6-.4 6.5 1.1 8.6.7 1 1.5 2 2.6 2 1-.1 1.4-.7 2.7-.7s1.6.7 2.7.7c1.1 0 1.8-1 2.5-2 .8-1.2 1.1-2.3 1.1-2.4-.1 0-2-.8-2-3.5zM14.8 6.1c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2.1-.5 2.7-1.3z"/></svg>
       <span><small>Download for</small><strong>macOS</strong></span>
     </a>
-    <a class="download" data-platform="windows" href="https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.10/honest-1.5.10.Setup.exe">
+    <a class="download" data-platform="windows" href="https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.11/honest-1.5.11.Setup.exe">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M1 1h10v10H1zM13 1h10v10H13zM1 13h10v10H1zM13 13h10v10H13z"/></svg>
       <span><small>Download for</small><strong>Windows</strong></span>
     </a>
@@ -100,7 +104,7 @@
       <article class="card"><h3>One shortcut, one answer</h3><p>Press Cmd+Enter (Ctrl+Enter on Windows) to capture what is on your screen and get an answer in seconds. Text is read on your device first, so only what you send leaves your computer.</p></article>
       <article class="card"><h3>A teleprompter that keeps your eyes up</h3><p>A top-aligned teleprompter scrolls answers and talking points near your camera, with play, pause, speed from 0.75x to 2.5x and replay. It helps you keep eye contact in presentations and webinars.</p></article>
       <article class="card"><h3>Private overlay</h3><p>A low-contrast floating window that stays out of the Dock and app switcher and is designed to stay out of screen-share capture. Your notes stay yours.</p></article>
-      <article class="card"><h3>No API keys, no setup</h3><p>Bundled AI is included in every plan. Bring your own provider keys only if you want to. Local AI mode runs on your hardware.</p></article>
+      <article class="card"><h3>No API keys, no setup</h3><p>Bundled AI is included in every plan and ready right away — just enter your license key.</p></article>
       <article class="card"><h3>Native on Mac and Windows</h3><p>A real desktop app for Apple Silicon Macs and Windows x64 PCs, with one-click in-app updates and CLI installers for both.</p></article>
       <article class="card"><h3>Erase in one shortcut</h3><p>Emergency Erase (Cmd+Shift+E, or Ctrl+Shift+E on Windows) wipes local settings, keys and history and quits the app.</p></article>
     </div>
@@ -228,42 +232,39 @@
   </div>
 </section>
 </main>
-<footer id="about">
-  <div class="foot-cta">
-      <h2>Ready when your next meeting is.</h2>
-      <p>Download HONEST for free. Plans start at $9/month, with a 7-day refund.</p>
-      <div class="downloads">
-        <a class="download" data-platform="mac" href="https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.10/honest-1.5.10-arm64.dmg"><span><small>Download for</small><strong>macOS</strong></span></a>
-        <a class="download" data-platform="windows" href="https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.10/honest-1.5.10.Setup.exe"><span><small>Download for</small><strong>Windows</strong></span></a>
-      </div>
-      <p><a class="source" href="/#pricing">See plans and pricing</a></p>
-    </div>
+<footer id="about" class="closing-footer">
+  <p class="eyebrow">A LITTLE EXTRA INTELLIGENCE.</p>
+  <h2>Being resourceful<br><span>is a skill, apparently.</span></h2>
+
   <div class="footer-links">
     <div>
-      <h3>Product</h3>
-      <a href="/#features">Features</a>
-      <a href="/#pricing">Pricing</a>
-      <a href="/use-cases">Use cases</a>
-      <a href="/compare">HONEST vs alternatives</a>
-      <a href="/#faq">FAQ</a>
-    </div>
-    <div>
       <h3>Download</h3>
-      <a data-platform="mac" href="https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.10/honest-1.5.10-arm64.dmg">macOS (Apple Silicon)</a>
-      <a data-platform="windows" href="https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.10/honest-1.5.10.Setup.exe">Windows (x64)</a>
-      <a href="/install.sh" download>macOS CLI installer</a>
-      <a href="/install.ps1" download>Windows CLI installer</a>
+      <a data-platform="mac" href="https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.11/honest-1.5.11-arm64.dmg">macOS (Apple Silicon)</a>
+      <a data-platform="windows" href="https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.11/honest-1.5.11.Setup.exe">Windows (x64)</a>
+      <a href="/install.sh" download>macOS CLI Installer</a>
+      <a href="/install.ps1" download>Windows CLI Installer</a>
     </div>
     <div>
-      <h3>Legal &amp; support</h3>
+      <h3>Legal</h3>
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms of use</a>
-      <a href="/legal">Legal &amp; license</a>
-      <a href="mailto:hello@beinghonest.here?subject=HONEST%20Support">hello@beinghonest.here</a>
+      <a href="/legal">Legal &amp; License</a>
+      <a href="/compare">Compare</a>
+    </div>
+    <div>
+      <h3>Support</h3>
+      <a href="mailto:hello@beinghonest.here?subject=HONEST%20Support&amp;body=Hi%20HONEST%20team%2C%0A%0AI%27m%20facing%20the%20following%20issue%3A%0A">Get Support</a>
+      <a href="mailto:hello@beinghonest.here">hello@beinghonest.here</a>
     </div>
   </div>
-  <div class="footer-meta"><span>&copy; 2026 HONEST.</span><span>Honestly, it's just AI.</span></div>
+
+  <div class="footer-meta">
+    <span>&copy; 2026 HONEST.</span>
+    <span>Honestly, it's just AI.</span>
+  </div>
+
+  <div class="wordmark"><img src="/assets/logo.svg" alt="HONEST."></div>
+  <p class="expansion">Having Outside Neural Expertise Seems Totally-fair.</p>
 </footer>
-<script src="/script.js?v=8" defer></script>
 </body>
 </html>
