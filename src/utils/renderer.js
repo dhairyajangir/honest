@@ -1,6 +1,36 @@
 // renderer.js
 const { ipcRenderer } = window.electronAPI || (window.require ? window.require('electron') : {});
 
+function reportClientError({ source = 'renderer', error = null, message = '', context = '' } = {}) {
+    try {
+        ipcRenderer?.invoke?.('error:report', {
+            source,
+            message: message || error?.message || (typeof error === 'string' ? error : 'Unknown renderer error'),
+            stack: error?.stack || '',
+            context,
+        }).catch(() => {});
+    } catch (_) {}
+}
+
+if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('error', event => {
+        reportClientError({
+            source: 'renderer:window-error',
+            error: event.error,
+            message: event.message || 'Unhandled renderer error',
+            context: `${event.filename || ''}:${event.lineno || 0}:${event.colno || 0}`,
+        });
+    });
+    window.addEventListener('unhandledrejection', event => {
+        const err = event.reason instanceof Error ? event.reason : null;
+        reportClientError({
+            source: 'renderer:unhandledrejection',
+            error: err,
+            message: err ? err.message : String(event.reason || 'Unhandled promise rejection'),
+        });
+    });
+}
+
 let mediaStream = null;
 let screenshotInterval = null;
 let audioContext = null;
@@ -439,6 +469,7 @@ async function getRawScreenshotBase64(quality = null) {
     }
 
     const detail = lastNativeError ? `: ${lastNativeError}` : '. Could not capture screenshot.';
+    reportClientError({ source: 'renderer:screenshot', message: `Screenshot unavailable${detail}` });
     throw new Error(`Screenshot unavailable${detail}`);
 }
 
@@ -1178,6 +1209,7 @@ const honest = {
 
     // License & quota API
     verifyLicense: async licenseKey => ipcRenderer.invoke('license:verify', licenseKey),
+    reportError: reportClientError,
 
     // Update check & in-app installer
     getLatestVersion,

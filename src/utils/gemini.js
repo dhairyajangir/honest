@@ -5,6 +5,7 @@ const ocr = require('./ocr');
 const sessionMemory = require('./sessionMemory');
 const groqWhisper = require('./groqWhisper');
 const { verifyLicenseKey, requireVerifiedPlan, getCachedLicense, isProPlan, sendProxiedAiRequest } = require('./license');
+const { reportError } = require('./errorReporter');
 
 // @google/genai is a large dependency and is not needed until a session actually
 // starts, so it is loaded on first use rather than during app boot.
@@ -2387,6 +2388,7 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
             return result;
         } catch (error) {
             console.error('Error sending image:', error);
+            reportError({ source: 'gemini:send-image', error });
             return { success: false, error: error.message };
         }
     });
