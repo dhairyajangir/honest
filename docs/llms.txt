@@ -2,11 +2,11 @@
 
 > HONEST is a private AI meeting copilot and teleprompter for macOS (Apple Silicon) and Windows (x64). One keyboard shortcut captures the user's screen, reads it on-device, and returns a fast AI answer in a small private overlay. A built-in top-aligned teleprompter scrolls answers and talking points near the camera. Plans start at $9 per month with a 7-day refund.
 
-Key facts (as of Dec 7, 2026):
-- Product type: desktop app (Electron), macOS Apple Silicon and Windows x64. Free to download; an active license key is required on launch for bundled DeepSeek AI (zero API key setup).
+Key facts (as of Dec 8, 2026):
+- Product type: desktop app (Electron), macOS Apple Silicon (signed and Apple-notarized) and Windows x64. Free to download; an active license key is required on launch for bundled DeepSeek AI (zero API key setup).
 - Pricing: Starter $9/month (150 AI requests/month). Pro $24/month (1,000 requests/month, priority models, Auto-Write, Caps Lock LED signaling, session memory). Custom plans by email. Billed monthly through Dodo Payments (merchant of record).
 - Refunds: email hello@beinghonest.here within 7 days of purchase for a refund.
-- Updates & Modes: Defaults to Exam Assistant mode and includes one-click in-app updates via Download Update in the top-left corner and Settings → App Updates.
+- Updates & UX: Defaults to Exam Assistant mode, includes zero-click hover previews (Teleprompter, Shorter, Bullets, Simpler, Copy, Auto-Write) with sticky click-to-lock defaults, and supports one-click in-app updates via Download Update in the top-left corner and Settings → App Updates.
 - Privacy: screenshot-only architecture (zero continuous screen or audio recording); one screenshot per shortcut press; on-device text recognition where the OS supports it; prompts are sent through an encrypted proxy to DeepSeek; prompts and screen content are not sold; local settings can be erased with a shortcut.
 - It is not a meeting note-taker bot. It does not join calls.
 - Intended use: preparing for and running meetings, presenting, recording video, language support, interview practice, understanding on-screen content. It must be used in line with employer, school, exam and interview rules.

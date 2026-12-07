@@ -8,15 +8,16 @@ All notable changes, improvements, and fixes across every **HONEST** release (`v
 |---|---|---|---|
 | **AI Routing & Keys** | Server-bundled DeepSeek only | Same as `v1.5.12` | Same as `v1.5.13` |
 | **License & Activation** | Mandatory license gate on first launch | Same as `v1.5.12` | Same as `v1.5.13` |
-| **Capture & Permissions** | Interactive `-i` fallback + Settings button | Whole-screen silent `-x` capture + Developer ID signed (`9PPPUAUX9V`) | Same as `v1.5.13` |
+| **Capture & Permissions** | Interactive `-i` fallback + Settings button | Whole-screen silent `-x` capture + Developer ID signed (`9PPPUAUX9V`) | Whole-screen `-x` capture + **Apple-Notarized & Stapled DMG** (`9PPPUAUX9V`) |
 | **Action Bar & Focus** | Click-only action buttons | Same as `v1.5.12` | **Zero-click Hover Preview (`Teleprompter`, `Shorter`, `Bullets`, `Simpler`, `Copy`, `Auto-Write`) + Click-to-Lock Default** |
 
 ---
 
-## [v1.5.14](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.5.14) — Zero-Click Hover Preview & Sticky Action Defaults
+## [v1.5.14](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.5.14) — Zero-Click Hover Preview, Sticky Action Defaults & Apple Notarization
 
 - **Hover Preview Without Stealing Focus:** Hovering `Teleprompter`, `Shorter`, `Bullets`, or `Simpler` instantly previews that view inside the overlay without clicking or pulling OS focus away from active tests/editors, then reverts automatically on mouse leave. Hovering `Copy` copies without clicking, and holding hover on `Auto-Write` (`600ms`) types into the already-focused background window.
 - **Click Sets Sticky Default:** Clicking any view button (`Teleprompter`, `Shorter`, `Bullets`, `Simpler`) locks it as your default response mode until toggled off.
+- **Apple-Notarized & Stapled macOS Build:** `honest-1.5.14-arm64.dmg` is signed inside-out with `Developer ID Application: Dhairya Jangir (9PPPUAUX9V)` (hardened runtime + secure timestamp), notarized by Apple Notary Service, and stapled (`spctl`: `Notarized Developer ID`) so browser downloads open without Gatekeeper blocks. Automated CI notarization added to `forge.config.js` and `.github/workflows/release.yml`.
 
 **Compare:** [`v1.5.13...v1.5.14`](https://github.com/dhairyajangir/honest-releases/compare/v1.5.13...v1.5.14)
 
