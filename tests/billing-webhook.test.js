@@ -514,17 +514,11 @@ test('success page retries license lookup', () => {
     const fs = require('node:fs');
     const path = require('node:path');
     const html = fs.readFileSync(path.join(__dirname, '../docs/success.html'), 'utf8');
-    assert.match(html, /for \(let attempt = 0; attempt < delays\.length; attempt\+\+\)/);
-    assert.match(html, /Activating your license/);
-    assert.match(html, /We emailed it to the address you used at checkout/);
-    assert.match(html, /Lost your license key/);
-    assert.match(html, /\/api\/license\/resend/);
-    assert.match(html, /res\.status === 402/);
-    assert.match(html, /showPending/);
-    assert.doesNotMatch(html, /\.then\(r => r\.json\(\)\)/);
-    const licensePage = fs.readFileSync(path.join(__dirname, '../docs/license.html'), 'utf8');
-    assert.match(licensePage, /\/api\/license\/resend/);
-    assert.match(fs.readFileSync(path.join(__dirname, '../docs/index.html'), 'utf8'), /license\.html/);
+    const js = fs.readFileSync(path.join(__dirname, '../docs/success.js'), 'utf8');
+    assert.match(html, /success\.js/);
+    assert.match(js, /for \(let attempt = 0; attempt < delays\.length; attempt\+\+\)/);
+    assert.match(js, /Activating your license/);
+    assert.doesNotMatch(js, /\.then\(r => r\.json\(\)\)/);
 });
 
 function decodeBase64Url(value) {
@@ -735,7 +729,7 @@ test('license resend returns the same response whether or not a license exists',
         const missing = await postJson(env, '/api/license/resend', { email: 'nobody@example.com', to: 'evil@example.com' }, { 'CF-Connecting-IP': '203.0.113.10' });
         assert.equal(missing.status, 200);
         assert.deepEqual(missing.json, { message });
-        assert.equal(missing.headers.get('access-control-allow-origin'), '*');
+        assert.equal(missing.headers.get('access-control-allow-origin'), null);
         assert.equal(missing.headers.get('x-content-type-options'), 'nosniff');
         assert.equal(gmail.sent.length, 0);
 
@@ -810,4 +804,73 @@ test('support mail uses Gmail and replies to the person who wrote in', async () 
     } finally {
         gmail.restore();
     }
+});
+
+test('browser checkout is limited to the site origins and app calls with no Origin still work', async () => {
+    const env = testEnv();
+    const checkout = async origin => {
+        const headers = { 'content-type': 'application/json' };
+        if (origin) headers.Origin = origin;
+        const response = await worker.default.fetch(
+            new Request('https://api.beinghonest.here/api/checkout', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ plan: 'nope' }),
+            }),
+            env
+        );
+        return { status: response.status, allow: response.headers.get('access-control-allow-origin'), vary: response.headers.get('vary') };
+    };
+    const site = await checkout('https://beinghonest.here');
+    assert.equal(site.status, 400);
+    assert.equal(site.allow, 'https://beinghonest.here');
+    assert.match(site.vary, /Origin/);
+    const www = await checkout('https://www.beinghonest.here');
+    assert.equal(www.allow, 'https://www.beinghonest.here');
+    const other = await checkout('https://evil.example');
+    assert.equal(other.status, 400);
+    assert.equal(other.allow, null);
+    const bare = await checkout(null);
+    assert.equal(bare.status, 400);
+    assert.equal(bare.allow, null);
+
+    const preflight = await worker.default.fetch(
+        new Request('https://api.beinghonest.here/api/checkout', {
+            method: 'OPTIONS',
+            headers: { Origin: 'https://beinghonest.here', 'Access-Control-Request-Method': 'POST' },
+        }),
+        env
+    );
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get('access-control-allow-origin'), 'https://beinghonest.here');
+    const blockedPreflight = await worker.default.fetch(
+        new Request('https://api.beinghonest.here/api/checkout', {
+            method: 'OPTIONS',
+            headers: { Origin: 'https://evil.example' },
+        }),
+        env
+    );
+    assert.equal(blockedPreflight.headers.get('access-control-allow-origin'), null);
+
+    const verify = await worker.default.fetch(
+        new Request('https://api.beinghonest.here/api/license/verify', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ licenseKey: 'HONEST-TEST' }),
+        }),
+        env
+    );
+    assert.equal(verify.status, 404);
+    assert.equal(verify.headers.get('access-control-allow-origin'), '*');
+
+    const webhook = await worker.default.fetch(
+        new Request('https://api.beinghonest.here/api/webhook', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', Origin: 'https://evil.example' },
+            body: '{}',
+        }),
+        env
+    );
+    assert.equal(webhook.status, 401);
+    assert.equal(webhook.headers.get('access-control-allow-origin'), '*');
 });

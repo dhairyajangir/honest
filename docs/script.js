@@ -10,9 +10,6 @@ const config = {
   release: `${REPO_URL}/releases`,
   docs: `${REPO_URL}#readme`,
   contribute: `${REPO_URL}/pulls`,
-  privacy: './privacy.html',
-  terms: './terms.html',
-  license: './legal.html',
 };
 
 const statusEl = document.getElementById('status');
@@ -32,9 +29,6 @@ function configure(selector, url, isDownload = false) {
   });
 }
 
-for (const key of ['repo', 'release', 'docs', 'contribute', 'privacy', 'terms', 'license']) {
-  configure(`[data-${key}]`, config[key]);
-}
 for (const platform of ['mac', 'windows']) {
   configure(`[data-platform="${platform}"]`, config[platform], true);
 }
@@ -42,7 +36,7 @@ for (const platform of ['mac', 'windows']) {
 // Put the visitor's OS download button first
 const platform = navigator.userAgentData?.platform || navigator.platform || '';
 if (/win/i.test(platform)) {
-  const windowsBtn = document.querySelector('.downloads [data-platform="windows"]');
+  const windowsBtn = document.querySelector('.hero .downloads [data-platform="windows"]');
   if (windowsBtn && windowsBtn.parentElement) {
     windowsBtn.parentElement.prepend(windowsBtn);
   }
@@ -104,7 +98,7 @@ if (brewBtn) {
 
 const API_BASE = 'https://api.beinghonest.here';
 
-// Stripe Checkout buttons
+// Checkout buttons
 const checkoutStatus = document.getElementById('checkout-status');
 document.querySelectorAll('[data-checkout]').forEach(btn => {
   btn.addEventListener('click', async () => {

@@ -4,6 +4,35 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 
+// Pages on beinghonest.here. The Electron app calls /api/license/verify,
+// /api/ai/proxy, and /api/errors from the main process, which sends no Origin.
+const SITE_ORIGINS = new Set(['https://beinghonest.here', 'https://www.beinghonest.here']);
+const SITE_BROWSER_PATHS = new Set([
+  '/api/checkout',
+  '/api/checkout/session',
+  '/api/license/resend',
+  '/api/enterprise',
+  '/api/support',
+]);
+
+function siteCorsHeaders(request) {
+  const headers = {
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    Vary: 'Origin',
+  };
+  const origin = request.headers.get('Origin');
+  if (origin && SITE_ORIGINS.has(origin)) headers['Access-Control-Allow-Origin'] = origin;
+  return headers;
+}
+
+function applySiteCors(response, request) {
+  const headers = new Headers(response.headers);
+  headers.delete('Access-Control-Allow-Origin');
+  for (const [key, value] of Object.entries(siteCorsHeaders(request))) headers.set(key, value);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Cache-Control': 'no-store',
@@ -1266,26 +1295,30 @@ export {
 
 export default {
   async fetch(request, env) {
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
-    }
     const url = new URL(request.url);
+    const siteBrowser = SITE_BROWSER_PATHS.has(url.pathname);
+    let response;
     try {
-      if (url.pathname === '/api/health') return json({ ok: true, provider: 'dodopayments' });
-      if (url.pathname === '/api/checkout' && request.method === 'POST') return await handleCheckout(request, env);
-      if (url.pathname === '/api/checkout/session' && request.method === 'GET') return await handleCheckoutLookup(url, env);
-      if (url.pathname === '/api/webhook' && request.method === 'POST') return await handleWebhook(request, env);
-      if (url.pathname === '/api/license/verify' && request.method === 'POST') return await handleVerify(request, env);
-      if (url.pathname === '/api/license/resend' && request.method === 'POST') return await handleLicenseResend(request, env);
-      if (url.pathname === '/api/ai/proxy' && request.method === 'POST') return await handleAiProxy(request, env);
-      if (url.pathname === '/api/enterprise' && request.method === 'POST') return await handleEnterprise(request, env);
-      if (url.pathname === '/api/support' && request.method === 'POST') return await handleSupport(request, env);
-      if (url.pathname === '/api/errors' && request.method === 'POST') return await handleErrorReport(request, env);
-      if (url.pathname === '/api/errors' && request.method === 'GET') return await handleErrorList(request, url, env);
-      return json({ error: 'Not found' }, 404);
+      if (request.method === 'OPTIONS') {
+        response = new Response(null, { status: 204, headers: siteBrowser ? siteCorsHeaders(request) : CORS_HEADERS });
+      } else if (url.pathname === '/api/health') response = json({ ok: true, provider: 'dodopayments' });
+      else if (url.pathname === '/api/checkout' && request.method === 'POST') response = await handleCheckout(request, env);
+      else if (url.pathname === '/api/checkout/session' && request.method === 'GET') response = await handleCheckoutLookup(url, env);
+      else if (url.pathname === '/api/webhook' && request.method === 'POST') response = await handleWebhook(request, env);
+      else if (url.pathname === '/api/license/verify' && request.method === 'POST') response = await handleVerify(request, env);
+      else if (url.pathname === '/api/license/resend' && request.method === 'POST') response = await handleLicenseResend(request, env);
+      else if (url.pathname === '/api/ai/proxy' && request.method === 'POST') response = await handleAiProxy(request, env);
+      else if (url.pathname === '/api/enterprise' && request.method === 'POST') response = await handleEnterprise(request, env);
+      else if (url.pathname === '/api/support' && request.method === 'POST') response = await handleSupport(request, env);
+      else if (url.pathname === '/api/errors' && request.method === 'POST') response = await handleErrorReport(request, env);
+      else if (url.pathname === '/api/errors' && request.method === 'GET') response = await handleErrorList(request, url, env);
+      else response = json({ error: 'Not found' }, 404);
     } catch (err) {
       console.error('[billing] Unhandled worker error:', err);
-      return json({ error: 'Internal server error' }, 500);
+      response = json({ error: 'Internal server error' }, 500);
     }
+    // Webhook responses stay on the original wildcard headers. Site pages get an allowlist.
+    if (siteBrowser && url.pathname !== '/api/webhook') return applySiteCors(response, request);
+    return response;
   },
 };
