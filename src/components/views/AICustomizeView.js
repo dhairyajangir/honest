@@ -86,7 +86,7 @@ export class AICustomizeView extends LitElement {
 
     constructor() {
         super();
-        this.selectedProfile = 'interview';
+        this.selectedProfile = 'exam';
         this.onProfileChange = () => {};
         this._context = '';
     }

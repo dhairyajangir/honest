@@ -498,106 +498,15 @@ function shouldPreferDeepSeek() {
 }
 
 async function sendToConfiguredTextProvider(text) {
-    const preferred = getConfig().aiResponseProvider || 'auto';
-
-    if (shouldPreferDeepSeek() && directProvider('deepseek')) {
-        return sendToDirectProvider(text, [], 'deepseek');
-    }
-    if (preferred === 'xai' && directProvider('xai')) {
-        return sendToDirectProvider(text, [], 'xai');
-    }
-    if (preferred === 'groq' && hasGroqKey()) {
-        return sendToGroq(text);
-    }
-    if (preferred === 'openrouter' && hasOpenRouterKey()) {
-        return sendToOpenRouter(text);
-    }
-    if (preferred === 'gemini' && getApiKey()) {
-        return sendImageToGeminiHttp([], text);
-    }
-
-    let ownFailure = null;
-    if (hasOpenRouterKey()) {
-        const result = await sendToOpenRouter(text);
-        if (result && result.success) return result;
-        ownFailure = result;
-    }
-    if (hasGroqKey()) {
-        const result = await sendToGroq(text);
-        if (result && result.success) return result;
-        ownFailure = result;
-    }
-    if (directProvider()) {
-        const result = await sendToDirectProvider(text);
-        if (result && result.success) return result;
-        ownFailure = result;
-    }
-    if (getApiKey()) {
-        return sendImageToGeminiHttp([], text);
-    }
-    if (ownFailure) return ownFailure;
+    // All requests route exclusively through HONEST's license-gated DeepSeek backend (no BYOK)
     return sendBundledText(text);
 }
 
 async function answerWithOwnKeyOrBundle(images, prompt) {
     const normalizedImages = normalizeImagePayload(images);
     if (!normalizedImages.length) {
-        return sendToConfiguredTextProvider(prompt);
+        return sendBundledText(prompt);
     }
-    const imageArg = normalizedImages.length === 1 ? normalizedImages[0] : normalizedImages;
-    let ownFailure = null;
-
-    if (shouldPreferDeepSeek() && directProvider('deepseek')) {
-        const ds = directProvider('deepseek');
-        if (ds.supportsVision) {
-            const directRes = await sendToDirectProvider(prompt, normalizedImages, 'deepseek');
-            if (directRes && directRes.success) return directRes;
-            ownFailure = directRes;
-        }
-        const ocrDeepSeek = await sendImagesViaOcr(normalizedImages, prompt, 'deepseek');
-        if (ocrDeepSeek && ocrDeepSeek.success) return ocrDeepSeek;
-        ownFailure = ocrDeepSeek || ownFailure;
-    }
-    if (getApiKey()) {
-        let result = await sendImageToGeminiHttp(imageArg, prompt);
-        if (result && result.success) return result;
-        ownFailure = result || ownFailure;
-        if (hasGroqKey()) {
-            result = await sendImageToGroq(imageArg, prompt);
-            if (result && result.success) return result;
-            ownFailure = result || ownFailure;
-        } else if (hasOpenRouterKey()) {
-            result = await sendImageToOpenRouter(imageArg, prompt);
-            if (result && result.success) return result;
-            ownFailure = result || ownFailure;
-        }
-    } else if (hasGroqKey()) {
-        let result = await sendImageToGroq(imageArg, prompt);
-        if (result && result.success) return result;
-        ownFailure = result || ownFailure;
-        if (hasOpenRouterKey()) {
-            result = await sendImageToOpenRouter(imageArg, prompt);
-            if (result && result.success) return result;
-            ownFailure = result || ownFailure;
-        }
-    } else if (hasOpenRouterKey()) {
-        const result = await sendImageToOpenRouter(imageArg, prompt);
-        if (result && result.success) return result;
-        ownFailure = result || ownFailure;
-    } else if (!ownFailure) {
-        const direct = directProvider();
-        if (direct && direct.supportsVision) {
-            const result = await sendToDirectProvider(prompt, normalizedImages);
-            if (result && result.success) return result;
-            ownFailure = result || ownFailure;
-        } else if (direct) {
-            const result = await sendImagesViaOcr(normalizedImages, prompt);
-            if (result && result.success) return result;
-            ownFailure = result || ownFailure;
-        }
-    }
-
-    if (ownFailure) return ownFailure;
     return await sendBundledImages(normalizedImages, prompt);
 }
 
@@ -742,12 +651,12 @@ function getGroqReasoningOptions(model, disableThinking) {
 
 function getEffectiveSystemPrompt() {
     let basePrompt = currentSystemPrompt;
-    let profile = currentProfile || 'interview';
+    let profile = currentProfile || 'exam';
     if (!basePrompt) {
         try {
             const { getPreferences } = require('../storage');
             const prefs = getPreferences();
-            profile = prefs.selectedProfile || currentProfile || 'interview';
+            profile = prefs.selectedProfile || currentProfile || 'exam';
             const customPrompt = (prefs.customPrompt || '').trim();
             const googleSearchEnabled = prefs.googleSearchEnabled === true;
             basePrompt = getSystemPrompt(profile, customPrompt, googleSearchEnabled);
@@ -2233,43 +2142,11 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
         }
     });
 
-    ipcMain.handle('initialize-cloud', async (event, token, profile, userContext) => {
-        try {
-            currentProviderMode = 'cloud';
-            initializeNewSession(profile);
-            setOnTurnComplete((transcription, response) => {
-                saveConversationTurn(transcription, response);
-            });
-            sendToRenderer('session-initializing', true);
-            await connectCloud(token, profile, userContext);
-            sendToRenderer('session-initializing', false);
-            return true;
-        } catch (err) {
-            console.error('[Cloud] Init error:', err);
-            currentProviderMode = 'byok';
-            sendToRenderer('session-initializing', false);
-            return false;
-        }
-    });
+    ipcMain.handle('initialize-cloud', async () => false);
 
-    ipcMain.handle('initialize-gemini', async (event, apiKey, customPrompt, profile = 'interview', language = 'en-US') => {
-        currentProviderMode = 'byok';
-        const session = await initializeGeminiSession(apiKey, customPrompt, profile, language);
-        if (session) {
-            geminiSessionRef.current = session;
-            return true;
-        }
-        return false;
-    });
+    ipcMain.handle('initialize-gemini', async () => false);
 
-    ipcMain.handle('initialize-local', async (event, localLlmModel, whisperModel, profile, customPrompt) => {
-        currentProviderMode = 'local';
-        const success = await getLocalAi().initializeLocalSession(localLlmModel, whisperModel, profile, customPrompt);
-        if (!success) {
-            currentProviderMode = 'byok';
-        }
-        return success;
-    });
+    ipcMain.handle('initialize-local', async () => false);
 
     ipcMain.handle('cancel-local-initialization', async () => {
         const cancelled = await getLocalAi().cancelLocalInitialization();
@@ -2351,18 +2228,6 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
             const imageArg = images.length === 1 ? primaryImage : images;
 
             const resolveImageResult = async () => {
-                if (currentProviderMode === 'cloud') {
-                    const sent = sendCloudImage(primaryImage);
-                    if (!sent) {
-                        return { success: false, error: 'Cloud connection not active' };
-                    }
-                    return { success: true, model: 'cloud' };
-                }
-
-                if (currentProviderMode === 'local') {
-                    return await getLocalAi().sendLocalImage(imageArg, prompt);
-                }
-
                 const gate = await requireActiveLicense();
                 if (!gate.ok) return { success: false, error: gate.error };
                 return await answerWithOwnKeyOrBundle(images, prompt);
@@ -2425,22 +2290,10 @@ function setupGeminiIpcHandlers(geminiSessionRef) {
         return await sendToConfiguredTextProvider(text.trim());
     });
 
-    ipcMain.handle('start-macos-audio', async event => {
-        if (process.platform !== 'darwin') {
-            return {
-                success: false,
-                error: 'macOS audio capture only available on macOS',
-            };
-        }
-
-        try {
-            const success = await startMacOSAudioCapture(geminiSessionRef);
-            return { success };
-        } catch (error) {
-            console.error('Error starting macOS audio capture:', error);
-            return { success: false, error: error.message };
-        }
-    });
+    ipcMain.handle('start-macos-audio', async () => ({
+        success: false,
+        error: 'Audio capture is disabled (screenshot-based mode only)',
+    }));
 
     ipcMain.handle('stop-macos-audio', async event => {
         try {

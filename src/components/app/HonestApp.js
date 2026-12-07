@@ -216,6 +216,48 @@ export class HonestApp extends LitElement {
             border-color: #dc2626;
         }
 
+        .top-update-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+            border: 1px solid rgba(128, 128, 128, 0.22);
+            border-radius: var(--radius-sm);
+            padding: 3px 9px;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            transition:
+                background 160ms ease,
+                color 160ms ease,
+                border-color 160ms ease;
+        }
+
+        .top-update-btn svg {
+            width: 12px;
+            height: 12px;
+            display: block;
+        }
+
+        .top-update-btn.available {
+            color: var(--text-primary);
+            border-color: rgba(16, 185, 129, 0.45);
+            background: rgba(16, 185, 129, 0.12);
+        }
+
+        .top-update-btn:hover:not(:disabled) {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            border-color: rgba(128, 128, 128, 0.4);
+        }
+
+        .top-update-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
         .top-update-pill {
             font-size: 11px;
             color: var(--text-secondary);
@@ -646,7 +688,7 @@ export class HonestApp extends LitElement {
         this.startTime = null;
         this.isRecording = false;
         this.sessionActive = false;
-        this.selectedProfile = 'interview';
+        this.selectedProfile = 'exam';
         this.selectedLanguage = 'en-US';
         this.selectedScreenshotInterval = '5';
         this.selectedImageQuality = 'medium';
@@ -695,7 +737,7 @@ export class HonestApp extends LitElement {
             const [config, prefs] = await Promise.all([honest.storage.getConfig(), honest.storage.getPreferences()]);
 
             this.currentView = config.onboarded ? 'main' : 'onboarding';
-            this.selectedProfile = prefs.selectedProfile || 'interview';
+            this.selectedProfile = prefs.selectedProfile || 'exam';
             this.selectedLanguage = prefs.selectedLanguage || 'en-US';
             this.selectedScreenshotInterval = prefs.selectedScreenshotInterval || '5';
             this.selectedImageQuality = prefs.selectedImageQuality || 'medium';
@@ -910,74 +952,29 @@ export class HonestApp extends LitElement {
     // ── Session start ──
 
     async handleStart() {
-        const prefs = await honest.storage.getPreferences();
-        const providerMode = prefs.providerMode || 'byok';
-
-        if (providerMode === 'cloud') {
-            const creds = await honest.storage.getCredentials();
-            if (!creds.cloudToken || creds.cloudToken.trim() === '') {
-                const mainView = this.shadowRoot.querySelector('main-view');
-                if (mainView && mainView.triggerApiKeyError) {
-                    mainView.triggerApiKeyError();
-                }
-                return;
+        const directCredentials = await honest.storage.getCredentials();
+        const licenseKey = (directCredentials.licenseKey || '').trim().toUpperCase();
+        if (!licenseKey) {
+            this.setStatus('Active HONEST license required — enter your key to unlock');
+            const mainView = this.shadowRoot.querySelector('main-view');
+            if (mainView && mainView.triggerApiKeyError) {
+                mainView.triggerApiKeyError();
             }
-
-            const success = await honest.initializeCloud(this.selectedProfile);
-            if (!success) {
-                const mainView = this.shadowRoot.querySelector('main-view');
-                if (mainView && mainView.triggerApiKeyError) {
-                    mainView.triggerApiKeyError();
-                }
-                return;
-            }
-        } else if (providerMode === 'local') {
-            const success = await honest.initializeLocal(this.selectedProfile);
-            if (!success) {
-                const mainView = this.shadowRoot.querySelector('main-view');
-                if (mainView && mainView.triggerApiKeyError) {
-                    mainView.triggerApiKeyError();
-                }
-                return;
-            }
-        } else {
-            const apiKey = await honest.storage.getApiKey();
-            const groqKey = await honest.storage.getGroqApiKey();
-            const openrouterKey = await honest.storage.getOpenRouterApiKey();
-            const directCredentials = await honest.storage.getCredentials();
-            const liveAudioEnabled = prefs.liveAudioEnabled === true;
-
-            const licenseKey = (directCredentials.licenseKey || '').trim();
-            if (!licenseKey) {
-                this.setStatus('Active HONEST license required — get a key at beinghonest.here/#pricing');
-                const mainView = this.shadowRoot.querySelector('main-view');
-                if (mainView && mainView.triggerApiKeyError) {
-                    mainView.triggerApiKeyError();
-                }
-                return;
-            }
-
-            const check = await honest.verifyLicense(licenseKey).catch(() => ({ valid: false, error: 'Could not verify license key' }));
-            if (!check || !check.valid) {
-                this.setStatus(check?.error || 'License inactive or monthly cap reached — renew at beinghonest.here/#pricing');
-                const mainView = this.shadowRoot.querySelector('main-view');
-                if (mainView && mainView.triggerApiKeyError) {
-                    mainView.triggerApiKeyError();
-                }
-                return;
-            }
-
-            this.activePlan = (check.plan || 'starter').toLowerCase();
-            this.setStatus(`Ready (${this.activePlan.toUpperCase()} · ${check.remaining}/${check.limit} left)`);
-
-            // Live audio only runs in interview mode; exam/screenshot modes never touch audio permissions
-            const isInterviewMode = this.selectedProfile === 'interview';
-            if (isInterviewMode && liveAudioEnabled && apiKey) {
-                await honest.initializeGemini(this.selectedProfile, this.selectedLanguage);
-            } else if (isInterviewMode && groqKey) {
-                this.setStatus('Listening (Whisper STT)...');
-            }
+            return;
         }
+
+        const check = await honest.verifyLicense(licenseKey).catch(() => ({ valid: false, error: 'Could not verify license key' }));
+        if (!check || !check.valid) {
+            this.setStatus(check?.error || 'License inactive or monthly cap reached — renew at beinghonest.here/#pricing');
+            const mainView = this.shadowRoot.querySelector('main-view');
+            if (mainView && mainView.triggerApiKeyError) {
+                mainView.triggerApiKeyError();
+            }
+            return;
+        }
+
+        this.activePlan = (check.plan || 'starter').toLowerCase();
+        this.setStatus(`Ready (${this.activePlan.toUpperCase()} · ${check.remaining}/${check.limit} left)`);
 
         honest.startCapture(this.selectedScreenshotInterval, this.selectedImageQuality);
         this.responses = [];
@@ -1367,63 +1364,32 @@ export class HonestApp extends LitElement {
                                 <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
                             </svg>
                         </button>
-                        ${
-                            this._updateAvailable || this._isUpdating || this._updateStatusText
-                                ? html`
-                                      <button
-                                          class="top-icon-btn"
-                                          ?disabled=${this._isUpdating}
-                                          @click=${() => this._handleCheckAndInstallUpdate()}
-                                          title=${this._updateStatusText || 'Install Available Update'}
-                                          aria-label="Install Available Update"
-                                      >
-                                          ${
-                                              this._isUpdating
-                                                  ? (() => {
-                                                        const r = 9;
-                                                        const circ = 2 * Math.PI * r;
-                                                        const hasPct = typeof this._updateProgress === 'number';
-                                                        const pct = hasPct ? Math.max(0, Math.min(100, this._updateProgress)) : 28;
-                                                        const offset = circ * (1 - pct / 100);
-                                                        return html`
-                                                            <svg
-                                                                class="update-ring-svg ${hasPct ? '' : 'indeterminate'}"
-                                                                viewBox="0 0 24 24"
-                                                            >
-                                                                <circle
-                                                                    cx="12"
-                                                                    cy="12"
-                                                                    r=${r}
-                                                                    fill="none"
-                                                                    stroke="rgba(128,128,128,0.28)"
-                                                                    stroke-width="2.5"
-                                                                />
-                                                                <circle
-                                                                    cx="12"
-                                                                    cy="12"
-                                                                    r=${r}
-                                                                    fill="none"
-                                                                    stroke="currentColor"
-                                                                    stroke-width="2.5"
-                                                                    stroke-linecap="round"
-                                                                    stroke-dasharray=${circ.toFixed(2)}
-                                                                    stroke-dashoffset=${offset.toFixed(2)}
-                                                                />
-                                                            </svg>
-                                                        `;
-                                                    })()
-                                                  : html`
-                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                                            <polyline points="7 10 12 15 17 10" />
-                                                            <line x1="12" y1="15" x2="12" y2="3" />
-                                                        </svg>
-                                                    `
-                                          }
-                                      </button>
-                                  `
-                                : ''
-                        }
+                        <button
+                            class="top-update-btn ${this._updateAvailable ? 'available' : ''}"
+                            ?disabled=${this._isUpdating}
+                            @click=${() => this._handleCheckAndInstallUpdate()}
+                            title="App Updates — Click to download and install the latest HONEST release"
+                            aria-label="Download Update"
+                        >
+                            ${
+                                this._isUpdating
+                                    ? html`
+                                          <svg class="update-ring-svg indeterminate" viewBox="0 0 24 24">
+                                              <circle cx="12" cy="12" r="9" fill="none" stroke="rgba(128,128,128,0.28)" stroke-width="2.5" />
+                                              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="16 40" />
+                                          </svg>
+                                          <span>${this._updateStatusText || 'Updating…'}</span>
+                                      `
+                                    : html`
+                                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                              <polyline points="7 10 12 15 17 10" />
+                                              <line x1="12" y1="15" x2="12" y2="3" />
+                                          </svg>
+                                          <span>${this._updateStatusText || 'Download Update'}</span>
+                                      `
+                            }
+                        </button>
                     </div>
                     <div class="drag-region"></div>
                     <div style="-webkit-app-region: no-drag; padding-right: 12px; display: flex; align-items: center; gap: 6px;">

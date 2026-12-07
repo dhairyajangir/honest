@@ -2,8 +2,8 @@ import { html, css, LitElement } from '../../assets/lit-core-2.7.4.min.js';
 import { unifiedPageStyles } from './sharedPageStyles.js';
 
 const SETTINGS_SECTIONS = [
-    { id: 'general', label: 'General', subtitle: 'Audio capture, screenshot quality, and speech recognition language.' },
-    { id: 'apikeys', label: 'API Keys', subtitle: 'Provider routing, personal API keys, and live Gemini audio.' },
+    { id: 'general', label: 'General', subtitle: 'Screenshot clarity and capture performance.' },
+    { id: 'updates', label: 'App Updates', subtitle: 'Check your installed version and download the latest HONEST release.' },
     { id: 'appearance', label: 'Appearance', subtitle: 'Theme palette, overlay transparency, and response typography.' },
     { id: 'teleprompter', label: 'Teleprompter', subtitle: 'Right-to-left stage behavior, scroll pace, and reading size.' },
     { id: 'autowrite', label: 'Auto-Write', subtitle: 'Simulated typing cadence, content filtering, and launch delay.' },
@@ -717,11 +717,14 @@ export class CustomizeView extends LitElement {
         ledEnabled: { type: Boolean, state: true },
         ledAutoPulseMcq: { type: Boolean, state: true },
         ledStatus: { type: String, state: true },
+        _appVersion: { state: true },
+        _updateStatus: { state: true },
+        _isUpdating: { state: true },
     };
 
     constructor() {
         super();
-        this.selectedProfile = 'interview';
+        this.selectedProfile = 'exam';
         this.selectedLanguage = 'en-US';
         this.selectedImageQuality = 'medium';
         this.layoutMode = 'normal';
@@ -759,6 +762,10 @@ export class CustomizeView extends LitElement {
         this.ledEnabled = true;
         this.ledAutoPulseMcq = true;
         this.ledStatus = '';
+        this._appVersion = '';
+        this._updateStatus = '';
+        this._isUpdating = false;
+        this._unsubUpdater = null;
     }
 
     _getIpc() {
@@ -768,6 +775,47 @@ export class CustomizeView extends LitElement {
     connectedCallback() {
         super.connectedCallback();
         this._loadFromStorage();
+        honest.getVersion().then(v => {
+            this._appVersion = v || '';
+            this.requestUpdate();
+        }).catch(() => {});
+        if (honest.onUpdateStatus) {
+            this._unsubUpdater = honest.onUpdateStatus(status => {
+                if (!status) return;
+                this._updateStatus = status.message || '';
+                this._isUpdating = status.state === 'downloading' || status.state === 'installing' || status.state === 'checking';
+                this.requestUpdate();
+            });
+        }
+    }
+
+    disconnectedCallback() {
+        super.disconnectedCallback();
+        if (this._unsubUpdater) {
+            this._unsubUpdater();
+            this._unsubUpdater = null;
+        }
+    }
+
+    async _handleDownloadUpdate() {
+        if (this._isUpdating) return;
+        this._isUpdating = true;
+        this._updateStatus = 'Checking for updates...';
+        this.requestUpdate();
+        try {
+            const res = await honest.installUpdate();
+            if (res && res.upToDate) {
+                this._updateStatus = `Up to date (v${res.latestVersion})`;
+                this._isUpdating = false;
+            } else if (res && !res.success && res.error) {
+                this._updateStatus = `Update failed: ${res.error}`;
+                this._isUpdating = false;
+            }
+        } catch (err) {
+            this._updateStatus = `Update failed: ${err.message}`;
+            this._isUpdating = false;
+        }
+        this.requestUpdate();
     }
 
     getThemes() {
@@ -887,7 +935,6 @@ export class CustomizeView extends LitElement {
             scrollUp: isMac ? 'Cmd+Shift+Up' : 'Ctrl+Shift+Up',
             scrollDown: isMac ? 'Cmd+Shift+Down' : 'Ctrl+Shift+Down',
             emergencyErase: isMac ? 'Cmd+Shift+E' : 'Ctrl+Shift+E',
-            switchKey: isMac ? 'Cmd+Shift+K' : 'Ctrl+Shift+K',
             autoWrite: isMac ? 'Cmd+Alt+W' : 'Ctrl+Alt+W',
             autoWriteCancel: isMac ? 'Cmd+Alt+D' : 'Alt+D',
             toggleTeleprompter: isMac ? 'Cmd+Shift+T' : 'Ctrl+Shift+T',
@@ -907,7 +954,6 @@ export class CustomizeView extends LitElement {
             { key: 'multiScreenshot', name: 'Queue Screenshot', description: 'Stage a screenshot without answering yet' },
             { key: 'autoWrite', name: 'Auto-Write Answer', description: 'Type the extracted answer into the focused app' },
             { key: 'autoWriteCancel', name: 'Cancel Auto-Write', description: 'Stop background auto-typing immediately' },
-            { key: 'switchKey', name: 'Switch API Key', description: 'Rotate to the next configured API key' },
             { key: 'previousResponse', name: 'Previous Response', description: 'Navigate to the previous answer' },
             { key: 'nextResponse', name: 'Next Response', description: 'Navigate to the next answer' },
             { key: 'scrollUp', name: 'Scroll Response Up', description: 'Scroll the answer pane upward' },
@@ -1078,7 +1124,7 @@ export class CustomizeView extends LitElement {
         try {
             const defaults = {
                 customPrompt: '',
-                selectedProfile: 'interview',
+                selectedProfile: 'exam',
                 selectedLanguage: 'en-US',
                 selectedScreenshotInterval: '5',
                 selectedImageQuality: 'medium',
@@ -1227,8 +1273,8 @@ export class CustomizeView extends LitElement {
         switch (id) {
             case 'general':
                 return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`;
-            case 'apikeys':
-                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>`;
+            case 'updates':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
             case 'hardware':
                 return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>`;
             case 'appearance':
@@ -1251,15 +1297,6 @@ export class CustomizeView extends LitElement {
             <div class="settings-card">
                 <div class="setting-row">
                     <div class="setting-info">
-                        <span class="setting-label">Audio Capture Mode</span>
-                        <span class="setting-desc">Captures system audio only — microphone stays muted</span>
-                    </div>
-                    <div class="setting-control">
-                        <span class="status-pill"><span class="status-dot"></span>Speaker Only</span>
-                    </div>
-                </div>
-                <div class="setting-row">
-                    <div class="setting-info">
                         <span class="setting-label">Screenshot Quality</span>
                         <span class="setting-desc">Balance visual clarity against payload size and speed</span>
                     </div>
@@ -1276,17 +1313,6 @@ export class CustomizeView extends LitElement {
                                 `
                             )}
                         </div>
-                    </div>
-                </div>
-                <div class="setting-row">
-                    <div class="setting-info">
-                        <span class="setting-label">Speech Recognition Language</span>
-                        <span class="setting-desc">Primary language used by live audio transcription</span>
-                    </div>
-                    <div class="setting-control">
-                        <select class="minimal-select" .value=${this.selectedLanguage} @change=${this.handleLanguageSelect}>
-                            ${this.getLanguages().map(language => html`<option value=${language.value}>${language.name}</option>`)}
-                        </select>
                     </div>
                 </div>
             </div>
@@ -1573,153 +1599,26 @@ export class CustomizeView extends LitElement {
         `;
     }
 
-    renderApiKeysSection() {
+    renderUpdatesSection() {
         return html`
             <div class="settings-card">
                 <div class="setting-row">
                     <div class="setting-info">
-                        <span class="setting-label">Text Response Provider</span>
-                        <span class="setting-desc">Primary model router for answers (Exam Assistant prefers DeepSeek)</span>
+                        <span class="setting-label">Installed Version</span>
+                        <span class="setting-desc">Current HONEST release installed on this device</span>
                     </div>
                     <div class="setting-control">
-                        <select
-                            class="minimal-select"
-                            .value=${this.aiResponseProvider}
-                            @change=${async e => {
-                                this.aiResponseProvider = e.target.value;
-                                await honest.storage.updateConfig('aiResponseProvider', this.aiResponseProvider);
-                            }}
-                        >
-                            <option value="auto">Auto (OpenRouter → Groq → xAI → DeepSeek → Gemini)</option>
-                            <option value="deepseek">DeepSeek</option>
-                            <option value="xai">xAI (Grok)</option>
-                            <option value="groq">Groq</option>
-                            <option value="openrouter">OpenRouter</option>
-                            <option value="gemini">Gemini</option>
-                        </select>
+                        <span class="status-pill"><span class="status-dot"></span>v${this._appVersion || '1.5.11'}</span>
                     </div>
                 </div>
                 <div class="setting-row">
                     <div class="setting-info">
-                        <span class="setting-label">DeepSeek API Key</span>
-                        <span class="setting-desc">Optional override — uses built-in key when empty</span>
+                        <span class="setting-label">App Updates</span>
+                        <span class="setting-desc">${this._updateStatus || 'Download and install the latest HONEST version in-place without re-downloading.'}</span>
                     </div>
                     <div class="setting-control">
-                        <input
-                            class="minimal-input"
-                            type="password"
-                            placeholder="sk-..."
-                            autocomplete="off"
-                            .value=${this.deepseekKey}
-                            @input=${async e => {
-                                this.deepseekKey = e.target.value;
-                                await honest.storage.setCredentials({ deepseekApiKey: this.deepseekKey });
-                            }}
-                        />
-                    </div>
-                </div>
-                <div class="setting-row">
-                    <div class="setting-info">
-                        <span class="setting-label">Groq API Key</span>
-                        <span class="setting-desc">Used for Whisper Large V3 Turbo STT and Groq chat models</span>
-                    </div>
-                    <div class="setting-control">
-                        <input
-                            class="minimal-input"
-                            type="password"
-                            placeholder="gsk_..."
-                            autocomplete="off"
-                            .value=${this.groqKey}
-                            @input=${async e => {
-                                this.groqKey = e.target.value;
-                                await honest.storage.setGroqApiKey(this.groqKey);
-                            }}
-                        />
-                    </div>
-                </div>
-                <div class="setting-row">
-                    <div class="setting-info">
-                        <span class="setting-label">OpenRouter API Key</span>
-                        <span class="setting-desc">Optional key for OpenRouter fallback routing</span>
-                    </div>
-                    <div class="setting-control">
-                        <input
-                            class="minimal-input"
-                            type="password"
-                            placeholder="sk-or-..."
-                            autocomplete="off"
-                            .value=${this.openrouterKey}
-                            @input=${async e => {
-                                this.openrouterKey = e.target.value;
-                                await honest.storage.setOpenRouterApiKey(this.openrouterKey);
-                            }}
-                        />
-                    </div>
-                </div>
-                <div class="setting-row">
-                    <div class="setting-info">
-                        <span class="setting-label">xAI API Key</span>
-                        <span class="setting-desc">Optional key for Grok models</span>
-                    </div>
-                    <div class="setting-control">
-                        <input
-                            class="minimal-input"
-                            type="password"
-                            placeholder="xai-..."
-                            autocomplete="off"
-                            .value=${this.xaiKey}
-                            @input=${async e => {
-                                this.xaiKey = e.target.value;
-                                await honest.storage.setCredentials({ xaiApiKey: this.xaiKey });
-                            }}
-                        />
-                    </div>
-                </div>
-                <div class="setting-row with-preview">
-                    <div class="setting-row-top">
-                        <div class="setting-info">
-                            <span class="setting-label">Gemini API Key(s)</span>
-                            <span class="setting-desc">
-                                Paste one or more keys (one per line) to auto-rotate ·
-                                <span
-                                    class="inline-link"
-                                    @click=${() => this._getIpc()?.invoke('open-external', 'https://aistudio.google.com/apikey')}
-                                    >Get Gemini key</span
-                                >
-                            </span>
-                        </div>
-                    </div>
-                    <textarea
-                        class="minimal-textarea"
-                        placeholder="AIza..."
-                        .value=${this.geminiKeys}
-                        @input=${async e => {
-                            this.geminiKeys = e.target.value;
-                            const keys = this.geminiKeys
-                                .split(/[\n,;]+/)
-                                .map(k => k.trim())
-                                .filter(Boolean);
-                            await honest.storage.setGeminiApiKeys(keys);
-                        }}
-                    ></textarea>
-                </div>
-                <div class="setting-row">
-                    <div class="setting-info">
-                        <span class="setting-label">Live Audio (Gemini)</span>
-                        <span class="setting-desc">Requires a Gemini key; off = screen text is answered by the text model</span>
-                    </div>
-                    <div class="setting-control">
-                        <button
-                            class="switch-btn"
-                            role="switch"
-                            aria-checked=${String(Boolean(this.liveAudioEnabled))}
-                            @click=${async () => {
-                                this.liveAudioEnabled = !this.liveAudioEnabled;
-                                await honest.storage.updatePreference('liveAudioEnabled', this.liveAudioEnabled);
-                                this.requestUpdate();
-                            }}
-                        >
-                            <span class="switch-thumb"></span>
+                        <button class="ghost-btn" ?disabled=${this._isUpdating} @click=${() => this._handleDownloadUpdate()}>
+                            ${this._isUpdating ? 'Updating…' : 'Download Update'}
                         </button>
                     </div>
                 </div>
@@ -1796,8 +1695,8 @@ export class CustomizeView extends LitElement {
 
     renderActiveSection() {
         switch (this.activeSection) {
-            case 'apikeys':
-                return this.renderApiKeysSection();
+            case 'updates':
+                return this.renderUpdatesSection();
             case 'hardware':
                 return this.renderHardwareSection();
             case 'appearance':

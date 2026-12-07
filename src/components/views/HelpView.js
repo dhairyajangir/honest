@@ -210,7 +210,6 @@ export class HelpView extends LitElement {
             scrollUp: isMac ? 'Cmd+Shift+Up' : 'Ctrl+Shift+Up',
             scrollDown: isMac ? 'Cmd+Shift+Down' : 'Ctrl+Shift+Down',
             emergencyErase: isMac ? 'Cmd+Shift+E' : 'Ctrl+Shift+E',
-            switchKey: isMac ? 'Cmd+Shift+K' : 'Ctrl+Shift+K',
             autoWrite: isMac ? 'Cmd+Alt+W' : 'Ctrl+Alt+W',
             autoWriteCancel: isMac ? 'Cmd+Alt+D' : 'Alt+D',
             increaseOpacity: isMac ? 'Cmd+Shift+=' : 'Ctrl+Shift+=',
@@ -240,7 +239,6 @@ export class HelpView extends LitElement {
             ['Move Window Right', this.keybinds.moveRight],
             ['Toggle Visibility', this.keybinds.toggleVisibility],
             ['Toggle Click-through', this.keybinds.toggleClickThrough],
-            ['Switch API Key', this.keybinds.switchKey || (honest.isMacOS ? 'Cmd+Shift+K' : 'Ctrl+Shift+K')],
             ['Queue Screenshot (No Answer)', this.keybinds.multiScreenshot || (honest.isMacOS ? 'Cmd+Shift+Enter' : 'Ctrl+Shift+Enter')],
             ['Solve Question / Solve All Queued', this.keybinds.nextStep],
             ['Auto-Write Answer (Pause/Resume)', this.keybinds.autoWrite || (honest.isMacOS ? 'Cmd+Alt+W' : 'Ctrl+Alt+W')],
@@ -263,6 +261,18 @@ export class HelpView extends LitElement {
                         <div class="page-title">Help</div>
                         <div class="page-subtitle">Active global keyboard shortcuts and key combinations.</div>
                     </div>
+
+                    <section class="surface">
+                        <div class="surface-title">App Updates</div>
+                        <div class="shortcut-row" style="margin-bottom: 12px;">
+                            <span class="shortcut-label">${this._updateStatus || 'Check and install the latest version directly inside HONEST.'}</span>
+                        </div>
+                        <div class="action-row" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                            <button class="link-button" ?disabled=${this._isUpdating} @click=${() => this._handleCheckAndInstallUpdate()}>
+                                ${this._isUpdating ? 'Updating…' : 'Download Update'}
+                            </button>
+                        </div>
+                    </section>
 
                     <section class="surface">
                         <div class="surface-title">Support &amp; Contact</div>

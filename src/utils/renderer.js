@@ -272,94 +272,9 @@ async function startCapture(screenshotIntervalSeconds = 5, imageQuality = 'mediu
     // Store the image quality for manual screenshots
     currentImageQuality = imageQuality;
 
-    // Refresh preferences cache
+    // Refresh preferences cache; screenshot-only mode never triggers audio or screen sharing streams
     await loadPreferencesCache();
-    const liveAudioEnabled = preferencesCache.liveAudioEnabled === true;
-    const groqKey = await storage.getGroqApiKey().catch(() => '');
-    const geminiKey = await storage.getApiKey().catch(() => '');
-    const shouldCaptureAudio =
-        preferencesCache.selectedProfile === 'interview' &&
-        (liveAudioEnabled || Boolean(groqKey && groqKey.trim()) || Boolean(geminiKey && geminiKey.trim()));
-
-    try {
-        if (shouldCaptureAudio && isMacOS) {
-            // On macOS, use SystemAudioDump for audio only (screenshots are strictly one-shot on-demand via shortcut)
-            console.log('Starting macOS audio capture with SystemAudioDump...');
-
-            const audioResult = await ipcRenderer.invoke('start-macos-audio');
-            if (!audioResult.success) {
-                throw new Error('Failed to start macOS audio capture: ' + audioResult.error);
-            }
-
-            console.log('macOS audio capture started - on-demand screenshot only');
-        } else if (shouldCaptureAudio && isLinux) {
-            // Linux - use display media for screen capture and try to get system audio
-            try {
-                // First try to get system audio via getDisplayMedia (works on newer browsers)
-                mediaStream = await navigator.mediaDevices.getDisplayMedia({
-                    video: {
-                        frameRate: 1,
-                        width: { ideal: 1920 },
-                        height: { ideal: 1080 },
-                    },
-                    audio: {
-                        sampleRate: SAMPLE_RATE,
-                        channelCount: 1,
-                        echoCancellation: false, // Don't cancel system audio
-                        noiseSuppression: false,
-                        autoGainControl: false,
-                    },
-                });
-
-                console.log('Linux system audio capture via getDisplayMedia succeeded');
-
-                // Setup audio processing for Linux system audio
-                setupLinuxSystemAudioProcessing();
-            } catch (systemAudioError) {
-                console.warn('Linux system audio via getDisplayMedia unavailable:', systemAudioError);
-            }
-
-            console.log('Linux capture started - system audio:', Boolean(mediaStream && mediaStream.getAudioTracks().length > 0));
-        } else if (shouldCaptureAudio) {
-            // Windows - use display media with loopback for system audio
-            mediaStream = await navigator.mediaDevices.getDisplayMedia({
-                video: {
-                    frameRate: 1,
-                    width: { ideal: 1920 },
-                    height: { ideal: 1080 },
-                },
-                audio: {
-                    sampleRate: SAMPLE_RATE,
-                    channelCount: 1,
-                    echoCancellation: true,
-                    noiseSuppression: true,
-                    autoGainControl: true,
-                },
-            });
-
-            console.log('Windows capture started with loopback audio');
-
-            // Setup audio processing for Windows loopback audio only
-            setupWindowsLoopbackProcessing();
-        } else {
-            // Live audio disabled - on-demand native desktop capture is used via shortcut (no background WebRTC stream)
-            console.log('Live audio disabled - native on-demand screen capture active');
-        }
-
-        if (mediaStream) {
-            console.log('MediaStream obtained:', {
-                hasVideo: mediaStream.getVideoTracks().length > 0,
-                hasAudio: mediaStream.getAudioTracks().length > 0,
-                videoTrack: mediaStream.getVideoTracks()[0]?.getSettings(),
-            });
-        }
-
-        // Manual mode only - screenshots captured on demand via shortcut
-        console.log('Manual mode enabled - screenshots will be captured on demand only');
-    } catch (err) {
-        console.error('Error starting capture:', err);
-        honest.setStatus('error');
-    }
+    console.log('Manual mode enabled - screenshots captured on demand via shortcut');
 }
 
 // ============ AUDIO CAPTURE ============

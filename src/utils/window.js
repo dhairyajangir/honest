@@ -112,24 +112,7 @@ function createWindow(sendToRenderer, geminiSessionRef) {
     // Safety net: transparent windows occasionally never fire 'ready-to-show'.
     setTimeout(revealWindow, 3000).unref?.();
 
-    // Screen sharing / display-media picker is disabled on macOS (one-shot screenshots only)
-    if (process.platform !== 'darwin') {
-        const { session, desktopCapturer } = require('electron');
-        session.defaultSession.setDisplayMediaRequestHandler(
-            (request, callback) => {
-                desktopCapturer
-                    .getSources({ types: ['screen'] })
-                    .then(sources => {
-                        callback({ video: sources[0], audio: 'loopback' });
-                    })
-                    .catch(error => {
-                        console.error('Failed to enumerate screen sources:', error);
-                        callback({});
-                    });
-            },
-            { useSystemPicker: true }
-        );
-    }
+    // Screen sharing / display-media capture is disabled completely (screenshot-based only)
 
     mainWindow.setContentProtection(true);
     applyOverlayWindowProperties(mainWindow);
@@ -534,32 +517,7 @@ function updateGlobalShortcuts(keybinds, mainWindow, sendToRenderer, geminiSessi
         }
     }
 
-    // Register switch API key shortcut
-    if (effectiveKeybinds.switchKey) {
-        try {
-            globalShortcut.register(effectiveKeybinds.switchKey, () => {
-                console.log('Switch API Key shortcut triggered!');
-                const nextKey = storage.rotateGeminiApiKey();
-                const creds = storage.getCredentials();
-                const keys = storage.getGeminiApiKeys();
-                let statusMsg = 'No keys configured';
-                if (keys && keys.length > 0) {
-                    const activeKey = nextKey || keys[creds.geminiKeyIndex % keys.length] || '';
-                    statusMsg = `Key #${(creds.geminiKeyIndex || 0) + 1}/${keys.length} (...${activeKey.slice(-4)})`;
-                }
-                sendToRenderer('update-status', `Switched API key: ${statusMsg}`);
-                // Reconnect the live session on the new key too - the IPC path does this,
-                // so the hotkey must as well or a running session keeps the old key.
-                if (nextKey) {
-                    require('./gemini')
-                        .switchActiveSessionKey(nextKey)
-                        .catch(err => console.error('switchKey: live reconnect failed:', err.message));
-                }
-            });
-        } catch (error) {
-            console.error(`Failed to register switchKey (${effectiveKeybinds.switchKey}):`, error);
-        }
-    }
+    // API key switching is disabled (bundled server DeepSeek routing only)
 
     // Register auto-write shortcut
     const handleAutoWrite = async () => {
