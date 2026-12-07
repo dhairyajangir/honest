@@ -1,13 +1,19 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const {
     normalizeVersion,
     isNewerVersion,
     selectAssetForPlatform,
     resolveMacAppBundlePath,
+    safeUpdateFileName,
+    fileMatchesSha256,
     buildWindowsInstallScript,
     buildMacDmgInstallScript,
 } = require('../src/utils/updater');
+const { isAllowedExternalUrl } = require('../src/utils/externalUrl');
 
 test('normalizeVersion strips leading v and whitespace', () => {
     assert.equal(normalizeVersion('v0.0.2'), '0.0.2');
@@ -45,6 +51,38 @@ test('resolveMacAppBundlePath extracts .app path from packaged execPath', () => 
         resolveMacAppBundlePath('/usr/local/bin/node'),
         null
     );
+});
+
+test('update file names reject path and shell characters', () => {
+    assert.equal(safeUpdateFileName('honest-1.5.14.Setup.exe'), 'honest-1.5.14.Setup.exe');
+    assert.equal(safeUpdateFileName('HONEST-0.0.2-arm64.dmg'), 'HONEST-0.0.2-arm64.dmg');
+    assert.equal(safeUpdateFileName('honest-1.5.14.Setup.exe" & calc'), null);
+    assert.equal(safeUpdateFileName('../honest-1.5.14.Setup.exe'), null);
+    assert.equal(safeUpdateFileName('honest.cmd'), null);
+});
+
+test('sha256 check accepts only a matching digest', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'honest-hash-'));
+    const file = path.join(dir, 'payload.bin');
+    fs.writeFileSync(file, 'honest-update');
+    const good = 'a'.repeat(64);
+    assert.equal(await fileMatchesSha256(file, good), false);
+    const { createHash } = require('node:crypto');
+    const digest = createHash('sha256').update('honest-update').digest('hex');
+    assert.equal(await fileMatchesSha256(file, digest), true);
+    assert.equal(await fileMatchesSha256(file, 'zz'), false);
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('external links stay on the known https hosts and mailto', () => {
+    assert.equal(isAllowedExternalUrl('https://beinghonest.here/#pricing'), true);
+    assert.equal(isAllowedExternalUrl('https://github.com/dhairyajangir/honest'), true);
+    assert.equal(isAllowedExternalUrl('https://console.groq.com/keys'), true);
+    assert.equal(isAllowedExternalUrl('mailto:hello@beinghonest.here?subject=Help'), true);
+    assert.equal(isAllowedExternalUrl('http://beinghonest.here'), false);
+    assert.equal(isAllowedExternalUrl('https://evil.example'), false);
+    assert.equal(isAllowedExternalUrl('https://user:pass@github.com'), false);
+    assert.equal(isAllowedExternalUrl('file:///etc/passwd'), false);
 });
 
 test('install scripts include clean restart commands for Windows and macOS', () => {
