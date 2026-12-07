@@ -52,7 +52,7 @@ module.exports = {
                 const appPath = path.join(outputPath, 'honest.app');
                 const args = ['--force', '--deep', '--sign', identity, '--entitlements', entitlements];
                 if (identity !== '-') {
-                    args.push('--options', 'runtime');
+                    args.push('--options', 'runtime', '--timestamp');
                 }
                 args.push(appPath);
                 execFileSync('codesign', args, { stdio: 'inherit' });
