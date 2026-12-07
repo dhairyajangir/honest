@@ -1,17 +1,31 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.12`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.14`).
 
-### Release Comparison (`v1.5.10` → `v1.5.12`)
+### Release Comparison (`v1.5.12` → `v1.5.14`)
 
-| Area | `v1.5.10` | `v1.5.11` | `v1.5.12` (Latest) |
+| Area | `v1.5.12` | `v1.5.13` | `v1.5.14` (Latest) |
 |---|---|---|---|
-| **AI Routing & Keys** | BYOK + optional proxy | Server-bundled DeepSeek only — zero BYOK, Cloud, or Local AI | Same as `v1.5.11` |
-| **License & Activation** | Optional license check | Mandatory license gate on first launch (`HONEST-XXXX-XXXX-XXXX`) | Same as `v1.5.11` |
-| **Capture & Permissions** | One-shot `screencapture` on macOS | Removed `SystemAudioDump`, audio entitlements & display-media picker | **Interactive `-i` fallback + 1-click Open Screen Recording Settings + `errors.log` capture telemetry** |
-| **Default Mode & Updates** | HTTPS allowlist updater | `Exam Assistant` default + visible top-left **`Download Update`** | Website ASCII wave, closing-credits footer & font fixes |
+| **AI Routing & Keys** | Server-bundled DeepSeek only | Same as `v1.5.12` | Same as `v1.5.13` |
+| **License & Activation** | Mandatory license gate on first launch | Same as `v1.5.12` | Same as `v1.5.13` |
+| **Capture & Permissions** | Interactive `-i` fallback + Settings button | Whole-screen silent `-x` capture + Developer ID signed (`9PPPUAUX9V`) | Same as `v1.5.13` |
+| **Action Bar & Focus** | Click-only action buttons | Same as `v1.5.12` | **Zero-click Hover Preview (`Teleprompter`, `Shorter`, `Bullets`, `Simpler`, `Copy`, `Auto-Write`) + Click-to-Lock Default** |
 
 ---
+
+## [v1.5.14](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.5.14) — Zero-Click Hover Preview & Sticky Action Defaults
+
+- **Hover Preview Without Stealing Focus:** Hovering `Teleprompter`, `Shorter`, `Bullets`, or `Simpler` instantly previews that view inside the overlay without clicking or pulling OS focus away from active tests/editors, then reverts automatically on mouse leave. Hovering `Copy` copies without clicking, and holding hover on `Auto-Write` (`600ms`) types into the already-focused background window.
+- **Click Sets Sticky Default:** Clicking any view button (`Teleprompter`, `Shorter`, `Bullets`, `Simpler`) locks it as your default response mode until toggled off.
+
+**Compare:** [`v1.5.13...v1.5.14`](https://github.com/dhairyajangir/honest-releases/compare/v1.5.13...v1.5.14)
+
+## [v1.5.13](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.5.13) — Full-Screen Silent Capture & Developer ID Signing
+
+- **Full-Screen Capture Only:** Removed interactive cursor selection (`screencapture -i`); `Cmd+Enter` always captures the entire active display via `screencapture -x` cleanly.
+- **Persistent macOS Permissions (`TeamIdentifier=9PPPUAUX9V`):** Signed the macOS app bundle with Apple `Developer ID Application` (and added optional `APPLE_CERT_BASE64` support to CI), eliminating ad-hoc `cdhash` mismatches.
+
+**Compare:** [`v1.5.12...v1.5.13`](https://github.com/dhairyajangir/honest-releases/compare/v1.5.12...v1.5.13)
 
 ## [v1.5.12](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.5.12) — Screen Recording Guidance, Interactive Capture Fallback & Website Fixes
 
