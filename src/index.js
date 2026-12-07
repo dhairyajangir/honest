@@ -222,34 +222,75 @@ function setupGeneralIpcHandlers() {
 
             const isDarwin = process.platform === 'darwin';
 
-            // On macOS, use native one-shot screencapture directly so we never trigger Screen Recording prompts
+            // On macOS, use native one-shot screencapture:
+            // - Silent (-x) when Screen Recording access is granted
+            // - Interactive selection (-i) fallback + explicit settings guidance when unpermitted
             if (isDarwin) {
-                const tmpShot = path.join(os.tmpdir(), `honest-shot-${Date.now()}.jpg`);
-                try {
-                    await new Promise((resolve, reject) => {
-                        execFile('/usr/sbin/screencapture', ['-x', '-t', 'jpg', tmpShot], err => (err ? reject(err) : resolve()));
+                const screenAccess = systemPreferences.getMediaAccessStatus?.('screen') || 'unknown';
+                const runNativeScreencapture = args =>
+                    new Promise((resolve, reject) => {
+                        execFile('/usr/sbin/screencapture', args, (err, _stdout, stderr) => {
+                            if (err) {
+                                err.stderrText = (stderr || '').trim();
+                                reject(err);
+                            } else {
+                                resolve();
+                            }
+                        });
                     });
-                    if (fs.existsSync(tmpShot)) {
-                        let img = nativeImage.createFromPath(tmpShot);
-                        if (!img.isEmpty()) {
-                            const sz = img.getSize();
-                            if (sz.width > destWidth) {
-                                img = img.resize({ width: destWidth });
-                            }
-                            const base64Image = img.toJPEG(qualityScale).toString('base64');
-                            if (base64Image) {
-                                return { success: true, base64Data: base64Image, width: destWidth, height: destHeight };
-                            }
+
+                const readCapturedShot = shotPath => {
+                    if (!fs.existsSync(shotPath)) return null;
+                    let img = nativeImage.createFromPath(shotPath);
+                    if (img.isEmpty()) return null;
+                    const sz = img.getSize();
+                    if (sz.width > destWidth) {
+                        img = img.resize({ width: destWidth });
+                    }
+                    const base64Image = img.toJPEG(qualityScale).toString('base64');
+                    return base64Image ? { success: true, base64Data: base64Image, width: destWidth, height: destHeight } : null;
+                };
+
+                const tmpShot = path.join(os.tmpdir(), `honest-shot-${Date.now()}.jpg`);
+                let captureErr = null;
+                try {
+                    if (screenAccess === 'granted') {
+                        try {
+                            await runNativeScreencapture(['-x', '-t', 'jpg', tmpShot]);
+                            const encoded = readCapturedShot(tmpShot);
+                            if (encoded) return encoded;
+                        } catch (silentErr) {
+                            captureErr = silentErr;
                         }
                     }
-                } catch (scErr) {
-                    console.warn('macOS screenshot capture failed:', scErr.message);
+
+                    // Fallback to macOS interactive capture (-i) if silent capture is unpermitted or failed
+                    try {
+                        await runNativeScreencapture(['-i', '-t', 'jpg', tmpShot]);
+                        const encoded = readCapturedShot(tmpShot);
+                        if (encoded) return encoded;
+                    } catch (interactiveErr) {
+                        captureErr = interactiveErr;
+                    }
                 } finally {
                     try {
                         if (fs.existsSync(tmpShot)) fs.unlinkSync(tmpShot);
                     } catch (_) {}
                 }
-                return { success: false, error: 'Could not capture screenshot. Please try again.' };
+
+                const stderrDetail = captureErr?.stderrText || captureErr?.message || '';
+                const needsPermission = screenAccess !== 'granted' || /TCC|declined|display capture|not permitted/i.test(stderrDetail);
+                reportError({
+                    source: 'capture:macos-screencapture',
+                    message: `macOS screenshot capture failed (screenAccess=${screenAccess}): ${stderrDetail || 'no image produced'}`,
+                });
+                return {
+                    success: false,
+                    needsScreenPermission: needsPermission,
+                    error: needsPermission
+                        ? 'Screen Recording permission is not enabled for HONEST. Click "Open Screen Recording Settings" below, toggle honest ON, and retry Cmd+Enter.'
+                        : 'Screenshot was canceled or could not be captured. Please try again.',
+                };
             }
 
             try {
@@ -312,6 +353,18 @@ function setupGeneralIpcHandlers() {
             return { success: true };
         } catch (error) {
             console.error('Error opening external URL:', error);
+            return { success: false, error: error.message };
+        }
+    });
+
+    ipcMain.handle('open-screen-recording-settings', async () => {
+        try {
+            if (process.platform === 'darwin') {
+                await shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture');
+            }
+            return { success: true };
+        } catch (error) {
+            console.error('Error opening Screen Recording settings:', error);
             return { success: false, error: error.message };
         }
     });
