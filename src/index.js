@@ -30,6 +30,9 @@ const autoWriter = require('./utils/autoWriter');
 const capsLed = require('./utils/capsLed');
 const updater = require('./utils/updater');
 const storage = require('./storage');
+const { reportError, installGlobalErrorHandlers } = require('./utils/errorReporter');
+
+installGlobalErrorHandlers({ app });
 
 const geminiSessionRef = { current: null };
 let mainWindow = null;
@@ -268,13 +271,21 @@ function setupGeneralIpcHandlers() {
                 }
             } catch (capErr) {
                 console.warn('desktopCapturer failed:', capErr.message);
+                reportError({ source: 'capture:desktopCapturer', error: capErr });
             }
 
+            reportError({ source: 'capture:empty', message: 'Screenshot capture returned an empty image.' });
             return { success: false, error: 'Screenshot capture returned an empty image.' };
         } catch (error) {
             console.error('Error in capture-native-screen handler:', error);
+            reportError({ source: 'capture:native-screen', error });
             return { success: false, error: error.message };
         }
+    });
+
+    ipcMain.handle('error:report', (_event, payload) => {
+        reportError(payload || {});
+        return { ok: true };
     });
 
     ipcMain.handle('quit-application', async event => {

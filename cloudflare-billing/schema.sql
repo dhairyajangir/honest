@@ -55,3 +55,17 @@ CREATE TABLE IF NOT EXISTS license_resend_attempts (
 );
 
 CREATE INDEX IF NOT EXISTS idx_license_resend_bucket ON license_resend_attempts (bucket, created_at);
+
+CREATE TABLE IF NOT EXISTS error_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  app_version TEXT,
+  platform TEXT,
+  arch TEXT,
+  source TEXT NOT NULL,
+  message TEXT NOT NULL,
+  stack TEXT,
+  context TEXT,
+  created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_error_logs_created ON error_logs (created_at);

@@ -1,3 +1,5 @@
+const { reportError } = require('./errorReporter');
+
 const DEFAULT_BILLING_API = 'https://api.beinghonest.here';
 const CACHE_TTL_MS = 5 * 60 * 1000;
 let cachedLicense = null;
@@ -29,18 +31,27 @@ async function verifyLicenseKey(licenseKey) {
         return { valid: false, error: 'License key is required' };
     }
 
-    const res = await fetch(`${getBillingApiBase()}/api/license/verify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ licenseKey: key }),
-    });
+    let res;
+    try {
+        res = await fetch(`${getBillingApiBase()}/api/license/verify`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ licenseKey: key }),
+        });
+    } catch (err) {
+        cachedLicense = null;
+        reportError({ source: 'api:license-verify-network', error: err });
+        return { valid: false, error: err.message || 'Could not reach license server' };
+    }
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
         cachedLicense = null;
+        const errMsg = data.error || `License check failed (HTTP ${res.status})`;
+        reportError({ source: 'api:license-verify', message: errMsg, context: { status: res.status } });
         return {
             valid: false,
-            error: data.error || `License check failed (HTTP ${res.status})`,
+            error: errMsg,
         };
     }
     if (data && data.valid) {
@@ -69,27 +80,35 @@ async function sendProxiedAiRequest({ licenseKey, messages, model = 'deepseek-ch
         return { success: false, error: 'Missing HONEST license key' };
     }
 
-    const res = await fetch(`${getBillingApiBase()}/api/ai/proxy`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${key}`,
-        },
-        body: JSON.stringify({
-            model,
-            messages,
-            temperature,
-            max_tokens: maxTokens,
-            stream: false,
-        }),
-    });
+    let res;
+    try {
+        res = await fetch(`${getBillingApiBase()}/api/ai/proxy`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${key}`,
+            },
+            body: JSON.stringify({
+                model,
+                messages,
+                temperature,
+                max_tokens: maxTokens,
+                stream: false,
+            }),
+        });
+    } catch (err) {
+        reportError({ source: 'api:ai-proxy-network', error: err, context: { model } });
+        return { success: false, error: err.message || 'AI proxy network error' };
+    }
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
+        const errMsg = data.error || `AI proxy request failed (HTTP ${res.status})`;
+        reportError({ source: 'api:ai-proxy', message: errMsg, context: { status: res.status, model } });
         return {
             success: false,
             status: res.status,
-            error: data.error || `AI proxy request failed (HTTP ${res.status})`,
+            error: errMsg,
         };
     }
 

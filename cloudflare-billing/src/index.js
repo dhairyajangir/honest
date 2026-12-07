@@ -1182,6 +1182,76 @@ async function handleSupport(request, env) {
   return json({ ok: true, message: 'Message received — we will reply to your email shortly.' });
 }
 
+const MAX_ERROR_BODY_BYTES = 32 * 1024;
+
+function redactErrorText(input) {
+  return String(input || '')
+    .replace(/HONEST-[A-Z0-9-]+/gi, 'HONEST-[REDACTED]')
+    .replace(/\b(sk-[A-Za-z0-9_-]{8,}|AIza[A-Za-z0-9_-]{10,}|gsk_[A-Za-z0-9_-]{8,}|xai-[A-Za-z0-9_-]{8,}|dodo_(?:live|test)_[A-Za-z0-9._-]+|whsec_[A-Za-z0-9+/=_-]+)\b/g, '[REDACTED]')
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]');
+}
+
+async function handleErrorReport(request, env) {
+  const declaredLength = Number(request.headers.get('content-length') || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_ERROR_BODY_BYTES) {
+    return json({ error: 'Error payload too large' }, 413);
+  }
+  const rawBody = await request.text();
+  if (rawBody.length > MAX_ERROR_BODY_BYTES) {
+    return json({ error: 'Error payload too large' }, 413);
+  }
+  let body;
+  try {
+    body = JSON.parse(rawBody);
+  } catch {
+    return json({ error: 'Invalid JSON' }, 400);
+  }
+  const source = redactErrorText(body?.source || 'unknown').trim().slice(0, 64) || 'unknown';
+  const message = redactErrorText(body?.message || '').trim().slice(0, 1000);
+  if (!message) {
+    return json({ error: 'Error message is required' }, 400);
+  }
+  const appVersion = String(body?.appVersion || '').trim().slice(0, 32);
+  const platform = String(body?.platform || '').trim().slice(0, 32);
+  const arch = String(body?.arch || '').trim().slice(0, 32);
+  const stack = redactErrorText(body?.stack || '').trim().slice(0, 4000);
+  const context = redactErrorText(typeof body?.context === 'string' ? body.context : JSON.stringify(body?.context || '')).slice(0, 1000);
+  const now = Math.floor(Date.now() / 1000);
+
+  await env.DB.prepare(
+    'INSERT INTO error_logs (app_version, platform, arch, source, message, stack, context, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  )
+    .bind(appVersion, platform, arch, source, message, stack, context, now)
+    .run();
+
+  return json({ ok: true });
+}
+
+async function handleErrorList(request, url, env) {
+  if (!env.ADMIN_ERRORS_TOKEN) {
+    return json({ error: 'Error log endpoint not configured' }, 503);
+  }
+  const auth = request.headers.get('Authorization') || '';
+  const token = auth.replace(/^Bearer\s+/i, '').trim();
+  if (token.length !== env.ADMIN_ERRORS_TOKEN.length) {
+    return json({ error: 'Unauthorized' }, 401);
+  }
+  let diff = 0;
+  for (let i = 0; i < token.length; i++) {
+    diff |= token.charCodeAt(i) ^ env.ADMIN_ERRORS_TOKEN.charCodeAt(i);
+  }
+  if (diff !== 0) {
+    return json({ error: 'Unauthorized' }, 401);
+  }
+  const limit = Math.max(1, Math.min(Number(url.searchParams.get('limit') || 100), 500));
+  const { results } = await env.DB.prepare(
+    'SELECT id, app_version, platform, arch, source, message, stack, context, created_at FROM error_logs ORDER BY id DESC LIMIT ?'
+  )
+    .bind(limit)
+    .all();
+  return json({ count: results?.length || 0, errors: results || [] });
+}
+
 export {
   checkoutPlanConfig,
   resolvePlanFromProduct,
@@ -1210,6 +1280,8 @@ export default {
       if (url.pathname === '/api/ai/proxy' && request.method === 'POST') return await handleAiProxy(request, env);
       if (url.pathname === '/api/enterprise' && request.method === 'POST') return await handleEnterprise(request, env);
       if (url.pathname === '/api/support' && request.method === 'POST') return await handleSupport(request, env);
+      if (url.pathname === '/api/errors' && request.method === 'POST') return await handleErrorReport(request, env);
+      if (url.pathname === '/api/errors' && request.method === 'GET') return await handleErrorList(request, url, env);
       return json({ error: 'Not found' }, 404);
     } catch (err) {
       console.error('[billing] Unhandled worker error:', err);
