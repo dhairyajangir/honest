@@ -435,6 +435,21 @@ function decryptSecret(text) {
 
 // ============ CREDENTIALS ============
 
+function persistSecret(value) {
+    if (value == null || value === '') return '';
+    const text = String(value).trim();
+    if (!text) return '';
+    if (text.startsWith('enc_v1:')) return text;
+    return encryptSecret(text);
+}
+
+function revealSecret(value) {
+    if (typeof value !== 'string' || !value) return '';
+    if (!value.startsWith('enc_v1:')) return value;
+    const decrypted = decryptSecret(value);
+    return typeof decrypted === 'string' && decrypted.startsWith('enc_v1:') ? value : decrypted;
+}
+
 function getCredentials() {
     const creds = readJsonFile(getCredentialsPath(), DEFAULT_CREDENTIALS) || { ...DEFAULT_CREDENTIALS };
     const rawKeys = creds.geminiApiKeys || [];
@@ -450,20 +465,14 @@ function getCredentials() {
 
     return {
         ...creds,
-        apiKey: decryptedApiKey,
-        xaiApiKey: (typeof creds.xaiApiKey === 'string' ? creds.xaiApiKey.trim() : '') || (process.env.XAI_API_KEY || '').trim(),
-        deepseekApiKey: (typeof creds.deepseekApiKey === 'string' ? creds.deepseekApiKey.trim() : '') || (process.env.DEEPSEEK_API_KEY || '').trim(),
-        groqApiKey: typeof creds.groqApiKey === 'string' && creds.groqApiKey.startsWith('enc_v1:') ? decryptSecret(creds.groqApiKey) : creds.groqApiKey || '',
-        openrouterApiKey:
-            typeof creds.openrouterApiKey === 'string' && creds.openrouterApiKey.startsWith('enc_v1:')
-                ? decryptSecret(creds.openrouterApiKey)
-                : creds.openrouterApiKey || '',
-        openaiKey:
-            typeof creds.openaiKey === 'string' && creds.openaiKey.startsWith('enc_v1:') ? decryptSecret(creds.openaiKey) : creds.openaiKey || '',
-        cloudToken:
-            typeof creds.cloudToken === 'string' && creds.cloudToken.startsWith('enc_v1:') ? decryptSecret(creds.cloudToken) : creds.cloudToken || '',
-        licenseKey:
-            typeof creds.licenseKey === 'string' && creds.licenseKey.startsWith('enc_v1:') ? decryptSecret(creds.licenseKey) : creds.licenseKey || '',
+        apiKey: revealSecret(decryptedApiKey),
+        xaiApiKey: revealSecret(creds.xaiApiKey) || (process.env.XAI_API_KEY || '').trim(),
+        deepseekApiKey: revealSecret(creds.deepseekApiKey) || (process.env.DEEPSEEK_API_KEY || '').trim(),
+        groqApiKey: revealSecret(creds.groqApiKey),
+        openrouterApiKey: revealSecret(creds.openrouterApiKey),
+        openaiKey: revealSecret(creds.openaiKey),
+        cloudToken: revealSecret(creds.cloudToken),
+        licenseKey: revealSecret(creds.licenseKey),
         geminiApiKeys: decryptedKeys,
     };
 }
@@ -477,28 +486,32 @@ function setCredentials(credentials) {
 
     if ('geminiApiKeys' in credentials) {
         const keys = Array.isArray(credentials.geminiApiKeys) ? credentials.geminiApiKeys : [];
-        diskData.geminiApiKeys = keys.map(k => (k && typeof k === 'string' ? k.trim() : '')).filter(k => k && !k.startsWith('enc_v1:'));
+        diskData.geminiApiKeys = keys
+            .map(k => (k && typeof k === 'string' ? k.trim() : ''))
+            .filter(k => k && !k.startsWith('enc_v1:'))
+            .map(k => encryptSecret(k));
     }
     if ('apiKey' in credentials) {
-        diskData.apiKey = credentials.apiKey ? String(credentials.apiKey).trim() : '';
+        diskData.apiKey = persistSecret(credentials.apiKey);
     }
     if ('groqApiKey' in credentials) {
-        diskData.groqApiKey = credentials.groqApiKey ? String(credentials.groqApiKey).trim() : '';
+        diskData.groqApiKey = persistSecret(credentials.groqApiKey);
     }
     if ('openrouterApiKey' in credentials) {
-        diskData.openrouterApiKey = credentials.openrouterApiKey ? String(credentials.openrouterApiKey).trim() : '';
+        diskData.openrouterApiKey = persistSecret(credentials.openrouterApiKey);
     }
     for (const name of ['xaiApiKey', 'deepseekApiKey']) {
-        if (name in credentials) diskData[name] = credentials[name] ? String(credentials[name]).trim() : '';
+        if (name in credentials) diskData[name] = persistSecret(credentials[name]);
     }
     if ('openaiKey' in credentials) {
-        diskData.openaiKey = credentials.openaiKey ? String(credentials.openaiKey).trim() : '';
+        diskData.openaiKey = persistSecret(credentials.openaiKey);
     }
     if ('cloudToken' in credentials) {
-        diskData.cloudToken = credentials.cloudToken ? String(credentials.cloudToken).trim() : '';
+        diskData.cloudToken = persistSecret(credentials.cloudToken);
     }
     if ('licenseKey' in credentials) {
-        diskData.licenseKey = credentials.licenseKey ? String(credentials.licenseKey).trim().toUpperCase() : '';
+        const raw = credentials.licenseKey ? String(credentials.licenseKey).trim() : '';
+        diskData.licenseKey = raw.startsWith('enc_v1:') ? raw : persistSecret(raw ? raw.toUpperCase() : '');
     }
     if ('geminiKeyIndex' in credentials) {
         diskData.geminiKeyIndex = typeof credentials.geminiKeyIndex === 'number' ? credentials.geminiKeyIndex : 0;
