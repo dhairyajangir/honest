@@ -37,7 +37,8 @@
     style.id = "honest-ascii-wave-transition";
     style.textContent = `
       .hero-stage:has(> .ascii-wave-layer):has(+ #about),
-      .hero-stage:has(> .ascii-wave-layer):has(+ #pricing) {
+      .hero-stage:has(> .ascii-wave-layer):has(+ #pricing),
+      .hero-stage:has(> .ascii-wave-layer):has(+ #content) {
         --ascii-wave-bg: var(--bg, #090909);
         --ascii-wave-ink: #b0b0b0;
         --ascii-wave-scrim: none;
@@ -46,12 +47,14 @@
         --hero-blend-color: var(--bg-footer, #101010);
       }
 
-      .hero-stage:has(> .ascii-wave-layer):has(+ #pricing) {
-        --hero-blend-color: var(--bg-base, #070707);
+      .hero-stage:has(> .ascii-wave-layer):has(+ #pricing),
+      .hero-stage:has(> .ascii-wave-layer):has(+ #content) {
+        --hero-blend-color: var(--bg, #090909);
       }
 
       .hero-stage:has(> .ascii-wave-layer):has(+ #about)::after,
-      .hero-stage:has(> .ascii-wave-layer):has(+ #pricing)::after {
+      .hero-stage:has(> .ascii-wave-layer):has(+ #pricing)::after,
+      .hero-stage:has(> .ascii-wave-layer):has(+ #content)::after {
         background:
           linear-gradient(
             to bottom,
@@ -67,7 +70,8 @@
       }
 
       .hero-stage:has(+ #about) > .ascii-wave-layer::after,
-      .hero-stage:has(+ #pricing) > .ascii-wave-layer::after {
+      .hero-stage:has(+ #pricing) > .ascii-wave-layer::after,
+      .hero-stage:has(+ #content) > .ascii-wave-layer::after {
         content: "";
         position: absolute;
         inset: auto 0 0;
@@ -80,7 +84,8 @@
       }
 
       .hero-stage:has(> .ascii-wave-layer) + #about,
-      .hero-stage:has(> .ascii-wave-layer) + #pricing {
+      .hero-stage:has(> .ascii-wave-layer) + #pricing,
+      .hero-stage:has(> .ascii-wave-layer) + #content {
         border-top: 0;
       }
     `;
@@ -126,7 +131,7 @@
     });
     layer.append(canvas, scrim);
     hero.prepend(layer);
-    if ((hero.nextElementSibling?.id === "about" || hero.nextElementSibling?.id === "pricing") && hero.classList.contains("hero-stage")) {
+    if ((hero.nextElementSibling?.id === "about" || hero.nextElementSibling?.id === "pricing" || hero.nextElementSibling?.id === "content") && hero.classList.contains("hero-stage")) {
       installHonestTransition();
     }
 
