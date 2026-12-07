@@ -887,21 +887,32 @@ export class AssistantView extends LitElement {
     }
 
     renderMarkdown(content) {
+        // Escape raw HTML before markdown parsing so a model reply or OCR
+        // text cannot inject tags. Markdown syntax still renders.
+        const escaped = String(content ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
         if (typeof window !== 'undefined' && window.marked) {
             try {
                 if (!AssistantView._markedConfigured) {
-                    window.marked.setOptions({ breaks: true, gfm: true, sanitize: false });
+                    window.marked.setOptions({ breaks: true, gfm: true });
                     AssistantView._markedConfigured = true;
                 }
-                let rendered = window.marked.parse(content);
+                let rendered = window.marked.parse(escaped);
+                rendered = rendered.replace(/\s(href|src)\s*=\s*(['"])\s*([^'"]*)\2/gi, (match, attr, quote, url) => {
+                    const target = String(url || '').trim().toLowerCase();
+                    if (target.startsWith('https:') || target.startsWith('http:') || target.startsWith('mailto:')) return match;
+                    return ` ${attr}="#"`;
+                });
                 rendered = this.wrapWordsInSpans(rendered);
                 return rendered;
             } catch (error) {
                 console.warn('Error parsing markdown:', error);
-                return content;
+                return escaped;
             }
         }
-        return content;
+        return escaped;
     }
 
     _quickSanitize(html) {
