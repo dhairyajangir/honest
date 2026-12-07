@@ -264,6 +264,25 @@ export class AssistantView extends LitElement {
             border-color: var(--text-secondary);
         }
 
+        .action-pill-btn.hover-preview {
+            color: var(--text-primary);
+            border-color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .action-pill-btn.active {
+            color: var(--text-primary);
+            border-color: var(--accent, var(--text-primary));
+            background: var(--bg-elevated);
+            font-weight: 600;
+        }
+
+        .autowrite-btn.hover-arming {
+            border-color: var(--text-primary);
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
         .response-nav-pills {
             display: flex;
             align-items: center;
@@ -800,6 +819,9 @@ export class AssistantView extends LitElement {
         teleprompterSpeed: { type: Number, state: true },
         teleprompterFontSize: { type: Number, state: true },
         _needsScreenPermission: { type: Boolean, state: true },
+        _hoverAction: { type: String, state: true },
+        _lockedFormat: { type: String, state: true },
+        _autoWriteHoverArming: { type: Boolean, state: true },
     };
 
     constructor() {
@@ -814,6 +836,10 @@ export class AssistantView extends LitElement {
         this.stagedScreenshots = [];
         this.previewModalItem = null;
         this._needsScreenPermission = false;
+        this._hoverAction = null;
+        this._lockedFormat = null;
+        this._autoWriteHoverArming = false;
+        this._hoverTimers = {};
         this.isAutoWriting = false;
         this.autoWriteProgress = 0;
         this.autoWriteStatus = '';
@@ -1357,6 +1383,22 @@ export class AssistantView extends LitElement {
     disconnectedCallback() {
         super.disconnectedCallback();
         this._stopTeleprompterLoop();
+        this._clearHoverTimers();
+    }
+
+    _clearHoverTimers(name = null) {
+        if (!this._hoverTimers) return;
+        if (name) {
+            if (this._hoverTimers[name]) {
+                clearTimeout(this._hoverTimers[name]);
+                delete this._hoverTimers[name];
+            }
+            return;
+        }
+        for (const key of Object.keys(this._hoverTimers)) {
+            clearTimeout(this._hoverTimers[key]);
+        }
+        this._hoverTimers = {};
     }
 
     async _loadTeleprompterConfig() {
@@ -1369,12 +1411,166 @@ export class AssistantView extends LitElement {
             if (typeof cfg.teleprompterFontSize === 'number' && cfg.teleprompterFontSize >= 14) {
                 this.teleprompterFontSize = cfg.teleprompterFontSize;
             }
+            if (cfg.defaultAnswerFormat && ['shorter', 'bullets', 'simpler'].includes(cfg.defaultAnswerFormat)) {
+                this._lockedFormat = cfg.defaultAnswerFormat;
+            }
             if (this.selectedProfile === 'interview' && cfg.teleprompterAutoInterview !== false) {
                 this.teleprompterEnabled = true;
             } else if (typeof cfg.teleprompterEnabled === 'boolean') {
                 this.teleprompterEnabled = cfg.teleprompterEnabled;
             }
         } catch (_) {}
+    }
+
+    _isTeleprompterVisible() {
+        return Boolean(this.teleprompterEnabled || this._hoverAction === 'teleprompter');
+    }
+
+    _formatAnswerPreview(rawText, mode) {
+        if (!rawText || typeof rawText !== 'string' || !mode) return rawText;
+        const normalized = rawText.replace(/\r\n/g, '\n').trim();
+        if (!normalized) return rawText;
+
+        const codeMatch = normalized.match(/```[\s\S]*?```/);
+        if (mode === 'shorter') {
+            if (codeMatch) {
+                const lines = normalized.split('\n').filter(l => l.trim());
+                const lead = !lines[0]?.startsWith('```') ? lines[0] + '\n\n' : '';
+                return `${lead}${codeMatch[0]}`.trim();
+            }
+            const lines = normalized.split('\n').map(l => l.trim()).filter(Boolean);
+            const firstLine = lines[0] || '';
+            if (lines.length === 1) {
+                const sentences = firstLine.match(/[^.!?]+[.!?]+/g);
+                if (sentences && sentences.length > 2) {
+                    return sentences.slice(0, 2).join(' ').trim();
+                }
+                return firstLine;
+            }
+            const restLines = lines.slice(1);
+            if (restLines.length > 2) {
+                return `${firstLine}\n\n${restLines.slice(0, 2).join('\n')}`;
+            }
+            const rest = restLines.join(' ').replace(/\s+/g, ' ');
+            const sentences = rest.match(/[^.!?]+[.!?]+/g) || [rest];
+            const concise = sentences.slice(0, 2).join(' ').trim();
+            return concise ? `${firstLine}\n\n${concise}` : firstLine;
+        }
+
+        if (mode === 'bullets') {
+            if (codeMatch) {
+                const withoutCode = normalized.replace(codeMatch[0], '').trim();
+                const points = withoutCode
+                    .split(/\n+|(?<=[.!?])\s+/)
+                    .map(s => s.replace(/^[-*•\d.)\s]+/, '').trim())
+                    .filter(Boolean);
+                const bullets = points.length ? points.map(p => `- ${p}`).join('\n') + '\n\n' : '';
+                return `${bullets}${codeMatch[0]}`.trim();
+            }
+            const segments = normalized
+                .split(/\n+|(?<=[.!?])\s+/)
+                .map(s => s.replace(/^[-*•\d.)\s]+/, '').trim())
+                .filter(Boolean);
+            return segments.map(s => `- ${s}`).join('\n');
+        }
+
+        if (mode === 'simpler') {
+            const plain = normalized
+                .replace(/```[\s\S]*?```/g, m => m)
+                .replace(/^#{1,6}\s+/gm, '')
+                .replace(/\*\*([^*]+)\*\*/g, '$1')
+                .replace(/__([^_]+)__/g, '$1')
+                .replace(/^\s*[-*]\s+/gm, '• ');
+            const lines = plain.split('\n').map(l => l.trimEnd());
+            return lines.join('\n').trim();
+        }
+
+        return rawText;
+    }
+
+    _getDisplayedResponse() {
+        const base = this.getCurrentResponse();
+        if (this.responses.length === 0 || this.currentResponseIndex < 0) return base;
+        const activeFormat =
+            this._hoverAction === 'shorter' || this._hoverAction === 'bullets' || this._hoverAction === 'simpler'
+                ? this._hoverAction
+                : this._lockedFormat;
+        return activeFormat ? this._formatAnswerPreview(base, activeFormat) : base;
+    }
+
+    _onActionHoverEnter(action) {
+        this._clearHoverTimers(action);
+        if (action === 'autowrite') {
+            this._hoverAction = 'autowrite';
+            if (this.isAutoWriting) return;
+            this._autoWriteHoverArming = true;
+            this._hoverTimers.autowrite = setTimeout(() => {
+                this._autoWriteHoverArming = false;
+                if (this._hoverAction === 'autowrite' && !this.isAutoWriting) {
+                    this.handleAutoWriteToggle();
+                }
+            }, 600);
+            this.requestUpdate();
+            return;
+        }
+        if (action === 'copy') {
+            this._hoverAction = 'copy';
+            this._hoverTimers.copy = setTimeout(() => {
+                if (this._hoverAction === 'copy') {
+                    this.handleCopyResponse();
+                }
+            }, 150);
+            this.requestUpdate();
+            return;
+        }
+        if (action === 'teleprompter') {
+            this._hoverAction = 'teleprompter';
+            this.updateComplete.then(() => {
+                this._resetTeleprompterPosition();
+                this._startTeleprompterLoop();
+            });
+            this.requestUpdate();
+            return;
+        }
+        if (action === 'shorter' || action === 'bullets' || action === 'simpler') {
+            this._hoverAction = action;
+            this._lastRenderedResponse = null;
+            this._renderResponseNow();
+            this.requestUpdate();
+        }
+    }
+
+    _onActionHoverLeave(action) {
+        this._clearHoverTimers(action);
+        if (action === 'autowrite') {
+            this._autoWriteHoverArming = false;
+        }
+        if (this._hoverAction === action) {
+            this._hoverAction = null;
+            if (action === 'teleprompter' && !this.teleprompterEnabled) {
+                this._stopTeleprompterLoop();
+            }
+            if (action === 'shorter' || action === 'bullets' || action === 'simpler') {
+                this._lastRenderedResponse = null;
+                this._renderResponseNow();
+            }
+            this.requestUpdate();
+        }
+    }
+
+    async _toggleLockedFormat(mode) {
+        this._lockedFormat = this._lockedFormat === mode ? null : mode;
+        if (this._lockedFormat && this.teleprompterEnabled) {
+            this.teleprompterEnabled = false;
+            this._stopTeleprompterLoop();
+            window.honest?.storage?.updateConfig('teleprompterEnabled', false).catch(() => {});
+        }
+        this._lastRenderedResponse = null;
+        this._renderResponseNow();
+        try {
+            await window.honest?.storage?.updateConfig('defaultAnswerFormat', this._lockedFormat || '');
+        } catch (_) {}
+        this.requestUpdate();
     }
 
     _toSpokenTeleprompterText(raw) {
@@ -1403,7 +1599,7 @@ export class AssistantView extends LitElement {
         this._tpLastTs = 0;
         const step = ts => {
             this._tpRafId = requestAnimationFrame(step);
-            if (!this.teleprompterEnabled || !this.teleprompterPlaying || this._tpHovered) {
+            if (!this._isTeleprompterVisible() || !this.teleprompterPlaying || this._tpHovered) {
                 this._tpLastTs = ts;
                 return;
             }
@@ -1540,7 +1736,7 @@ export class AssistantView extends LitElement {
         const container = this.shadowRoot.querySelector('#responseContainer');
         if (!container) return;
 
-        const currentResponse = this.getCurrentResponse();
+        const currentResponse = this._getDisplayedResponse();
         // Skip the whole parse when the text has not actually changed.
         if (currentResponse === this._lastRenderedResponse) return;
         this._lastRenderedResponse = currentResponse;
@@ -1616,8 +1812,8 @@ export class AssistantView extends LitElement {
             return;
         }
 
-        const currentResponse = explicitText || this.getCurrentResponse();
-        if (!currentResponse || currentResponse.startsWith('Listening to your')) {
+        const currentResponse = explicitText || this._getDisplayedResponse();
+        if (!currentResponse || currentResponse.startsWith('Listening to your') || currentResponse.startsWith('Ready (')) {
             return;
         }
 
@@ -1686,8 +1882,8 @@ export class AssistantView extends LitElement {
     }
 
     async handleCopyResponse() {
-        const text = this.getCurrentResponse();
-        if (!text || text.startsWith('Listening to your')) return;
+        const text = this._getDisplayedResponse();
+        if (!text || text.startsWith('Listening to your') || text.startsWith('Ready (')) return;
         try {
             await navigator.clipboard.writeText(text);
             this._copySuccess = true;
@@ -1702,9 +1898,9 @@ export class AssistantView extends LitElement {
     }
 
     _renderTeleprompter() {
-        if (!this.teleprompterEnabled) return '';
+        if (!this._isTeleprompterVisible()) return '';
         const isMac = Boolean(window.honest?.isMacOS);
-        const spokenText = this._toSpokenTeleprompterText(this.getCurrentResponse()) || 'Listening for interview question…';
+        const spokenText = this._toSpokenTeleprompterText(this._getDisplayedResponse()) || 'Listening for interview question…';
         return html`
             <div class="teleprompter-dock" style="--teleprompter-font-size: ${this.teleprompterFontSize}px">
                 <div
@@ -1757,7 +1953,7 @@ export class AssistantView extends LitElement {
 
         return html`
             ${this._renderTeleprompter()}
-            <div class="response-container" id="responseContainer" style=${this.teleprompterEnabled ? 'display:none' : ''}></div>
+            <div class="response-container" id="responseContainer" style=${this._isTeleprompterVisible() ? 'display:none' : ''}></div>
 
             ${
                 hasValidResponse
@@ -1765,9 +1961,11 @@ export class AssistantView extends LitElement {
                           <div class="response-actions-bar">
                               <div class="response-actions-left">
                                   <button
-                                      class="autowrite-btn ${this.isAutoWriting ? 'writing' : ''}"
+                                      class="autowrite-btn ${this.isAutoWriting ? 'writing' : ''} ${this._autoWriteHoverArming ? 'hover-arming' : ''}"
+                                      @mouseenter=${() => this._onActionHoverEnter('autowrite')}
+                                      @mouseleave=${() => this._onActionHoverLeave('autowrite')}
                                       @click=${() => this.handleAutoWriteToggle()}
-                                      title="Auto-Write answer into focused application (${isMac ? 'Cmd+Alt+W' : 'Ctrl+Alt+W'})"
+                                      title="Hover briefly or click to Auto-Write into the active window (${isMac ? 'Cmd+Alt+W' : 'Ctrl+Alt+W'})"
                                   >
                                       <span class="autowrite-icon">
                                           ${
@@ -1789,11 +1987,17 @@ export class AssistantView extends LitElement {
                                           }
                                       </span>
                                       <span class="autowrite-label"
-                                          >${this.autoWriteStatus || (this.isAutoWriting ? `Typing ${this.autoWriteProgress}%` : 'Auto-Write')}</span
+                                          >${this.autoWriteStatus || (this._autoWriteHoverArming ? 'Hold…' : this.isAutoWriting ? `Typing ${this.autoWriteProgress}%` : 'Auto-Write')}</span
                                       >
                                       ${this.isAutoWriting ? html`<span class="autowrite-stop-tag">Esc</span>` : ''}
                                   </button>
-                                  <button class="action-pill-btn" @click=${this.handleCopyResponse} title="Copy entire response to clipboard">
+                                  <button
+                                      class="action-pill-btn ${this._hoverAction === 'copy' ? 'hover-preview' : ''} ${this._copySuccess ? 'active' : ''}"
+                                      @mouseenter=${() => this._onActionHoverEnter('copy')}
+                                      @mouseleave=${() => this._onActionHoverLeave('copy')}
+                                      @click=${this.handleCopyResponse}
+                                      title="Hover or click to copy response without changing focus"
+                                  >
                                       <svg
                                           width="12"
                                           height="12"
@@ -1810,30 +2014,38 @@ export class AssistantView extends LitElement {
                                       <span>${this._copySuccess ? 'Copied!' : 'Copy'}</span>
                                   </button>
                                   <button
-                                      class="action-pill-btn ${this.teleprompterEnabled ? 'active' : ''}"
+                                      class="action-pill-btn ${this.teleprompterEnabled ? 'active' : ''} ${this._hoverAction === 'teleprompter' ? 'hover-preview' : ''}"
+                                      @mouseenter=${() => this._onActionHoverEnter('teleprompter')}
+                                      @mouseleave=${() => this._onActionHoverLeave('teleprompter')}
                                       @click=${this._toggleTeleprompter}
-                                      title="Toggle fixed-angle right-to-left Teleprompter"
+                                      title="Hover to preview Teleprompter, click to lock as default"
                                   >
                                       <span>${this.teleprompterEnabled ? 'Teleprompter On' : 'Teleprompter'}</span>
                                   </button>
                                   <button
-                                      class="action-pill-btn"
-                                      @click=${() => this._sendQuickFollowUp('Rewrite the previous answer much more concisely in 2-3 sentences.')}
-                                      title="Make the answer shorter"
+                                      class="action-pill-btn ${this._lockedFormat === 'shorter' ? 'active' : ''} ${this._hoverAction === 'shorter' ? 'hover-preview' : ''}"
+                                      @mouseenter=${() => this._onActionHoverEnter('shorter')}
+                                      @mouseleave=${() => this._onActionHoverLeave('shorter')}
+                                      @click=${() => this._toggleLockedFormat('shorter')}
+                                      title="Hover to preview shorter view, click to set as default"
                                   >
                                       <span>Shorter</span>
                                   </button>
                                   <button
-                                      class="action-pill-btn"
-                                      @click=${() => this._sendQuickFollowUp('Format the previous answer as crisp, scannable bullet points.')}
-                                      title="Convert answer to bullet points"
+                                      class="action-pill-btn ${this._lockedFormat === 'bullets' ? 'active' : ''} ${this._hoverAction === 'bullets' ? 'hover-preview' : ''}"
+                                      @mouseenter=${() => this._onActionHoverEnter('bullets')}
+                                      @mouseleave=${() => this._onActionHoverLeave('bullets')}
+                                      @click=${() => this._toggleLockedFormat('bullets')}
+                                      title="Hover to preview bullets, click to set as default"
                                   >
                                       <span>Bullets</span>
                                   </button>
                                   <button
-                                      class="action-pill-btn"
-                                      @click=${() => this._sendQuickFollowUp('Explain the previous answer in simpler, plain-English terms.')}
-                                      title="Simplify explanation"
+                                      class="action-pill-btn ${this._lockedFormat === 'simpler' ? 'active' : ''} ${this._hoverAction === 'simpler' ? 'hover-preview' : ''}"
+                                      @mouseenter=${() => this._onActionHoverEnter('simpler')}
+                                      @mouseleave=${() => this._onActionHoverLeave('simpler')}
+                                      @click=${() => this._toggleLockedFormat('simpler')}
+                                      title="Hover to preview simpler view, click to set as default"
                                   >
                                       <span>Simpler</span>
                                   </button>
