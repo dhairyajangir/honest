@@ -369,23 +369,35 @@ let stagedScreenshots = [];
 async function getRawScreenshotBase64(quality = null) {
     const q = quality || currentImageQuality;
     let lastNativeError = null;
+    let needsScreenPermission = false;
+    const assistantView = document.querySelector('honest-app')?.shadowRoot?.querySelector('assistant-view');
     // One-shot native Electron desktopCapturer / screencapture only (no continuous background screen capture)
     try {
         const nativeCap = await ipcRenderer.invoke('capture-native-screen', q);
         if (nativeCap && nativeCap.success && nativeCap.base64Data) {
+            if (assistantView && typeof assistantView.setNeedsScreenPermission === 'function') {
+                assistantView.setNeedsScreenPermission(false);
+            }
             return nativeCap.base64Data;
         }
         if (nativeCap && !nativeCap.success) {
             lastNativeError = nativeCap.error;
+            needsScreenPermission = Boolean(nativeCap.needsScreenPermission);
         }
     } catch (nativeErr) {
         lastNativeError = nativeErr.message;
         console.warn('Native one-shot screen capture failed:', nativeErr);
     }
 
+    if (assistantView && typeof assistantView.setNeedsScreenPermission === 'function') {
+        assistantView.setNeedsScreenPermission(needsScreenPermission);
+    }
+
     const detail = lastNativeError ? `: ${lastNativeError}` : '. Could not capture screenshot.';
     reportClientError({ source: 'renderer:screenshot', message: `Screenshot unavailable${detail}` });
-    throw new Error(`Screenshot unavailable${detail}`);
+    const err = new Error(`Screenshot unavailable${detail}`);
+    err.needsScreenPermission = needsScreenPermission;
+    throw err;
 }
 
 // Stage screenshot without giving an answer (triggered by Shift+Ctrl+Enter)
@@ -1124,6 +1136,7 @@ const honest = {
 
     // License & quota API
     verifyLicense: async licenseKey => ipcRenderer.invoke('license:verify', licenseKey),
+    openScreenRecordingSettings: async () => ipcRenderer.invoke('open-screen-recording-settings'),
     reportError: reportClientError,
 
     // Update check & in-app installer
