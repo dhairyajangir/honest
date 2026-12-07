@@ -1,18 +1,26 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.10`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.11`).
 
-### Release Comparison (`v1.5.8` → `v1.5.10`)
+### Release Comparison (`v1.5.9` → `v1.5.11`)
 
-| Area | `v1.5.8` | `v1.5.9` | `v1.5.10` (Latest) |
+| Area | `v1.5.9` | `v1.5.10` | `v1.5.11` (Latest) |
 |---|---|---|---|
-| **Billing & Plans** | Switched checkout & webhooks to **Dodo Payments** (`api.beinghonest.here`) + Starter/Pro feature gates | Strict `product_id` plan resolution (never guesses Starter), `payment_links` D1 table, `success.html` retries | Full Dodo billing + `no-store` headers + bounded `/api/enterprise` & `/api/ai/proxy` inputs |
-| **Security & Secrets** | `HonestApp` / `window.honest` rebrand | Removed all embedded provider API keys + `app.asar` secret scanner in CI/Release | Electron renderer `sandbox: true`, IPC channel allowlists, `openExternal` URL guard, `0o600` credential files, Pages `_headers` |
-| **Capture & Permissions** | `desktopCapturer` + `screencapture` fallback | Same as `v1.5.8` | **One-shot `/usr/sbin/screencapture` only** on macOS — zero Screen Recording prompts or `GetDisplayMedia` |
-| **Distribution & Updater** | Public `dhairyajangir/honest-releases` repo + `beinghonest.here/latest.json` + Windows `install.ps1` | Rebuilt with zero embedded keys | Trusted HTTPS-only updater download host allowlist + `v1.5.10` binaries live |
-| **License** | MIT (`GPL-3.0` in `package.json`) | MIT (`GPL-3.0` in `package.json`) | **Proprietary Commercial (`UNLICENSED`, `private: true`)** |
+| **AI Routing & Keys** | Removed embedded keys; BYOK + optional proxy | Same as `v1.5.9` | **Server-bundled DeepSeek only** — zero BYOK, Cloud, or Local AI menus |
+| **License & Activation** | Optional license check in Settings/Home | Same as `v1.5.10` | **Mandatory license gate on first launch** (`HONEST-XXXX-XXXX-XXXX`) |
+| **Capture & Permissions** | `desktopCapturer` fallback | One-shot `screencapture` on macOS | **Screenshot-only everywhere** — removed `SystemAudioDump`, audio entitlements & display-media picker |
+| **Default Mode & Updates** | `Job Interview` default, icon-only updater | HTTPS allowlist updater | **`Exam Assistant` default** + visible top-left **`Download Update`** + Settings **App Updates** |
 
 ---
+
+## [v1.5.11](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.5.11) — Zero-Prompt Screenshot Mode, License-Gated DeepSeek & In-App Updater
+
+- **No Screen/Audio Recording Prompts:** Removed `SystemAudioDump`, microphone/audio entitlements, `getDisplayMedia`, and `setDisplayMediaRequestHandler` completely — HONEST uses strictly on-demand screenshots.
+- **DeepSeek Default & Zero BYOK:** Removed Cloud AI, Local AI, and all BYOK / API key settings & terminology; all AI answers route directly through HONEST's server DeepSeek backend.
+- **Exam Assistant Default & License Gate:** Set `Exam Assistant` as the default session mode and enforced `HONEST-XXXX-XXXX-XXXX` license activation on startup and session launch.
+- **One-Click App Updates:** Added an explicit **`Download Update`** button in the top-left corner and under **Settings → App Updates** & **Help** for in-place updates.
+
+**Compare:** [`v1.5.10...v1.5.11`](https://github.com/dhairyajangir/honest-releases/compare/v1.5.10...v1.5.11)
 
 ## [v1.5.10](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.5.10) — One-Shot Screenshot Capture, Security Hardening & Proprietary License
 

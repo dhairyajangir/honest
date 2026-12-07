@@ -142,11 +142,48 @@ export class OnboardingView extends LitElement {
         .btn-back:hover {
             color: #555555;
         }
+
+        .license-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid rgba(0, 0, 0, 0.16);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.85);
+            color: #111111;
+            font-size: 13px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            text-align: center;
+            letter-spacing: 0.04em;
+        }
+
+        .license-input:focus {
+            outline: none;
+            border-color: #111111;
+        }
+
+        .license-status {
+            font-size: 12px;
+            color: #555555;
+            min-height: 16px;
+        }
+
+        .license-status.error {
+            color: #b91c1c;
+        }
+
+        .license-status.ok {
+            color: #15803d;
+            font-weight: 500;
+        }
     `;
 
     static properties = {
         currentSlide: { type: Number },
         contextText: { type: String },
+        licenseKey: { type: String },
+        _licenseStatus: { state: true },
+        _licenseError: { state: true },
+        _isVerifying: { state: true },
         onComplete: { type: Function },
     };
 
@@ -154,9 +191,23 @@ export class OnboardingView extends LitElement {
         super();
         this.currentSlide = 0;
         this.contextText = '';
+        this.licenseKey = '';
+        this._licenseStatus = '';
+        this._licenseError = false;
+        this._isVerifying = false;
         this.onComplete = () => {};
         this._animId = null;
         this._time = 0;
+    }
+
+    async connectedCallback() {
+        super.connectedCallback();
+        try {
+            const creds = await honest.storage.getCredentials();
+            if (creds && creds.licenseKey) {
+                this.licenseKey = creds.licenseKey.trim().toUpperCase();
+            }
+        } catch (_) {}
     }
 
     firstUpdated() {
@@ -381,23 +432,71 @@ export class OnboardingView extends LitElement {
         this.onComplete();
     }
 
+    async _verifyLicenseAndContinue() {
+        const key = (this.licenseKey || '').trim().toUpperCase();
+        if (!key) {
+            this._licenseError = true;
+            this._licenseStatus = 'Please enter your license key to continue.';
+            return;
+        }
+        this._isVerifying = true;
+        this._licenseError = false;
+        this._licenseStatus = 'Verifying license key...';
+        try {
+            await honest.storage.setCredentials({ licenseKey: key });
+            const res = await honest.verifyLicense(key);
+            if (res && res.valid) {
+                this._licenseStatus = `${(res.plan || 'pro').toUpperCase()} active · ${res.remaining}/${res.limit} remaining`;
+                this.currentSlide = 1;
+            } else {
+                this._licenseError = true;
+                this._licenseStatus = res?.error || 'Invalid or inactive license key.';
+            }
+        } catch (_) {
+            this._licenseError = true;
+            this._licenseStatus = 'Could not verify license key. Check your connection.';
+        } finally {
+            this._isVerifying = false;
+        }
+    }
+
+    async _openPricing() {
+        const ipcRenderer = window.electronAPI?.ipcRenderer || window.require?.('electron')?.ipcRenderer;
+        await ipcRenderer?.invoke('open-external', 'https://beinghonest.here/#pricing');
+    }
+
     renderSlide() {
         if (this.currentSlide === 0) {
             return html`
                 <div class="slide">
                     <div class="slide-title">HONEST</div>
                     <div class="slide-text">
-                        Real-time AI assistant that listens, watches, and helps during interviews, meetings, and presentations.
+                        Fast, discreet screenshot &amp; exam assistant. Enter your HONEST license key to activate this device.
                     </div>
+                    <input
+                        type="text"
+                        class="license-input"
+                        placeholder="HONEST-XXXX-XXXX-XXXX"
+                        .value=${this.licenseKey}
+                        @input=${e => {
+                            this.licenseKey = e.target.value.trim().toUpperCase();
+                            this._licenseError = false;
+                            this._licenseStatus = '';
+                        }}
+                        @keydown=${e => {
+                            if (e.key === 'Enter') this._verifyLicenseAndContinue();
+                        }}
+                    />
+                    ${
+                        this._licenseStatus
+                            ? html`<div class="license-status ${this._licenseError ? 'error' : 'ok'}">${this._licenseStatus}</div>`
+                            : ''
+                    }
                     <div class="actions">
-                        <button
-                            class="btn-primary"
-                            @click=${() => {
-                                this.currentSlide = 1;
-                            }}
-                        >
-                            Continue
+                        <button class="btn-primary" ?disabled=${this._isVerifying} @click=${this._verifyLicenseAndContinue}>
+                            ${this._isVerifying ? 'Verifying...' : 'Activate & Continue'}
                         </button>
+                        <button class="btn-back" @click=${this._openPricing}>Get a License Key</button>
                     </div>
                 </div>
             `;

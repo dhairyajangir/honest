@@ -149,7 +149,7 @@ export class AppHeader extends LitElement {
         this.onHideToggleClick = () => {};
         this.isClickThrough = false;
         this.updateAvailable = false;
-        this._updateLabel = 'Update available';
+        this._updateLabel = 'Download Update';
         this._isUpdating = false;
         this._unsubUpdater = null;
         this._timerInterval = null;
@@ -395,7 +395,6 @@ export class AppHeader extends LitElement {
                     ${
                         this.currentView === 'assistant'
                             ? html`
-                                  <button @click=${this._handleRotateApiKey} class="button" title="Switch to next Gemini API Key">🔄 Key</button>
                                   <button @click=${this.onCloseClick} class="icon-button window-close" title="End session">
                                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                                           <path
