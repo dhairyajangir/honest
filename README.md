@@ -17,7 +17,7 @@
   ```powershell
   irm https://beinghonest.here/install.ps1 | iex
   ```
-- **macOS (Apple Silicon):** [honest-1.5.11-arm64.dmg](https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.14/honest-1.5.14-arm64.dmg)
+- **macOS (Apple Silicon, Signed & Notarized):** [honest-1.5.14-arm64.dmg](https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.14/honest-1.5.14-arm64.dmg)
 - **Windows (x64 Installer):** [honest-1.5.14.Setup.exe](https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.14/honest-1.5.14.Setup.exe)
 - **Public Releases:** https://github.com/dhairyajangir/honest-releases/releases
 - **Changelog (`v0.0.1` → `v1.5.14`):** [CHANGELOG.md](./CHANGELOG.md)
@@ -32,9 +32,11 @@ HONEST is commercial desktop software powered by HONEST's license-gated DeepSeek
 
 ## Features
 
-- **Screenshot-Only Mode (Zero Recording Prompts)**: No continuous capture, no microphone/audio capture (`SystemAudioDump` removed), and no macOS Screen Sharing permission prompts — HONEST takes one screenshot strictly when you press `Cmd + Enter` (`Ctrl + Enter`).
+- **Full-Screen Screenshot-Only Mode**: No continuous capture and no microphone/audio capture (`SystemAudioDump` removed) — HONEST captures the active display silently on demand when you press `Cmd + Enter` (`Ctrl + Enter`).
+- **Zero-Click Hover Preview & Sticky Action Defaults (`v1.5.14`)**: Hover `Teleprompter`, `Shorter`, `Bullets`, `Simpler`, `Copy`, or `Auto-Write` (`600ms`) to preview/act without clicking or stealing OS focus from active windows; click any view button to lock it as your sticky default.
 - **Exam Assistant Default & License Activation**: Prompts for your `HONEST-XXXX-XXXX-XXXX` license key on launch, routes exclusively via HONEST's DeepSeek backend, and defaults to **Exam Assistant**.
 - **One-Click In-App Auto-Updater (`Download Update`)**: Check and install the latest release directly from the top-left **Download Update** button or **Settings → App Updates** via `https://beinghonest.here/latest.json`.
+- **Signed & Apple-Notarized macOS App**: Signed with `Developer ID Application` (`TeamIdentifier=9PPPUAUX9V`) and notarized/stapled by Apple so macOS opens cleanly without Gatekeeper warnings and preserves Screen Recording permissions across updates.
 - **Real-Time Fixed-Angle Teleprompter**: Scrolls answers **right-to-left (`←`)** in a top-aligned ticker window with Play/Pause, Speed (`0.75x`–`2.5x`), and Replay — keeping your gaze locked on one angle.
 - **Built-in Cross-Platform Vision OCR**: Extracts screen text natively via **macOS Vision** (`ocr-darwin`) and **Windows OCR** (`Windows.Media.Ocr`) on demand.
 - **Borderless Stealth Overlay**: Clean, low-contrast floating window hidden from the Dock, `Cmd+Tab`, Mission Control, and screen sharing, with OS-level renderer sandboxing.
@@ -74,10 +76,10 @@ npm start
 npm run make
 ```
 
-### macOS Gatekeeper & Accessibility
+### macOS Permissions & Accessibility
 
-1. Drag **`honest.app`** into **Applications**.
-2. If macOS Gatekeeper warns on an unsigned build, open **System Settings → Privacy & Security** and click **Open Anyway** *(or run `xattr -cr /Applications/honest.app` in Terminal)*.
+1. Drag **`honest.app`** into **Applications** *(signed & Apple-notarized — opens directly without Gatekeeper warnings)*.
+2. Grant **Screen Recording** once when prompted *(or click **Open Screen Recording Settings** in the app if needed)*.
 3. Grant **Accessibility** in **System Settings → Privacy & Security** if using **Caps Lock LED signaling** or **Auto-Write** (Pro).
 
 ---
