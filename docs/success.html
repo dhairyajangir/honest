@@ -1,226 +1,46 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HONEST — Checkout Status</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..800&amp;family=Geist+Mono:wght@400..700&amp;display=swap">
-  <link rel="stylesheet" href="style.css?v=12">
-  <style>
-    .success-wrap {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 32px 24px;
-      text-align: center;
-    }
-    .license-box {
-      margin: 24px 0 16px;
-      padding: 16px 22px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(17, 19, 24, 0.9);
-      font-family: "Geist Mono", ui-monospace, monospace;
-      font-size: 20px;
-      letter-spacing: 0.08em;
-      color: #f5f5f5;
-    }
-    .license-box.copyable {
-      cursor: pointer;
-    }
-    .license-box.failed {
-      border-color: rgba(239, 68, 68, 0.45);
-      color: #fca5a5;
-      font-size: 15px;
-      letter-spacing: 0.02em;
-    }
-    .eyebrow.failed {
-      color: #f87171;
-    }
-    .meta-line {
-      color: #a1a1aa;
-      font-size: 13px;
-      margin-bottom: 24px;
-    }
-    .back-link {
-      color: #e5ded1;
-      font-size: 13px;
-      text-decoration: underline;
-      text-underline-offset: 4px;
-    }
-    .lost-key {
-      width: min(420px, 100%);
-      margin-top: 36px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .lost-key p {
-      margin: 0;
-      text-align: center;
-    }
-    .lost-key input,
-    .lost-key button {
-      font: inherit;
-      height: 42px;
-      border-radius: 8px;
-      padding: 0 14px;
-    }
-    .lost-key input {
-      background: rgba(17, 19, 24, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #f5f5f5;
-    }
-    .lost-key button {
-      background: #f5f5f5;
-      color: #090909;
-      border: 0;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .lost-key button:disabled {
-      opacity: 0.6;
-      cursor: default;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout status | HONEST</title>
+<meta name="description" content="Checkout status for your HONEST subscription.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#090909">
+<link rel="canonical" href="https://beinghonest.here/success">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HONEST">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://beinghonest.here/success">
+<meta property="og:title" content="Checkout status | HONEST">
+<meta property="og:description" content="Checkout status for your HONEST subscription.">
+<meta property="og:image" content="https://beinghonest.here/assets/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="HONEST, an AI meeting copilot and teleprompter for macOS and Windows">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Checkout status | HONEST">
+<meta name="twitter:description" content="Checkout status for your HONEST subscription.">
+<meta name="twitter:image" content="https://beinghonest.here/assets/og-card.png">
+<meta name="twitter:image:alt" content="HONEST, an AI meeting copilot and teleprompter for macOS and Windows">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Instrument+Serif:ital@1&family=Geist:wght@400..900&family=Geist+Mono:wght@400..700&display=swap">
+<link rel="stylesheet" href="/style.css?v=20">
+
 </head>
 <body>
   <main class="success-wrap">
     <p id="status-eyebrow" class="eyebrow">VERIFYING PAYMENT</p>
-    <h1 id="status-title" style="font-size: clamp(32px, 5vw, 52px); margin: 12px 0;">Checking payment...</h1>
+    <h1 id="status-title" class="success-title">Checking payment...</h1>
     <p id="status-subtitle" class="subtitle">Confirming your subscription status.</p>
     <div id="license-key" class="license-box">Activating your license...</div>
     <p id="license-meta" class="meta-line"></p>
-    <a id="action-link" class="back-link" href="./index.html">Back to beinghonest.here</a>
-    <form id="lost-key" class="lost-key">
-      <p class="meta-line">Lost your license key?</p>
-      <input type="email" name="email" required autocomplete="email" placeholder="Email you used at checkout" maxlength="254">
-      <button type="submit">Email it to me</button>
-      <p id="lost-key-status" class="meta-line" role="status"></p>
-    </form>
+    <a id="action-link" class="back-link" href="/">Back to beinghonest.here</a>
   </main>
-  <script>
-    const eyebrowEl = document.getElementById('status-eyebrow');
-    const titleEl = document.getElementById('status-title');
-    const subtitleEl = document.getElementById('status-subtitle');
-    const keyEl = document.getElementById('license-key');
-    const metaEl = document.getElementById('license-meta');
-    const actionLink = document.getElementById('action-link');
-
-    function showFailed(message) {
-      document.title = 'HONEST — Payment Failed';
-      eyebrowEl.textContent = 'PAYMENT FAILED';
-      eyebrowEl.classList.add('failed');
-      titleEl.textContent = 'Payment failed.';
-      subtitleEl.textContent = 'Your payment was declined, canceled, or did not complete. No active license was issued.';
-      keyEl.className = 'license-box failed';
-      keyEl.removeAttribute('title');
-      keyEl.textContent = message || 'Payment failed. Please try again.';
-      metaEl.textContent = 'Need help? Email hello@beinghonest.here';
-      actionLink.textContent = 'Try again';
-      actionLink.href = './index.html#pricing';
-    }
-
-    function showPending(message) {
-      document.title = 'HONEST — Activating License';
-      eyebrowEl.textContent = 'ACTIVATING';
-      eyebrowEl.classList.remove('failed');
-      titleEl.textContent = 'Still activating.';
-      subtitleEl.textContent = 'This usually means the payment is still being confirmed. Refresh in a moment. When the license is ready, we email the key to the address you used at checkout.';
-      keyEl.className = 'license-box';
-      keyEl.removeAttribute('title');
-      keyEl.textContent = message || 'License is still activating. Refresh this page in a moment.';
-      metaEl.textContent = 'Need help? Email hello@beinghonest.here';
-      actionLink.textContent = 'Back to beinghonest.here';
-      actionLink.href = './index.html';
-    }
-
-    function showSuccess(data) {
-      document.title = 'HONEST — Your License Key';
-      eyebrowEl.textContent = 'SUBSCRIPTION ACTIVE';
-      eyebrowEl.classList.remove('failed');
-      titleEl.textContent = "You're in.";
-      subtitleEl.textContent = 'Paste this license key into the license screen in HONEST. We emailed it to the address you used at checkout. Keep that email.';
-      keyEl.className = 'license-box copyable';
-      keyEl.title = 'Click to copy';
-      keyEl.textContent = data.licenseKey;
-      metaEl.textContent = `Plan: ${(data.plan || '').toUpperCase()} · ${data.remaining} / ${data.limit} requests remaining`;
-      actionLink.textContent = 'Back to beinghonest.here';
-      actionLink.href = './index.html';
-      keyEl.addEventListener('click', () => {
-        navigator.clipboard.writeText(data.licenseKey);
-        metaEl.textContent = `Copied! Paste into HONEST (${data.remaining}/${data.limit} requests)`;
-      });
-    }
-
-    const params = new URLSearchParams(window.location.search);
-    const urlStatus = (params.get('status') || '').trim().toLowerCase();
-    const subId = params.get('subscription_id') || params.get('payment_id') || params.get('session_id');
-
-    if (['failed', 'cancelled', 'canceled', 'expired', 'declined', 'on_hold'].includes(urlStatus)) {
-      showFailed('Payment was not completed. Please try again.');
-    } else if (!subId) {
-      showFailed('No subscription or payment ID found.');
-    } else {
-      const qParam = params.get('subscription_id') ? 'subscription_id' : params.get('payment_id') ? 'payment_id' : 'session_id';
-      const delays = [0, 1000, 1500, 2000, 2500, 3000, 3500];
-      const loadLicense = async () => {
-        let lastError = 'License is still activating. Refresh this page in a moment.';
-        let paymentFailed = null;
-        for (let attempt = 0; attempt < delays.length; attempt++) {
-          if (delays[attempt]) {
-            keyEl.textContent = 'Activating your license...';
-            await new Promise(resolve => setTimeout(resolve, delays[attempt]));
-          }
-          try {
-            const res = await fetch(`https://api.beinghonest.here/api/checkout/session?${qParam}=${encodeURIComponent(subId)}`);
-            const data = await res.json().catch(() => ({}));
-            if (res.ok && data.licenseKey && data.status === 'active') {
-              showSuccess(data);
-              return;
-            }
-            if (res.status === 402) {
-              paymentFailed = data.error || 'Payment failed. Please try again.';
-              break;
-            }
-            lastError = data.error || lastError;
-            if (res.status && res.status !== 404) break;
-          } catch {
-            lastError = 'Could not reach billing API. Please try again.';
-          }
-        }
-        if (paymentFailed) showFailed(paymentFailed);
-        else showPending(lastError);
-      };
-      loadLicense();
-    }
-
-    const lostKeyForm = document.getElementById('lost-key');
-    const lostKeyStatus = document.getElementById('lost-key-status');
-    lostKeyForm.addEventListener('submit', async event => {
-      event.preventDefault();
-      const button = lostKeyForm.querySelector('button');
-      button.disabled = true;
-      lostKeyStatus.textContent = 'Checking...';
-      try {
-        const res = await fetch('https://api.beinghonest.here/api/license/resend', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: lostKeyForm.email.value.trim() }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.status === 429) lostKeyStatus.textContent = data.error || 'Too many requests. Try again in a little while.';
-        else if (!res.ok) lostKeyStatus.textContent = data.error || 'Could not reach billing API.';
-        else lostKeyStatus.textContent = data.message || "If a license exists for that email, we've sent it.";
-      } catch {
-        lostKeyStatus.textContent = 'Could not reach billing API.';
-      } finally {
-        button.disabled = false;
-      }
-    });
-  </script>
+  <script src="/success.js?v=2"></script>
 </body>
 </html>

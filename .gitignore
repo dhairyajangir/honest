@@ -93,3 +93,7 @@ typings/
 out/
 .specstory
 .specstory/
+
+# Site generator scratch (the Pages output is docs/)
+site/public/
+__pycache__/

@@ -3,22 +3,56 @@
   <url>
     <loc>https://beinghonest.here/</loc>
     <lastmod>2026-12-07</lastmod>
-    <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://beinghonest.here/privacy.html</loc>
-    <changefreq>monthly</changefreq>
+    <loc>https://beinghonest.here/use-cases</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://beinghonest.here/use-cases/sales-calls</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://beinghonest.here/use-cases/teleprompter-app-mac-windows</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://beinghonest.here/use-cases/non-native-english-speakers</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://beinghonest.here/use-cases/interview-practice</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://beinghonest.here/use-cases/explain-my-screen</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://beinghonest.here/compare</loc>
+    <lastmod>2026-12-07</lastmod>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://beinghonest.here/privacy</loc>
+    <lastmod>2026-12-07</lastmod>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://beinghonest.here/terms.html</loc>
-    <changefreq>monthly</changefreq>
+    <loc>https://beinghonest.here/terms</loc>
+    <lastmod>2026-12-07</lastmod>
     <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://beinghonest.here/legal.html</loc>
-    <changefreq>monthly</changefreq>
+    <loc>https://beinghonest.here/legal</loc>
+    <lastmod>2026-12-07</lastmod>
     <priority>0.3</priority>
   </url>
 </urlset>

@@ -1,0 +1,29 @@
+# HONEST
+
+> HONEST is a private AI meeting copilot and teleprompter for macOS (Apple Silicon) and Windows (x64). One keyboard shortcut captures the user's screen, reads it on-device, and returns a fast AI answer in a small private overlay. A built-in top-aligned teleprompter scrolls answers and talking points near the camera. Plans start at $9 per month with a 7-day refund.
+
+Key facts (as of Dec 7, 2026):
+- Product type: desktop app (Electron), macOS Apple Silicon and Windows x64. Free to download; a paid plan is needed for the bundled AI.
+- Pricing: Starter $9/month (150 AI requests/month). Pro $24/month (1,000 requests/month, priority models, Auto-Write, session memory). Custom plans by email. Billed monthly through Dodo Payments (merchant of record).
+- Refunds: email hello@beinghonest.here within 7 days of purchase for a refund.
+- Privacy: no continuous screen recording; one screenshot per shortcut press; on-device text recognition where the OS supports it; prompts are sent through an encrypted proxy to AI providers; prompts and screen content are not sold; local settings can be erased with a shortcut.
+- It is not a meeting note-taker bot. It does not join calls.
+- Intended use: preparing for and running meetings, presenting, recording video, language support, interview practice, understanding on-screen content. It must be used in line with employer, school, exam and interview rules.
+- Support: hello@beinghonest.here
+
+## Pages
+- [Home](https://beinghonest.here/): overview, features, pricing, FAQ
+- [Use cases](https://beinghonest.here/use-cases): all use cases
+- [Sales calls and client meetings](https://beinghonest.here/use-cases/sales-calls)
+- [Teleprompter app for Mac and Windows](https://beinghonest.here/use-cases/teleprompter-app-mac-windows)
+- [Non-native English speakers](https://beinghonest.here/use-cases/non-native-english-speakers)
+- [Interview practice](https://beinghonest.here/use-cases/interview-practice)
+- [Explain anything on your screen](https://beinghonest.here/use-cases/explain-my-screen)
+- [Comparison with Cluely, Final Round AI, Otter, Fireflies, Granola and PromptSmart (dated and sourced)](https://beinghonest.here/compare)
+- [Privacy policy](https://beinghonest.here/privacy)
+- [Terms of use](https://beinghonest.here/terms)
+- [Legal and license](https://beinghonest.here/legal)
+
+## Optional
+- [Sitemap](https://beinghonest.here/sitemap.xml)
+- [Releases](https://github.com/dhairyajangir/honest-releases/releases)
