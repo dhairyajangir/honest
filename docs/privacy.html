@@ -49,13 +49,13 @@
     <p class="legal-updated">Effective December 6, 2026</p>
 
     <h2>1. Overview &amp; Data Minimization</h2>
-    <p>HONEST (<strong>beinghonest.here</strong>) is designed to minimize server-side data collection while operating subscription licensing and bundled AI routing. Configuration, preferences, local session history, and any optional personal API keys remain stored locally in your operating system's application data directory.</p>
+    <p>HONEST (<strong>beinghonest.here</strong>) is designed to minimize server-side data collection while operating subscription licensing and bundled DeepSeek AI routing. Your license key, preferences, and local session history remain stored locally in your operating system's application data directory.</p>
 
     <h2>2. Subscription, Billing &amp; License Data</h2>
     <p>When you purchase a subscription on <code>beinghonest.here</code>, payments are processed securely by our Merchant of Record, <strong>Dodo Payments</strong>. HONEST does not collect or store full credit card numbers. To provision and enforce your subscription, our Cloudflare Workers and D1 billing database store only your email address, payment provider customer and subscription identifiers, issued license key, plan tier, subscription status, billing period timestamps, and monthly request usage counts.</p>
 
     <h2>3. On-Demand Screenshots, OCR &amp; AI Processing</h2>
-    <p>HONEST does not perform continuous background screen recording. Screen captures occur strictly when you explicitly trigger a screenshot shortcut (such as <code>Cmd + Enter</code>). Text extraction (OCR) runs locally on your device where supported, and only the prompt and extracted context you initiate are transmitted through our encrypted API proxy (<code>api.beinghonest.here</code>) to upstream AI inference providers (such as DeepSeek or Google Gemini) to generate your response. We do not sell your prompts or screen content.</p>
+    <p>HONEST does not perform continuous background screen or audio recording. Screen captures occur strictly when you explicitly trigger a screenshot shortcut (such as <code>Cmd + Enter</code>). Text extraction (OCR) runs locally on your device where supported, and only the prompt and extracted context you initiate are transmitted through our encrypted API proxy (<code>api.beinghonest.here</code>) to our DeepSeek AI backend to generate your response. We do not sell your prompts or screen content.</p>
 
     <h2>4. Website Analytics</h2>
     <p><code>beinghonest.here</code> uses cookieless, privacy-preserving <strong>Cloudflare Web Analytics</strong> to measure aggregate page views, referrers, device types, and performance without cross-site tracking cookies or personal fingerprinting.</p>
