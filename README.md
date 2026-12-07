@@ -24,21 +24,22 @@
 
 ## Plans & Access
 
-HONEST is commercial desktop software powered by a license-key proxy (`https://api.beinghonest.here`) and Dodo Payments:
+HONEST is commercial desktop software powered by HONEST's license-gated DeepSeek proxy (`https://api.beinghonest.here`) and Dodo Payments (with zero BYOK / API key configuration needed — enter your license key on first launch to unlock sessions, defaulting to **Exam Assistant**):
 
-- **Starter (`$9/mo`, 150 requests/mo):** One-shot `Cmd+Enter` capture & solve, top-aligned stealth Teleprompter, bundled AI with zero API setup.
+- **Starter (`$9/mo`, 150 requests/mo):** One-shot `Cmd+Enter` capture & solve, top-aligned stealth Teleprompter, bundled DeepSeek AI with zero API setup.
 - **Pro (`$24/mo`, 1,000 requests/mo):** Everything in Starter, plus priority reasoning models, Auto-Write, Caps Lock LED signaling, and session memory.
 - **Special / Enterprise (`Custom`):** Custom monthly caps, team seats, and feature requests via `hello@beinghonest.here`.
 
 ## Features
 
+- **Screenshot-Only Mode (Zero Recording Prompts)**: No continuous capture, no microphone/audio capture (`SystemAudioDump` removed), and no macOS Screen Sharing permission prompts — HONEST takes one screenshot strictly when you press `Cmd + Enter` (`Ctrl + Enter`).
+- **Exam Assistant Default & License Activation**: Prompts for your `HONEST-XXXX-XXXX-XXXX` license key on launch, routes exclusively via HONEST's DeepSeek backend, and defaults to **Exam Assistant**.
+- **One-Click In-App Auto-Updater (`Download Update`)**: Check and install the latest release directly from the top-left **Download Update** button or **Settings → App Updates** via `https://beinghonest.here/latest.json`.
 - **Real-Time Fixed-Angle Teleprompter**: Scrolls answers **right-to-left (`←`)** in a top-aligned ticker window with Play/Pause, Speed (`0.75x`–`2.5x`), and Replay — keeping your gaze locked on one angle.
-- **One-Shot On-Demand Screenshots**: No continuous background screen capture or Screen Recording prompts — HONEST captures a single screenshot only when you press `Cmd + Enter` (`Ctrl + Enter`).
 - **Built-in Cross-Platform Vision OCR**: Extracts screen text natively via **macOS Vision** (`ocr-darwin`) and **Windows OCR** (`Windows.Media.Ocr`) on demand.
 - **Borderless Stealth Overlay**: Clean, low-contrast floating window hidden from the Dock, `Cmd+Tab`, Mission Control, and screen sharing, with OS-level renderer sandboxing.
 - **Caps Lock LED Signaling (Pro · macOS & Windows)**: Pulses MCQ answers directly on your keyboard's Caps Lock LED (`A=1`, `B=2`, `C=3`, `D=4`, `E=5`, `5` long pulses on error) and restores the initial state.
 - **Focus-Safe Auto-Write (Pro · macOS & Windows)**: Types answers into the active field and **automatically pauses** if the cursor, focused field, mouse click, or active window changes.
-- **One-Click In-App Auto-Updater**: Checks `https://beinghonest.here/latest.json` and installs verified updates from `honest-releases` on macOS and Windows.
 
 ---
 
