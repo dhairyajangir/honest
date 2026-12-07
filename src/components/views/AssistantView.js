@@ -1959,7 +1959,7 @@ export class AssistantView extends LitElement {
                     ? html`
                           <div class="context-window-panel" style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px;">
                               <span style="font-size:12px; color:var(--text-primary); line-height:1.4;">
-                                  Enable <strong>honest</strong> in <strong>Screen &amp; System Audio Recording</strong> for instant screenshots.
+                                  Enable <strong>honest</strong> in <strong>Screen &amp; System Audio Recording</strong> (toggle OFF/ON if already listed) and reopen HONEST.
                               </span>
                               <button
                                   class="action-pill-btn active"

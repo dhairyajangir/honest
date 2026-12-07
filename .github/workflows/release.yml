@@ -44,8 +44,36 @@ jobs:
         if: matrix.platform == 'darwin'
         run: |
           clang -O2 -Wall -Wextra -framework IOKit -framework ApplicationServices -framework CoreGraphics src/native/caps-led.c -o src/assets/caps-led-darwin
-          swiftc -O src/native/ocr.swift -o src/assets/ocr-darwin
-          chmod +x src/assets/SystemAudioDump src/assets/caps-led-darwin src/assets/ocr-darwin
+          swiftc -O2 -o src/assets/ocr-darwin src/native/ocr.swift 2>/dev/null || swiftc -O src/native/ocr.swift -o src/assets/ocr-darwin
+          chmod +x src/assets/caps-led-darwin src/assets/ocr-darwin
+
+      - name: Prepare macOS code-signing certificate (optional)
+        if: matrix.platform == 'darwin'
+        shell: bash
+        env:
+          APPLE_CERT_BASE64: ${{ secrets.APPLE_CERT_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          if [ -n "$APPLE_CERT_BASE64" ]; then
+            KEYCHAIN_PATH="${RUNNER_TEMP}/honest-signing.keychain-db"
+            CERT_PATH="${RUNNER_TEMP}/honest-cert.p12"
+            echo "$APPLE_CERT_BASE64" | base64 --decode > "$CERT_PATH"
+            security create-keychain -p "honest-temp-pass" "$KEYCHAIN_PATH"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+            security unlock-keychain -p "honest-temp-pass" "$KEYCHAIN_PATH"
+            security import "$CERT_PATH" -k "$KEYCHAIN_PATH" -P "$APPLE_CERT_PASSWORD" -T /usr/bin/codesign
+            security set-key-partition-list -S apple-tool:,apple: -s -k "honest-temp-pass" "$KEYCHAIN_PATH"
+            security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
+            if [ -n "$APPLE_SIGNING_IDENTITY" ]; then
+              echo "APPLE_SIGNING_IDENTITY=${APPLE_SIGNING_IDENTITY}" >> "$GITHUB_ENV"
+            else
+              IDENTITY=$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+              if [ -n "$IDENTITY" ]; then
+                echo "APPLE_SIGNING_IDENTITY=${IDENTITY}" >> "$GITHUB_ENV"
+              fi
+            fi
+          fi
 
       - name: Run tests
         run: npm test
