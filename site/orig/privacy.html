@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — HONEST</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="stylesheet" href="style.css?v=5">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header class="nav">
+    <a class="logo" href="./index.html" aria-label="HONEST home">
+      <img src="assets/logo.svg" alt="HONEST" width="160">
+    </a>
+  </header>
+
+  <main class="legal-page">
+    <p class="eyebrow">LEGAL</p>
+    <h1>Privacy Policy</h1>
+    <p class="legal-updated">Effective December 6, 2026</p>
+
+    <h2>1. Overview &amp; Data Minimization</h2>
+    <p>HONEST (<strong>beinghonest.here</strong>) is designed to minimize server-side data collection while operating subscription licensing and bundled AI routing. Configuration, preferences, local session history, and any optional personal API keys remain stored locally in your operating system's application data directory.</p>
+
+    <h2>2. Subscription, Billing &amp; License Data</h2>
+    <p>When you purchase a subscription on <code>beinghonest.here</code>, payments are processed securely by our Merchant of Record, <strong>Dodo Payments</strong>. HONEST does not collect or store full credit card numbers. To provision and enforce your subscription, our Cloudflare Workers and D1 billing database store only your email address, payment provider customer and subscription identifiers, issued license key, plan tier, subscription status, billing period timestamps, and monthly request usage counts.</p>
+
+    <h2>3. On-Demand Screenshots, OCR &amp; AI Processing</h2>
+    <p>HONEST does not perform continuous background screen recording. Screen captures occur strictly when you explicitly trigger a screenshot shortcut (such as <code>Cmd + Enter</code>). Text extraction (OCR) runs locally on your device where supported, and only the prompt and extracted context you initiate are transmitted through our encrypted API proxy (<code>api.beinghonest.here</code>) to upstream AI inference providers (such as DeepSeek or Google Gemini) to generate your response. We do not sell your prompts or screen content.</p>
+
+    <h2>4. Website Analytics</h2>
+    <p><code>beinghonest.here</code> uses cookieless, privacy-preserving <strong>Cloudflare Web Analytics</strong> to measure aggregate page views, referrers, device types, and performance without cross-site tracking cookies or personal fingerprinting.</p>
+
+    <h2>5. Local AI &amp; Offline Mode</h2>
+    <p>When running Local AI mode (<code>llama.cpp</code> / <code>whisper.cpp</code>) or local macOS/Windows OCR, model inference runs on your hardware with no external AI prompt transmission.</p>
+
+    <h2>6. Data Retention &amp; Deletion</h2>
+    <p>You can permanently wipe all locally stored keys, settings, and conversation history at any time using the Emergency Erase shortcut (<code>Cmd + Shift + E</code> on macOS, <code>Ctrl + Shift + E</code> on Windows). To request deletion of server-side billing or email records (subject to statutory tax and accounting retention requirements), contact <a href="/cdn-cgi/l/email-protection#fd9598919192bd9f9894939a959293988e89d395988f98" style="text-decoration:underline;"><span class="__cf_email__" data-cfemail="553d3039393a1537303c3b323d3a3b3026217b3d302730">[email&#160;protected]</span></a>.</p>
+  </main>
+
+  <footer id="about">
+    <div class="footer-links">
+      <div><h3>Download</h3><a data-platform="mac">macOS (Apple Silicon)</a><a data-platform="windows">Windows (x64)</a><a href="./install.sh" download>macOS CLI Installer</a></div>
+      <div><h3>Pricing</h3><a href="./index.html#pricing">Plans &amp; Usage</a><a href="/cdn-cgi/l/email-protection#5139343d3d3e113334383f36393e3f3422257f39342334">Enterprise</a></div>
+      <div><h3>Legal</h3><a data-privacy>Privacy</a><a data-terms>Terms of use</a><a data-license>Legal &amp; EULA</a></div>
+    </div>
+    <div class="footer-meta"><span>© 2026 HONEST.</span><span>Honestly, it's just AI.</span></div>
+    <div class="wordmark revealed"><img src="assets/logo.svg" alt="HONEST."></div>
+  </footer>
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script></body>
+</html>
