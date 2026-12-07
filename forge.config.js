@@ -45,17 +45,72 @@ module.exports = {
         postPackage: async (_forgeConfig, options) => {
             if (options.platform !== 'darwin') return;
             const { execFileSync } = require('node:child_process');
+            const fs = require('node:fs');
             const path = require('node:path');
             const identity = process.env.APPLE_SIGNING_IDENTITY || '-';
             const entitlements = path.resolve(__dirname, 'entitlements.plist');
-            for (const outputPath of options.outputPaths) {
-                const appPath = path.join(outputPath, 'honest.app');
-                const args = ['--force', '--deep', '--sign', identity, '--entitlements', entitlements];
+            const isMachO = filePath => {
+                try {
+                    const fd = fs.openSync(filePath, 'r');
+                    const buf = Buffer.alloc(4);
+                    const bytes = fs.readSync(fd, buf, 0, 4, 0);
+                    fs.closeSync(fd);
+                    if (bytes < 4) return false;
+                    const magic = buf.readUInt32BE(0);
+                    return (
+                        magic === 0xfeedface ||
+                        magic === 0xcefaedfe ||
+                        magic === 0xfeedfacf ||
+                        magic === 0xcffaedfe ||
+                        magic === 0xcafebabe ||
+                        magic === 0xbebafeca
+                    );
+                } catch {
+                    return false;
+                }
+            };
+            const signTarget = (targetPath, withEntitlements = false) => {
+                const args = ['--force', '--sign', identity];
                 if (identity !== '-') {
                     args.push('--options', 'runtime', '--timestamp');
                 }
-                args.push(appPath);
+                if (withEntitlements) {
+                    args.push('--entitlements', entitlements);
+                }
+                args.push(targetPath);
                 execFileSync('codesign', args, { stdio: 'inherit' });
+            };
+            const collectTargets = rootDir => {
+                const binaries = [];
+                const bundles = [];
+                const walk = dir => {
+                    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                        if (entry.isSymbolicLink()) continue;
+                        const fullPath = path.join(dir, entry.name);
+                        if (entry.isDirectory()) {
+                            walk(fullPath);
+                            if (/\.(framework|app|xpc|plugin)$/i.test(entry.name)) {
+                                bundles.push(fullPath);
+                            }
+                        } else if (entry.isFile() && isMachO(fullPath)) {
+                            binaries.push(fullPath);
+                        }
+                    }
+                };
+                walk(rootDir);
+                bundles.sort((a, b) => b.length - a.length);
+                return { binaries, bundles };
+            };
+            for (const outputPath of options.outputPaths) {
+                const appPath = path.join(outputPath, 'honest.app');
+                const { binaries, bundles } = collectTargets(appPath);
+                for (const bin of binaries) {
+                    signTarget(bin, !/\.(dylib|so|node)$/i.test(bin));
+                }
+                for (const bundle of bundles) {
+                    signTarget(bundle, /\.(app|xpc)$/i.test(bundle));
+                }
+                signTarget(appPath, true);
                 execFileSync('codesign', ['--verify', '--deep', '--strict', appPath], { stdio: 'inherit' });
             }
         },
