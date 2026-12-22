@@ -41,7 +41,8 @@ const SETTINGS_SECTIONS = [
   {
     id: "privacy",
     label: "Privacy & Data",
-    subtitle: "Reset preferences to defaults or wipe local storage.",
+    subtitle:
+      "Error reporting, resetting preferences, or wiping local storage.",
   },
 ];
 
@@ -752,6 +753,7 @@ export class CustomizeView extends LitElement {
     xaiKey: { type: String, state: true },
     liveAudioEnabled: { type: Boolean, state: true },
     ledEnabled: { type: Boolean, state: true },
+    errorTelemetryEnabled: { type: Boolean, state: true },
     ledAutoPulseMcq: { type: Boolean, state: true },
     ledStatus: { type: String, state: true },
     _appVersion: { state: true },
@@ -797,6 +799,7 @@ export class CustomizeView extends LitElement {
     this.xaiKey = "";
     this.liveAudioEnabled = false;
     this.ledEnabled = true;
+    this.errorTelemetryEnabled = true;
     this.ledAutoPulseMcq = true;
     this.ledStatus = "";
     this._appVersion = "";
@@ -897,6 +900,7 @@ export class CustomizeView extends LitElement {
       this.teleprompterFontSize = Number(config?.teleprompterFontSize) || 28;
       this.aiResponseProvider = config?.aiResponseProvider || "deepseek";
       this.ledEnabled = config?.ledEnabled !== false;
+      this.errorTelemetryEnabled = config?.errorTelemetryEnabled !== false;
       this.ledAutoPulseMcq = config?.ledAutoPulseMcq !== false;
       this.deepseekKey = creds?.deepseekApiKey || "";
       this.xaiKey = creds?.xaiApiKey || "";
@@ -1877,6 +1881,36 @@ export class CustomizeView extends LitElement {
 
   renderPrivacySection() {
     return html`
+      <div class="settings-card">
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-label">Send Error Reports</span>
+            <span class="setting-desc"
+              >Share redacted crash and error reports to help fix bugs. Turning
+              this off stops remote reports immediately; a local error log is
+              still kept on this device.</span
+            >
+          </div>
+          <div class="setting-control">
+            <button
+              class="switch-btn"
+              role="switch"
+              aria-label="Send error reports"
+              aria-checked=${String(Boolean(this.errorTelemetryEnabled))}
+              @click=${async () => {
+                this.errorTelemetryEnabled = !this.errorTelemetryEnabled;
+                await honest.storage.updateConfig(
+                  "errorTelemetryEnabled",
+                  this.errorTelemetryEnabled,
+                );
+                this.requestUpdate();
+              }}
+            >
+              <span class="switch-thumb"></span>
+            </button>
+          </div>
+        </div>
+      </div>
       <div class="settings-card danger-card">
         <div class="setting-row">
           <div class="setting-info">

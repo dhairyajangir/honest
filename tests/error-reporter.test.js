@@ -55,3 +55,41 @@ test('remote error telemetry honours the persisted opt-out flag', () => {
         setErrorReporterConfig({ errorTelemetryEnabled: true });
     }
 });
+
+test('settings UI telemetry toggle persists and applies without restart', () => {
+    const customizeSource = fs.readFileSync(
+        path.join(__dirname, '..', 'src', 'components', 'views', 'CustomizeView.js'),
+        'utf8',
+    );
+    const mainSource = fs.readFileSync(
+        path.join(__dirname, '..', 'src', 'index.js'),
+        'utf8',
+    );
+
+    // The Privacy & Data section renders a switch bound to the persisted
+    // flag (default on, matching storage defaults) and saves via config.
+    assert.ok(customizeSource.includes('errorTelemetryEnabled'));
+    assert.match(customizeSource, /role="switch"/);
+    assert.match(
+        customizeSource,
+        /updateConfig\(\s*['"]errorTelemetryEnabled['"]/,
+    );
+    assert.match(
+        customizeSource,
+        /config\?\.errorTelemetryEnabled !== false/,
+    );
+
+    // The main process applies config changes to the live error reporter,
+    // so toggling takes effect without restarting the app.
+    assert.match(mainSource, /key === "errorTelemetryEnabled"/);
+    assert.match(
+        mainSource,
+        /setErrorReporterConfig\(\{ errorTelemetryEnabled: value !== false \}\)/,
+    );
+    // Saved opt-out is applied before global handlers are installed.
+    const earlyApply = mainSource.indexOf(
+        'errorTelemetryEnabled: storage.getConfig().errorTelemetryEnabled !== false',
+    );
+    const installHandlers = mainSource.indexOf('installGlobalErrorHandlers({ app })');
+    assert.ok(earlyApply !== -1 && installHandlers !== -1 && earlyApply < installHandlers);
+});
