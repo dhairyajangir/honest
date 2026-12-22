@@ -64,7 +64,7 @@ All notable changes, improvements, and fixes across every **HONEST** release (`v
 
 - **Dodo Payments checkout & webhooks:** Migrated billing Worker and `docs/success.html` from Stripe to Dodo Payments (`4% + $0.40` base) with Standard Webhooks HMAC-SHA256 verification.
 - **Public release hosting & updater fix:** Created public `dhairyajangir/honest-releases` and `https://beinghonest.here/latest.json` so in-app updates work while source stays private.
-- **Windows CLI installer & rebrand:** Added `irm https://beinghonest.here/install.ps1 | iex`, enforced Starter vs. Pro feature gates (`Auto-Write`, `Caps Lock LED`, `Session memory`), and removed all `HonestApp` references (`HonestApp` / `window.honest`).
+- **Windows CLI installer & rebrand:** Added `irm https://beinghonest.here/install.ps1 | iex`, enforced Starter vs. Pro feature gates (`Auto-Write`, `Caps Lock LED`, `Session memory`), and renamed the desktop app to `HonestApp` / `window.honest`.
 
 ### Multi-Category Progression (`v1.5.10` → `v0.0.2`)
 
