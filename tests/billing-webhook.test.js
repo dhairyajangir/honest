@@ -914,7 +914,7 @@ test('browser checkout is limited to the site origins and app calls with no Orig
         env
     );
     assert.equal(verify.status, 404);
-    assert.equal(verify.headers.get('access-control-allow-origin'), '*');
+    assert.equal(verify.headers.get('access-control-allow-origin'), null);
 
     const webhook = await worker.default.fetch(
         new Request('https://api.beinghonest.here/api/webhook', {
@@ -925,7 +925,7 @@ test('browser checkout is limited to the site origins and app calls with no Orig
         env
     );
     assert.equal(webhook.status, 401);
-    assert.equal(webhook.headers.get('access-control-allow-origin'), '*');
+    assert.equal(webhook.headers.get('access-control-allow-origin'), null);
 });
 
 test('replaying a signed webhook id does not reset usage', async () => {

@@ -31,7 +31,7 @@ const capsLed = require('./utils/capsLed');
 const updater = require('./utils/updater');
 const { isAllowedExternalUrl } = require('./utils/externalUrl');
 const storage = require('./storage');
-const { reportError, installGlobalErrorHandlers } = require('./utils/errorReporter');
+const { reportError, installGlobalErrorHandlers, setErrorReporterConfig } = require('./utils/errorReporter');
 
 installGlobalErrorHandlers({ app });
 
@@ -51,6 +51,7 @@ function createMainWindow() {
 app.whenReady().then(async () => {
     // Initialize storage (checks version, resets if needed)
     storage.initializeStorage();
+    setErrorReporterConfig({ errorTelemetryEnabled: storage.getConfig().errorTelemetryEnabled !== false });
 
     // Run as stealth background overlay on macOS (no eager screen capture on launch)
     if (process.platform === 'darwin') {
@@ -487,6 +488,14 @@ function setupGeneralIpcHandlers() {
                     const errMsg = `No installer asset found for ${process.platform}`;
                     sendToRenderer('updater:status', { state: 'error', percentage: null, message: errMsg });
                     return { success: false, error: errMsg };
+                }
+
+                if (check.source === 'manifest') {
+                    const hashError = updater.manifestAssetError(check.asset);
+                    if (hashError) {
+                        sendToRenderer('updater:status', { state: 'error', percentage: null, message: hashError });
+                        return { success: false, error: hashError };
+                    }
                 }
 
                 const updateFileName = updater.safeUpdateFileName(check.asset.name);
