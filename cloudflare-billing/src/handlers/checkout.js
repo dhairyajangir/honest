@@ -1,36 +1,15 @@
 // Checkout creation and post-checkout license lookup routes.
-// Moved verbatim from the former single-file src/index.js; behavior unchanged.
+// New sales are closed: POST /api/checkout always returns 410 so a deploy of
+// this Worker cannot reopen paid checkout. Existing license lookup stays live.
 
-import { clientIp, json, MAX_FORM_BODY_BYTES, readJsonLimited } from '../http.js';
-import { checkoutPlanConfig, dodoRequest, isAllowedCheckoutUrl } from '../dodo.js';
-import { isThrottled } from '../rate-limit.js';
+import { json } from '../http.js';
+import { dodoRequest } from '../dodo.js';
 import { findLicenseById, licenseResponse, provisionActiveLicense } from '../licenses.js';
 
-async function handleCheckout(request, env) {
-  const parsed = await readJsonLimited(request, MAX_FORM_BODY_BYTES);
-  if (parsed.tooLarge) return json({ error: 'Request payload is too large' }, 413);
-  if (await isThrottled(env, `checkout:${clientIp(request)}`, 30)) {
-    return json({ error: 'Too many requests. Try again in a little while.' }, 429);
-  }
-  const body = parsed.body;
-  const cfg = checkoutPlanConfig(env, body.plan);
-  if (!cfg) {
-    return json({ error: 'Unknown plan. Choose starter or pro.' }, 400);
-  }
-  if (!cfg.productId) {
-    return json({ error: `Dodo product ID for plan "${cfg.plan}" is not configured.` }, 500);
-  }
-  const siteUrl = (env.SITE_URL || 'https://beinghonest.here').replace(/\/$/, '');
-  const session = await dodoRequest(env, 'POST', '/checkouts', {
-    product_cart: [{ product_id: cfg.productId, quantity: 1 }],
-    return_url: `${siteUrl}/success.html`,
-    metadata: { plan: cfg.plan },
-  });
-  if (!isAllowedCheckoutUrl(session.checkout_url)) {
-    console.error('[billing] Refusing a Dodo checkout URL that is not an https dodopayments.com address.');
-    return json({ error: 'Checkout could not be started' }, 502);
-  }
-  return json({ url: session.checkout_url, sessionId: session.session_id });
+const CHECKOUT_CLOSED_ERROR = 'New sales are closed. HONEST is going open source.';
+
+async function handleCheckout() {
+  return json({ error: CHECKOUT_CLOSED_ERROR }, 410);
 }
 
 const FAILED_STATUSES = new Set(['failed', 'cancelled', 'canceled', 'expired', 'on_hold', 'declined']);
@@ -83,4 +62,5 @@ export {
   handleCheckout,
   FAILED_STATUSES,
   handleCheckoutLookup,
+  CHECKOUT_CLOSED_ERROR,
 };

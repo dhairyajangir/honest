@@ -357,7 +357,13 @@ test('plan resolution uses the Dodo product and ignores a stale metadata plan', 
     assert.notEqual(worker.parseDodoTimestamp(PERIOD_END_ISO), Math.floor(Date.now() / 1000) + 30 * 86400);
 });
 
-test('checkout rejects an unknown plan before calling Dodo', async () => {
+test('health check stays available', async () => {
+    const response = await worker.default.fetch(new Request('https://api.beinghonest.here/api/health'), testEnv());
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true, provider: 'dodopayments' });
+});
+
+test('checkout is closed with HTTP 410 and never calls Dodo', async () => {
     const env = testEnv();
     const original = global.fetch;
     let called = false;
@@ -369,13 +375,15 @@ test('checkout rejects an unknown plan before calling Dodo', async () => {
         const response = await worker.default.fetch(
             new Request('https://api.beinghonest.here/api/checkout', {
                 method: 'POST',
-                body: JSON.stringify({ plan: 'special' }),
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ plan: 'starter' }),
             }),
             env
         );
-        assert.equal(response.status, 400);
+        assert.equal(response.status, 410);
         const body = await response.json();
-        assert.match(body.error, /unknown plan/i);
+        assert.equal(body.error, 'New sales are closed. HONEST is going open source.');
+        assert.equal(body.url, undefined);
         assert.equal(called, false);
     } finally {
         global.fetch = original;
@@ -893,16 +901,17 @@ test('browser checkout is limited to the site origins and app calls with no Orig
         return { status: response.status, allow: response.headers.get('access-control-allow-origin'), vary: response.headers.get('vary') };
     };
     const site = await checkout('https://beinghonest.here');
-    assert.equal(site.status, 400);
+    assert.equal(site.status, 410);
     assert.equal(site.allow, 'https://beinghonest.here');
     assert.match(site.vary, /Origin/);
     const www = await checkout('https://www.beinghonest.here');
+    assert.equal(www.status, 410);
     assert.equal(www.allow, 'https://www.beinghonest.here');
     const other = await checkout('https://evil.example');
-    assert.equal(other.status, 400);
+    assert.equal(other.status, 410);
     assert.equal(other.allow, null);
     const bare = await checkout(null);
-    assert.equal(bare.status, 400);
+    assert.equal(bare.status, 410);
     assert.equal(bare.allow, null);
 
     const preflight = await worker.default.fetch(
@@ -973,12 +982,19 @@ test('replaying a signed webhook id does not reset usage', async () => {
     assert.equal(env.DB.licenses[0].used_this_period, 9);
 });
 
-test('checkout only returns an https Dodo URL', async () => {
+test('closed checkout never returns a Dodo payment URL', async () => {
     const env = testEnv();
     const original = global.fetch;
-    const call = async payload => {
-        global.fetch = async () => new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } });
-        return worker.default.fetch(
+    let called = false;
+    global.fetch = async () => {
+        called = true;
+        return new Response(JSON.stringify({ checkout_url: 'https://checkout.dodopayments.com/session/cks_ok', session_id: 'cks_ok' }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+        });
+    };
+    try {
+        const response = await worker.default.fetch(
             new Request('https://api.beinghonest.here/api/checkout', {
                 method: 'POST',
                 headers: { 'content-type': 'application/json', 'CF-Connecting-IP': '203.0.113.77' },
@@ -986,16 +1002,11 @@ test('checkout only returns an https Dodo URL', async () => {
             }),
             env
         );
-    };
-    try {
-        const blocked = await call({ checkout_url: 'https://evil.example/pay', session_id: 'cks_bad' });
-        assert.equal(blocked.status, 502);
-        const blockedBody = await blocked.json();
-        assert.equal(blockedBody.url, undefined);
-        const allowed = await call({ checkout_url: 'https://checkout.dodopayments.com/session/cks_ok', session_id: 'cks_ok' });
-        assert.equal(allowed.status, 200);
-        const allowedBody = await allowed.json();
-        assert.equal(allowedBody.url, 'https://checkout.dodopayments.com/session/cks_ok');
+        assert.equal(response.status, 410);
+        const body = await response.json();
+        assert.equal(body.url, undefined);
+        assert.match(body.error, /new sales are closed/i);
+        assert.equal(called, false);
     } finally {
         global.fetch = original;
     }

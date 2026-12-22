@@ -61,6 +61,13 @@ const {
   setErrorReporterConfig,
 } = require("./utils/errorReporter");
 
+// Honor a saved telemetry opt-out before any global error handler can fire.
+try {
+  setErrorReporterConfig({
+    errorTelemetryEnabled: storage.getConfig().errorTelemetryEnabled !== false,
+  });
+} catch (_) {}
+
 installGlobalErrorHandlers({ app });
 
 const geminiSessionRef = { current: null };

@@ -86,4 +86,10 @@ test('settings UI telemetry toggle persists and applies without restart', () => 
         mainSource,
         /setErrorReporterConfig\(\{ errorTelemetryEnabled: value !== false \}\)/,
     );
+    // Saved opt-out is applied before global handlers are installed.
+    const earlyApply = mainSource.indexOf(
+        'errorTelemetryEnabled: storage.getConfig().errorTelemetryEnabled !== false',
+    );
+    const installHandlers = mainSource.indexOf('installGlobalErrorHandlers({ app })');
+    assert.ok(earlyApply !== -1 && installHandlers !== -1 && earlyApply < installHandlers);
 });
