@@ -2,10 +2,17 @@
 
 ## Reporting a vulnerability
 
-Please report security issues privately by email to
-[hello@beinghonest.here](mailto:hello@beinghonest.here) instead of opening a
-public issue. Include the affected version, your platform (macOS or Windows),
-and steps to reproduce if you can.
+Please report security issues privately through GitHub Private Vulnerability
+Reporting instead of opening a public issue.
+
+1. Open this repository on GitHub.
+2. Go to the **Security** tab.
+3. Choose **Report a vulnerability** (repository advisories).
+
+Direct report form: https://github.com/dhairyajangir/honest/security/advisories/new
+
+Include the affected version, your platform (macOS or Windows), and steps to
+reproduce if you can.
 
 We will acknowledge your report and let you know the next steps. Please give
 us a reasonable chance to fix the issue before disclosing it publicly.
