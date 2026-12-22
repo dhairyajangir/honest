@@ -61,6 +61,13 @@ const {
   setErrorReporterConfig,
 } = require("./utils/errorReporter");
 
+// Honor a saved telemetry opt-out before any global error handler can fire.
+try {
+  setErrorReporterConfig({
+    errorTelemetryEnabled: storage.getConfig().errorTelemetryEnabled !== false,
+  });
+} catch (_) {}
+
 installGlobalErrorHandlers({ app });
 
 const geminiSessionRef = { current: null };
@@ -171,9 +178,24 @@ function setupStorageIpcHandlers() {
   const handlers = {
     // Config
     "storage:get-config": () => storage.getConfig(),
-    "storage:set-config": (e, config) => storage.setConfig(config),
-    "storage:update-config": (e, key, value) =>
-      storage.updateConfig(key, value),
+    "storage:set-config": (e, config) => {
+      const result = storage.setConfig(config);
+      // Apply the telemetry opt-out live, without an app restart.
+      if (config && "errorTelemetryEnabled" in config) {
+        setErrorReporterConfig({
+          errorTelemetryEnabled: config.errorTelemetryEnabled !== false,
+        });
+      }
+      return result;
+    },
+    "storage:update-config": (e, key, value) => {
+      const result = storage.updateConfig(key, value);
+      // Apply the telemetry opt-out live, without an app restart.
+      if (key === "errorTelemetryEnabled") {
+        setErrorReporterConfig({ errorTelemetryEnabled: value !== false });
+      }
+      return result;
+    },
 
     // Credentials
     "storage:get-credentials": () => storage.getCredentials(),
@@ -236,7 +258,16 @@ function setupStorageIpcHandlers() {
     "storage:get-today-limits": () => storage.getTodayLimits(),
 
     // Clear all
-    "storage:clear-all": () => storage.clearAllData(),
+    "storage:clear-all": () => {
+      const result = storage.clearAllData();
+      // Config was reset to defaults; keep the live reporter in sync
+      // for the remainder of this session.
+      setErrorReporterConfig({
+        errorTelemetryEnabled:
+          storage.getConfig().errorTelemetryEnabled !== false,
+      });
+      return result;
+    },
   };
 
   for (const [channel, fn] of Object.entries(handlers)) {
