@@ -6,6 +6,7 @@ const MAX_LOCAL_LOG_BYTES = 512 * 1024;
 let installed = false;
 let resolvedVersion = '';
 let localLogDir = '';
+let remoteTelemetryEnabled = true;
 
 function getBillingApiBase() {
     return (process.env.HONEST_BILLING_API || DEFAULT_BILLING_API).replace(/\/$/, '');
@@ -18,9 +19,21 @@ function redactSecrets(text) {
         .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]');
 }
 
-function setErrorReporterConfig({ version, logDir } = {}) {
+function setErrorReporterConfig({ version, logDir, errorTelemetryEnabled } = {}) {
     if (version) resolvedVersion = String(version);
     if (logDir) localLogDir = String(logDir);
+    if (typeof errorTelemetryEnabled === 'boolean') remoteTelemetryEnabled = errorTelemetryEnabled;
+}
+
+// Remote error telemetry is on unless the persisted config flag
+// (errorTelemetryEnabled in config.json) or the
+// HONEST_DISABLE_ERROR_TELEMETRY=1 env var turns it off. Local error
+// logging is unaffected either way.
+function isRemoteErrorTelemetryEnabled() {
+    if (process.env.NODE_TEST_CONTEXT || process.env.HONEST_DISABLE_ERROR_TELEMETRY === '1') {
+        return false;
+    }
+    return remoteTelemetryEnabled;
 }
 
 function writeLocalErrorLog(entry) {
@@ -42,7 +55,7 @@ function writeLocalErrorLog(entry) {
 }
 
 async function sendRemoteErrorReport(entry) {
-    if (process.env.NODE_TEST_CONTEXT || process.env.HONEST_DISABLE_ERROR_TELEMETRY === '1') {
+    if (!isRemoteErrorTelemetryEnabled()) {
         return;
     }
     try {
@@ -130,6 +143,7 @@ function installGlobalErrorHandlers({ app } = {}) {
 module.exports = {
     redactSecrets,
     setErrorReporterConfig,
+    isRemoteErrorTelemetryEnabled,
     reportError,
     installGlobalErrorHandlers,
 };

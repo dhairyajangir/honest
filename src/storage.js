@@ -25,6 +25,7 @@ const DEFAULT_CONFIG = {
     teleprompterSpeed: 1.5,
     teleprompterFontSize: 28,
     teleprompterAutoInterview: true,
+    errorTelemetryEnabled: true,
 };
 
 const DEFAULT_CREDENTIALS = {
