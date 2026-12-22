@@ -14,6 +14,8 @@ function createDb() {
     const emails = [];
     const attempts = [];
     const receipts = [];
+    const errorLogs = [];
+    const statements = [];
 
     function licenseById(id) {
         return licenses.find(row => row.stripe_subscription_id === id || row.stripe_session_id === id) || null;
@@ -21,6 +23,7 @@ function createDb() {
 
     function prepare(sql) {
         const compact = sql.replace(/\s+/g, ' ').trim();
+        statements.push(compact);
         return {
             bind(...args) {
                 const exec = mode => {
@@ -103,8 +106,23 @@ function createDb() {
                         }
                         return { meta: { changes: 1 } };
                     }
-                    if (compact.startsWith('INSERT INTO usage_logs') || compact.startsWith('INSERT INTO error_logs')) {
+                    if (compact.startsWith('INSERT INTO usage_logs')) {
                         return { meta: { changes: 1 } };
+                    }
+                    if (compact.startsWith('INSERT INTO error_logs')) {
+                        errorLogs.push({ created_at: args[7] });
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.startsWith('DELETE FROM error_logs WHERE created_at < ?')) {
+                        const cutoff = args[0];
+                        let changes = 0;
+                        for (let i = errorLogs.length - 1; i >= 0; i--) {
+                            if (errorLogs[i].created_at < cutoff) {
+                                errorLogs.splice(i, 1);
+                                changes++;
+                            }
+                        }
+                        return { meta: { changes } };
                     }
                     if (compact.startsWith('DELETE FROM license_resend_attempts')) {
                         const cutoff = args[0];
@@ -260,7 +278,7 @@ function createDb() {
         };
     }
 
-    return { prepare, licenses, links, emails, attempts };
+    return { prepare, licenses, links, emails, attempts, errorLogs, statements };
 }
 
 function testEnv(db = createDb()) {
@@ -1034,4 +1052,39 @@ test('ai proxy hides an echoed upstream key and refunds a failed call', async ()
     } finally {
         global.fetch = original;
     }
+});
+
+test('retention purge deletes error_logs older than 90 days and keeps the boundary row', async () => {
+    const db = createDb();
+    const env = testEnv(db);
+    const now = 1_800_000_000;
+    const cutoff = now - worker.ERROR_LOG_RETENTION_DAYS * 24 * 60 * 60;
+    assert.equal(worker.ERROR_LOG_RETENTION_DAYS, 90);
+    db.errorLogs.push(
+        { created_at: cutoff - 1 },
+        { created_at: cutoff },
+        { created_at: cutoff + 1 },
+        { created_at: now }
+    );
+    const deleted = await worker.purgeOldErrorLogs(env, now);
+    assert.equal(deleted, 1);
+    assert.deepEqual(
+        db.errorLogs.map(row => row.created_at),
+        [cutoff, cutoff + 1, now]
+    );
+    // usage_logs is the per-call billing record and is not purged.
+    assert.equal(db.statements.some(sql => sql.startsWith('DELETE FROM usage_logs')), false);
+});
+
+test('scheduled handler runs the error_logs retention purge', async () => {
+    const db = createDb();
+    const env = testEnv(db);
+    const now = Math.floor(Date.now() / 1000);
+    const day = 24 * 60 * 60;
+    db.errorLogs.push({ created_at: now - 91 * day }, { created_at: now - 89 * day }, { created_at: now });
+    await worker.default.scheduled({}, env, {});
+    assert.deepEqual(
+        db.errorLogs.map(row => row.created_at),
+        [now - 89 * day, now]
+    );
 });
