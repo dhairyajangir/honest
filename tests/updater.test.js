@@ -9,6 +9,8 @@ const {
     selectAssetForPlatform,
     resolveMacAppBundlePath,
     safeUpdateFileName,
+    isValidSha256,
+    manifestAssetError,
     fileMatchesSha256,
     buildWindowsInstallScript,
     buildMacDmgInstallScript,
@@ -94,4 +96,16 @@ test('install scripts include clean restart commands for Windows and macOS', () 
     assert.ok(macScript.includes('hdiutil attach'));
     assert.ok(macScript.includes('ditto'));
     assert.ok(macScript.includes("open -n '/Applications/honest.app'"));
+});
+
+test('manifest assets fail closed without a valid sha256', () => {
+    assert.equal(isValidSha256('a'.repeat(64)), true);
+    assert.equal(isValidSha256('A'.repeat(64)), true);
+    assert.equal(isValidSha256(''), false);
+    assert.equal(isValidSha256(undefined), false);
+    assert.equal(isValidSha256('zz'.repeat(32)), false);
+    assert.equal(manifestAssetError(null), null);
+    assert.equal(manifestAssetError({ name: 'honest.dmg', sha256: 'b'.repeat(64) }), null);
+    assert.match(manifestAssetError({ name: 'honest.dmg', sha256: '' }), /SHA-256/);
+    assert.match(manifestAssetError({ name: 'honest.dmg' }), /refusing/);
 });

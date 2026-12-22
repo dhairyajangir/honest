@@ -35,6 +35,21 @@ function isNewerVersion(remote, current) {
     return false;
 }
 
+function isValidSha256(value) {
+    return typeof value === 'string' && /^[a-f0-9]{64}$/i.test(value.trim());
+}
+
+// The public manifest is the primary update source and its assets now carry
+// sha256 hashes (docs/latest.json). A manifest asset without a valid hash
+// must fail closed rather than silently downgrading to an unverified
+// download. Non-manifest fallbacks (GitHub Releases API / raw package.json)
+// do not publish hashes, so they keep their existing behaviour.
+function manifestAssetError(asset) {
+    if (!asset) return null;
+    if (isValidSha256(asset.sha256)) return null;
+    return 'Update manifest is missing a valid SHA-256 hash for the installer; refusing to download an unverified update';
+}
+
 function selectAssetForPlatform(assets, platform = process.platform, arch = process.arch) {
     if (!Array.isArray(assets) || assets.length === 0) return null;
 
@@ -102,12 +117,26 @@ async function checkForUpdate(currentVersion, { platform = process.platform, arc
             const latestVersion = normalizeVersion(manifest.version || manifest.tag_name || '');
             const asset = selectAssetForPlatform(manifest.assets, platform, arch);
             if (latestVersion) {
+                const updateAvailable = isNewerVersion(latestVersion, current);
+                const hashError = updateAvailable ? manifestAssetError(asset) : null;
+                if (hashError) {
+                    return {
+                        success: false,
+                        updateAvailable: false,
+                        currentVersion: current,
+                        latestVersion,
+                        asset: null,
+                        source: 'manifest',
+                        error: hashError,
+                    };
+                }
                 return {
                     success: true,
-                    updateAvailable: isNewerVersion(latestVersion, current),
+                    updateAvailable,
                     currentVersion: current,
                     latestVersion,
                     asset,
+                    source: 'manifest',
                     releaseUrl: manifest.releaseUrl || 'https://beinghonest.here/#download',
                 };
             }
@@ -136,6 +165,7 @@ async function checkForUpdate(currentVersion, { platform = process.platform, arc
                 currentVersion: current,
                 latestVersion,
                 asset,
+                source: 'github-releases',
                 releaseUrl: release.html_url || `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest`,
             };
         }
@@ -171,6 +201,7 @@ async function checkForUpdate(currentVersion, { platform = process.platform, arc
             currentVersion: current,
             latestVersion,
             asset: fallbackAsset,
+            source: 'fallback',
             releaseUrl: `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/tag/v${latestVersion}`,
         };
     } catch (err) {
@@ -359,6 +390,8 @@ module.exports = {
     selectAssetForPlatform,
     resolveMacAppBundlePath,
     safeUpdateFileName,
+    isValidSha256,
+    manifestAssetError,
     fileMatchesSha256,
     buildWindowsInstallScript,
     buildMacDmgInstallScript,

@@ -1,5 +1,10 @@
+// No Access-Control-Allow-Origin here: the non-site routes (webhook,
+// license verify, AI proxy, error intake) are called server-to-server or
+// from the Electron main process, neither of which needs CORS. Browser
+// pages on beinghonest.here get the allowlisted headers from
+// siteCorsHeaders() via applySiteCors(). A wildcard would let any website
+// read these responses in a visitor's browser.
 const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
@@ -1472,7 +1477,7 @@ export default {
       console.error('[billing] Unhandled worker error:', err);
       response = json({ error: 'Internal server error' }, 500);
     }
-    // Webhook responses stay on the original wildcard headers. Site pages get an allowlist.
+    // Site pages get an origin allowlist; other routes send no CORS origin.
     if (siteBrowser && url.pathname !== '/api/webhook') return applySiteCors(response, request);
     return response;
   },

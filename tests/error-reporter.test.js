@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { redactSecrets, setErrorReporterConfig, reportError } = require('../src/utils/errorReporter');
+const { redactSecrets, setErrorReporterConfig, isRemoteErrorTelemetryEnabled, reportError } = require('../src/utils/errorReporter');
 
 test('redactSecrets strips license keys, provider API keys, and bearer tokens', () => {
     const raw = 'Failed with HONEST-ABCD-1234-EFGH, sk-secret123456, AIzaSyDummyKey12345, gsk_test123456, dodo_live_abc123, Bearer tok_xyz999';
@@ -34,4 +34,24 @@ test('reportError writes redacted JSON entry to local errors.log', () => {
     assert.ok(!entry.message.includes('HONEST-1111-2222-3333'));
     assert.ok(!entry.context.includes('sk-testsecret999'));
     fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+test('remote error telemetry honours the persisted opt-out flag', () => {
+    // Tests run under NODE_TEST_CONTEXT, which always suppresses remote
+    // sends; clear it here to exercise the config flag itself.
+    const saved = process.env.NODE_TEST_CONTEXT;
+    delete process.env.NODE_TEST_CONTEXT;
+    try {
+        setErrorReporterConfig({ errorTelemetryEnabled: true });
+        assert.equal(isRemoteErrorTelemetryEnabled(), true);
+        setErrorReporterConfig({ errorTelemetryEnabled: false });
+        assert.equal(isRemoteErrorTelemetryEnabled(), false);
+        setErrorReporterConfig({ errorTelemetryEnabled: true });
+        process.env.HONEST_DISABLE_ERROR_TELEMETRY = '1';
+        assert.equal(isRemoteErrorTelemetryEnabled(), false);
+    } finally {
+        delete process.env.HONEST_DISABLE_ERROR_TELEMETRY;
+        if (saved !== undefined) process.env.NODE_TEST_CONTEXT = saved;
+        setErrorReporterConfig({ errorTelemetryEnabled: true });
+    }
 });
