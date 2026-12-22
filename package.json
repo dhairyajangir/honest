@@ -2,7 +2,7 @@
     "name": "honest",
     "productName": "honest",
     "version": "1.5.14",
-    "description": "honest - Real-time AI assistant for macOS",
+    "description": "honest - Real-time AI assistant for macOS and Windows",
     "main": "src/index.js",
     "scripts": {
         "start": "electron-forge start",
@@ -17,7 +17,6 @@
         "honest",
         "honest ai",
         "honest ai assistant",
-        "gemini api rotation",
         "real-time assistant"
     ],
     "author": {
@@ -26,6 +25,9 @@
     },
     "license": "UNLICENSED",
     "private": true,
+    "engines": {
+        "node": ">=22"
+    },
     "dependencies": {
         "@google/genai": "^1.2.0",
         "electron-squirrel-startup": "^1.0.1",
