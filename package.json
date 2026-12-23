@@ -25,7 +25,7 @@
         "name": "HONEST",
         "email": "hello@beinghonest.here"
     },
-    "license": "UNLICENSED",
+    "license": "MIT",
     "private": true,
     "engines": {
         "node": ">=22"
