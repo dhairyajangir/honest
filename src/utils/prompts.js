@@ -324,22 +324,83 @@ function buildSystemPrompt(promptParts, customPrompt = '', googleSearchEnabled =
     return sections.join('');
 }
 
-function composeUserContext(prefs = {}, customPromptOverride = '') {
+function composeUserContext(prefs = {}, customPromptOverride = '', profileOverride = '') {
     const sections = [];
-    const targetRole = (prefs.targetRole || '').trim();
-    const exp = (prefs.experienceLevel || '').trim();
+    const profile = (profileOverride || prefs.selectedProfile || 'exam').trim();
     const tone = (prefs.responseTone || '').trim();
     const length = (prefs.responseLength || '').trim();
     const codingLang = (prefs.preferredLanguage || '').trim();
-    const includeResume = prefs.includeResumeInAi !== false;
-    const resume = includeResume ? (prefs.userResume || '').trim() : '';
     const custom = (customPromptOverride || prefs.customPrompt || '').trim();
 
-    if (targetRole) sections.push(`Target Role & Company: ${targetRole}`);
-    if (exp && exp !== 'auto') {
-        const expLabels = { entry: 'Entry / Junior', mid: 'Mid-Level', senior: 'Senior', staff: 'Staff / Principal / Lead' };
-        sections.push(`Candidate Level: ${expLabels[exp] || exp}`);
+    if (profile === 'interview' || profile === 'coding') {
+        const targetRole = (prefs.targetRole || '').trim();
+        const exp = (prefs.experienceLevel || '').trim();
+        const codingConstraints = (prefs.codingConstraints || '').trim();
+        const includeResume = prefs.includeResumeInAi !== false;
+        const resume = includeResume ? (prefs.userResume || '').trim() : '';
+
+        if (targetRole) sections.push(`Target Role & Company: ${targetRole}`);
+        if (profile === 'interview' && exp && exp !== 'auto') {
+            const expLabels = { entry: 'Entry / Junior', mid: 'Mid-Level', senior: 'Senior', staff: 'Staff / Principal / Lead' };
+            sections.push(`Candidate Level: ${expLabels[exp] || exp}`);
+        }
+        if (codingLang) {
+            sections.push(`Preferred Coding Language: ${codingLang} (use this unless the question specifies another language).`);
+        }
+        if (profile === 'coding' && codingConstraints) {
+            sections.push(`Coding Preferences: ${codingConstraints}`);
+        }
+        if (resume) {
+            sections.push(
+                `Candidate Resume / Background (refer directly to these real projects, skills, and metrics; never invent unstated experience):\n${resume}`
+            );
+        }
+    } else if (profile === 'exam' || profile === 'versatile_exam') {
+        const examSubject = (prefs.examSubject || '').trim();
+        const examFormat = (prefs.examFormat || '').trim();
+        const includeStudyNotes = prefs.includeStudyNotesInAi !== false;
+        const studyNotes = includeStudyNotes ? (prefs.studyNotes || '').trim() : '';
+
+        if (examSubject) sections.push(`Subject / Course: ${examSubject}`);
+        if (examFormat && examFormat !== 'auto') {
+            const formatLabels = {
+                mcq_only: 'MCQ Focus: Output the exact correct option first with at most a 1-line justification.',
+                mcq_strict: 'Strict MCQ: Output ONLY the exact correct option letter/value with zero extra text.',
+                subjective: 'Subjective / Theory Focus: Direct, structured, full-marks explanation with bold key terms.',
+                numerical: 'Numerical / Step-by-Step Focus: Show key formula, concise substitution, and clear final value.',
+            };
+            sections.push(`Preferred Exam Format: ${formatLabels[examFormat] || examFormat}`);
+        }
+        if (codingLang) {
+            sections.push(`Preferred Coding Language: ${codingLang} (use this unless the question specifies another language).`);
+        }
+        if (studyNotes) {
+            sections.push(`Candidate Study Notes / Formula Sheet (refer directly to these notes when relevant):\n${studyNotes}`);
+        }
+    } else if (profile === 'sales') {
+        const salesProduct = (prefs.salesProduct || '').trim();
+        const salesAudience = (prefs.salesAudience || '').trim();
+        const includePlaybook = prefs.includeSalesPlaybookInAi !== false;
+        const salesPlaybook = includePlaybook ? (prefs.salesPlaybook || '').trim() : '';
+
+        if (salesProduct) sections.push(`Product / Offer: ${salesProduct}`);
+        if (salesAudience) sections.push(`Target Buyer / ICP: ${salesAudience}`);
+        if (salesPlaybook) {
+            sections.push(`Sales Playbook & Objection Handling:\n${salesPlaybook}`);
+        }
+    } else {
+        const meetingGoal = (prefs.meetingGoal || '').trim();
+        const meetingAudience = (prefs.meetingAudience || '').trim();
+        const includeMeetingNotes = prefs.includeMeetingNotesInAi !== false;
+        const meetingNotes = includeMeetingNotes ? (prefs.meetingNotes || '').trim() : '';
+
+        if (meetingGoal) sections.push(`Topic / Goal: ${meetingGoal}`);
+        if (meetingAudience) sections.push(`Audience / Counterparty: ${meetingAudience}`);
+        if (meetingNotes) {
+            sections.push(`Key Talking Points / Brief:\n${meetingNotes}`);
+        }
     }
+
     if (tone && tone !== 'natural') {
         const toneLabels = {
             star: 'Use the STAR method (Situation, Task, Action, Result) for behavioral questions, anchored in the candidate resume.',
@@ -354,14 +415,6 @@ function composeUserContext(prefs = {}, customPromptOverride = '') {
             detailed: 'Provide thorough, well-structured detail with concrete examples.',
         };
         sections.push(`Response Length: ${lenLabels[length] || length}`);
-    }
-    if (codingLang) {
-        sections.push(`Preferred Coding Language: ${codingLang} (use this unless the question specifies another language).`);
-    }
-    if (resume) {
-        sections.push(
-            `Candidate Resume / Background (refer directly to these real projects, skills, and metrics; never invent unstated experience):\n${resume}`
-        );
     }
     if (custom) {
         sections.push(`Additional Custom Instructions:\n${custom}`);

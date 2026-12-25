@@ -145,7 +145,7 @@ export class AICustomizeView extends LitElement {
                 font-size: 12.5px;
                 background: var(--bg-app);
             }
-            textarea.control.resume-box {
+            textarea.control.large-box {
                 min-height: 150px;
             }
             .toggle-pill {
@@ -177,6 +177,19 @@ export class AICustomizeView extends LitElement {
         _responseTone: { state: true },
         _responseLength: { state: true },
         _preferredLanguage: { state: true },
+        _codingConstraints: { state: true },
+        _examSubject: { state: true },
+        _examFormat: { state: true },
+        _studyNotes: { state: true },
+        _includeStudyNotes: { state: true },
+        _salesProduct: { state: true },
+        _salesAudience: { state: true },
+        _salesPlaybook: { state: true },
+        _includeSalesPlaybook: { state: true },
+        _meetingGoal: { state: true },
+        _meetingAudience: { state: true },
+        _meetingNotes: { state: true },
+        _includeMeetingNotes: { state: true },
         _importStatus: { state: true },
     };
 
@@ -192,7 +205,21 @@ export class AICustomizeView extends LitElement {
         this._responseTone = 'natural';
         this._responseLength = 'balanced';
         this._preferredLanguage = '';
+        this._codingConstraints = '';
+        this._examSubject = '';
+        this._examFormat = 'auto';
+        this._studyNotes = '';
+        this._includeStudyNotes = true;
+        this._salesProduct = '';
+        this._salesAudience = '';
+        this._salesPlaybook = '';
+        this._includeSalesPlaybook = true;
+        this._meetingGoal = '';
+        this._meetingAudience = '';
+        this._meetingNotes = '';
+        this._includeMeetingNotes = true;
         this._importStatus = '';
+        this._activeFileTarget = null;
     }
 
     connectedCallback() {
@@ -212,6 +239,19 @@ export class AICustomizeView extends LitElement {
             this._responseTone = prefs.responseTone || 'natural';
             this._responseLength = prefs.responseLength || 'balanced';
             this._preferredLanguage = prefs.preferredLanguage || '';
+            this._codingConstraints = prefs.codingConstraints || '';
+            this._examSubject = prefs.examSubject || '';
+            this._examFormat = prefs.examFormat || 'auto';
+            this._studyNotes = prefs.studyNotes || '';
+            this._includeStudyNotes = prefs.includeStudyNotesInAi !== false;
+            this._salesProduct = prefs.salesProduct || '';
+            this._salesAudience = prefs.salesAudience || '';
+            this._salesPlaybook = prefs.salesPlaybook || '';
+            this._includeSalesPlaybook = prefs.includeSalesPlaybookInAi !== false;
+            this._meetingGoal = prefs.meetingGoal || '';
+            this._meetingAudience = prefs.meetingAudience || '';
+            this._meetingNotes = prefs.meetingNotes || '';
+            this._includeMeetingNotes = prefs.includeMeetingNotesInAi !== false;
             this.requestUpdate();
         } catch (error) {
             console.error('Error loading AI customize storage:', error);
@@ -219,6 +259,7 @@ export class AICustomizeView extends LitElement {
     }
 
     _handleProfileChange(e) {
+        this.selectedProfile = e.target.value;
         this.onProfileChange(e.target.value);
     }
 
@@ -227,17 +268,19 @@ export class AICustomizeView extends LitElement {
         await honest.storage.updatePreference(key, value);
     }
 
-    _triggerResumeFileImport() {
-        const input = this.shadowRoot?.getElementById('resumeFileInput');
+    _triggerFileImport(prefKey, stateProp) {
+        this._activeFileTarget = { prefKey, stateProp };
+        const input = this.shadowRoot?.getElementById('localDocInput');
         if (input) {
             input.value = '';
             input.click();
         }
     }
 
-    async _handleResumeFileSelected(e) {
+    async _handleFileSelected(e) {
         const file = e.target?.files?.[0];
-        if (!file) return;
+        const target = this._activeFileTarget;
+        if (!file || !target) return;
         try {
             const text = await file.text();
             const trimmed = (text || '').trim().slice(0, 24000);
@@ -245,7 +288,7 @@ export class AICustomizeView extends LitElement {
                 this._importStatus = 'File was empty';
                 return;
             }
-            await this._updatePref('userResume', '_resume', trimmed);
+            await this._updatePref(target.prefKey, target.stateProp, trimmed);
             this._importStatus = `Imported ${file.name} locally`;
             setTimeout(() => {
                 this._importStatus = '';
@@ -264,6 +307,16 @@ export class AICustomizeView extends LitElement {
             this._updatePref('responseTone', '_responseTone', 'natural'),
             this._updatePref('responseLength', '_responseLength', 'balanced'),
             this._updatePref('preferredLanguage', '_preferredLanguage', ''),
+            this._updatePref('codingConstraints', '_codingConstraints', ''),
+            this._updatePref('examSubject', '_examSubject', ''),
+            this._updatePref('examFormat', '_examFormat', 'auto'),
+            this._updatePref('studyNotes', '_studyNotes', ''),
+            this._updatePref('salesProduct', '_salesProduct', ''),
+            this._updatePref('salesAudience', '_salesAudience', ''),
+            this._updatePref('salesPlaybook', '_salesPlaybook', ''),
+            this._updatePref('meetingGoal', '_meetingGoal', ''),
+            this._updatePref('meetingAudience', '_meetingAudience', ''),
+            this._updatePref('meetingNotes', '_meetingNotes', ''),
             this._updatePref('customPrompt', '_context', ''),
         ]);
         this._importStatus = 'Cleared all local AI context';
@@ -271,6 +324,277 @@ export class AICustomizeView extends LitElement {
             this._importStatus = '';
             this.requestUpdate();
         }, 2500);
+    }
+
+    _renderLocalDocCard({ title, desc, prefKey, stateProp, value, includePrefKey, includeStateProp, includeValue, placeholder }) {
+        return html`
+            <section class="surface">
+                <div class="ai-editor-wrap">
+                    <div class="ai-editor-top">
+                        <div class="ai-row-info">
+                            <span class="ai-row-label">${title}</span>
+                            <span class="ai-row-desc">${desc}</span>
+                        </div>
+                        <div class="editor-actions">
+                            <label class="toggle-pill" title="Include or pause this context without deleting it">
+                                <input
+                                    type="checkbox"
+                                    .checked=${includeValue}
+                                    @change=${e => this._updatePref(includePrefKey, includeStateProp, e.target.checked)}
+                                />
+                                <span>Include in AI</span>
+                            </label>
+                            <button class="mini-btn" @click=${() => this._triggerFileImport(prefKey, stateProp)}>Import .txt/.md</button>
+                            <button class="mini-btn danger" @click=${() => this._updatePref(prefKey, stateProp, '')}>Clear</button>
+                            <span class="char-pill">${(value || '').length} chars</span>
+                        </div>
+                    </div>
+                    <textarea
+                        class="control large-box"
+                        placeholder=${placeholder}
+                        .value=${value}
+                        @input=${e => this._updatePref(prefKey, stateProp, e.target.value)}
+                    ></textarea>
+                </div>
+            </section>
+        `;
+    }
+
+    _renderProfileFields(profile, languages) {
+        if (profile === 'interview' || profile === 'coding') {
+            const experienceLevels = [
+                { value: 'auto', label: 'Auto (General)' },
+                { value: 'entry', label: 'Entry / Junior' },
+                { value: 'mid', label: 'Mid-Level' },
+                { value: 'senior', label: 'Senior' },
+                { value: 'staff', label: 'Staff / Principal / Lead' },
+            ];
+            return html`
+                <div class="ai-row">
+                    <div class="ai-row-info">
+                        <span class="ai-row-label">Target Role &amp; Company</span>
+                        <span class="ai-row-desc">Tailors answers to the exact role you are interviewing for</span>
+                    </div>
+                    <input
+                        class="control"
+                        type="text"
+                        placeholder="e.g. Senior Backend Engineer @ Acme"
+                        .value=${this._targetRole}
+                        @input=${e => this._updatePref('targetRole', '_targetRole', e.target.value)}
+                    />
+                </div>
+                ${
+                    profile === 'interview'
+                        ? html`
+                              <div class="ai-row">
+                                  <div class="ai-row-info">
+                                      <span class="ai-row-label">Experience Level</span>
+                                      <span class="ai-row-desc">Adjusts system design depth and leadership framing</span>
+                                  </div>
+                                  <select
+                                      class="control"
+                                      .value=${this._experienceLevel}
+                                      @change=${e => this._updatePref('experienceLevel', '_experienceLevel', e.target.value)}
+                                  >
+                                      ${experienceLevels.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
+                                  </select>
+                              </div>
+                          `
+                        : html`
+                              <div class="ai-row">
+                                  <div class="ai-row-info">
+                                      <span class="ai-row-label">Coding Preferences</span>
+                                      <span class="ai-row-desc">Complexity targets, style rules, or interview constraints</span>
+                                  </div>
+                                  <input
+                                      class="control"
+                                      type="text"
+                                      placeholder="e.g. Optimal O(n), iterative over recursive"
+                                      .value=${this._codingConstraints}
+                                      @input=${e => this._updatePref('codingConstraints', '_codingConstraints', e.target.value)}
+                                  />
+                              </div>
+                          `
+                }
+                <div class="ai-row">
+                    <div class="ai-row-info">
+                        <span class="ai-row-label">Preferred Coding Language</span>
+                        <span class="ai-row-desc">Default language for coding questions when not specified</span>
+                    </div>
+                    <select
+                        class="control"
+                        .value=${this._preferredLanguage}
+                        @change=${e => this._updatePref('preferredLanguage', '_preferredLanguage', e.target.value)}
+                    >
+                        ${languages.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
+                    </select>
+                </div>
+            `;
+        }
+
+        if (profile === 'exam' || profile === 'versatile_exam') {
+            const examFormats = [
+                { value: 'auto', label: 'Auto-detect from screen' },
+                { value: 'mcq_only', label: 'MCQ + 1-Line Reason' },
+                { value: 'mcq_strict', label: 'Strict MCQ (Option Only)' },
+                { value: 'subjective', label: 'Subjective / Theory' },
+                { value: 'numerical', label: 'Numerical / Step-by-Step' },
+            ];
+            return html`
+                <div class="ai-row">
+                    <div class="ai-row-info">
+                        <span class="ai-row-label">Subject / Course</span>
+                        <span class="ai-row-desc">Anchors terminology and formulas to your subject</span>
+                    </div>
+                    <input
+                        class="control"
+                        type="text"
+                        placeholder="e.g. Data Structures, DBMS, Operating Systems"
+                        .value=${this._examSubject}
+                        @input=${e => this._updatePref('examSubject', '_examSubject', e.target.value)}
+                    />
+                </div>
+                <div class="ai-row">
+                    <div class="ai-row-info">
+                        <span class="ai-row-label">Exam Answer Format</span>
+                        <span class="ai-row-desc">Force strict MCQ output, step-by-step math, or theory answers</span>
+                    </div>
+                    <select
+                        class="control"
+                        .value=${this._examFormat}
+                        @change=${e => this._updatePref('examFormat', '_examFormat', e.target.value)}
+                    >
+                        ${examFormats.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
+                    </select>
+                </div>
+                <div class="ai-row">
+                    <div class="ai-row-info">
+                        <span class="ai-row-label">Preferred Coding Language</span>
+                        <span class="ai-row-desc">Default language for coding questions when not specified</span>
+                    </div>
+                    <select
+                        class="control"
+                        .value=${this._preferredLanguage}
+                        @change=${e => this._updatePref('preferredLanguage', '_preferredLanguage', e.target.value)}
+                    >
+                        ${languages.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
+                    </select>
+                </div>
+            `;
+        }
+
+        if (profile === 'sales') {
+            return html`
+                <div class="ai-row">
+                    <div class="ai-row-info">
+                        <span class="ai-row-label">Product / Offer</span>
+                        <span class="ai-row-desc">What you are pitching and your core value proposition</span>
+                    </div>
+                    <input
+                        class="control"
+                        type="text"
+                        placeholder="e.g. B2B observability platform for Kubernetes"
+                        .value=${this._salesProduct}
+                        @input=${e => this._updatePref('salesProduct', '_salesProduct', e.target.value)}
+                    />
+                </div>
+                <div class="ai-row">
+                    <div class="ai-row-info">
+                        <span class="ai-row-label">Target Buyer / ICP</span>
+                        <span class="ai-row-desc">Persona, company size, and priorities of the prospect</span>
+                    </div>
+                    <input
+                        class="control"
+                        type="text"
+                        placeholder="e.g. VP Engineering, 50-500 engineers"
+                        .value=${this._salesAudience}
+                        @input=${e => this._updatePref('salesAudience', '_salesAudience', e.target.value)}
+                    />
+                </div>
+            `;
+        }
+
+        return html`
+            <div class="ai-row">
+                <div class="ai-row-info">
+                    <span class="ai-row-label">Topic &amp; Goal</span>
+                    <span class="ai-row-desc">What you want to achieve in this meeting, talk, or negotiation</span>
+                </div>
+                <input
+                    class="control"
+                    type="text"
+                    placeholder="e.g. Q3 architecture review / salary negotiation"
+                    .value=${this._meetingGoal}
+                    @input=${e => this._updatePref('meetingGoal', '_meetingGoal', e.target.value)}
+                />
+            </div>
+            <div class="ai-row">
+                <div class="ai-row-info">
+                    <span class="ai-row-label">Audience / Counterparty</span>
+                    <span class="ai-row-desc">Who you are speaking with so tone and framing match</span>
+                </div>
+                <input
+                    class="control"
+                    type="text"
+                    placeholder="e.g. Engineering leadership / Hiring manager"
+                    .value=${this._meetingAudience}
+                    @input=${e => this._updatePref('meetingAudience', '_meetingAudience', e.target.value)}
+                />
+            </div>
+        `;
+    }
+
+    _renderProfileDocCard(profile) {
+        if (profile === 'interview' || profile === 'coding') {
+            return this._renderLocalDocCard({
+                title: 'My Resume / Background (Local Only)',
+                desc: 'AI refers directly to your real projects, skills, and metrics during interviews',
+                prefKey: 'userResume',
+                stateProp: '_resume',
+                value: this._resume,
+                includePrefKey: 'includeResumeInAi',
+                includeStateProp: '_includeResume',
+                includeValue: this._includeResume,
+                placeholder: 'Paste your resume, key projects, impact metrics, tech stack, and experience here...',
+            });
+        }
+        if (profile === 'exam' || profile === 'versatile_exam') {
+            return this._renderLocalDocCard({
+                title: 'Study Notes / Formula Sheet / Syllabus (Local Only)',
+                desc: 'AI checks your local notes and formulas when solving exam or assessment questions',
+                prefKey: 'studyNotes',
+                stateProp: '_studyNotes',
+                value: this._studyNotes,
+                includePrefKey: 'includeStudyNotesInAi',
+                includeStateProp: '_includeStudyNotes',
+                includeValue: this._includeStudyNotes,
+                placeholder: 'Paste key formulas, definitions, theorems, or syllabus notes here...',
+            });
+        }
+        if (profile === 'sales') {
+            return this._renderLocalDocCard({
+                title: 'Sales Playbook & Objection Handling (Local Only)',
+                desc: 'AI uses your pricing, differentiators, and objection responses on live calls',
+                prefKey: 'salesPlaybook',
+                stateProp: '_salesPlaybook',
+                value: this._salesPlaybook,
+                includePrefKey: 'includeSalesPlaybookInAi',
+                includeStateProp: '_includeSalesPlaybook',
+                includeValue: this._includeSalesPlaybook,
+                placeholder: 'Paste competitor comparisons, common objections, ROI stats, and case studies here...',
+            });
+        }
+        return this._renderLocalDocCard({
+            title: 'Key Talking Points / Brief (Local Only)',
+            desc: 'AI anchors responses in your prepared outline, facts, and boundaries',
+            prefKey: 'meetingNotes',
+            stateProp: '_meetingNotes',
+            value: this._meetingNotes,
+            includePrefKey: 'includeMeetingNotesInAi',
+            includeStateProp: '_includeMeetingNotes',
+            includeValue: this._includeMeetingNotes,
+            placeholder: 'Paste your talking points, agenda, metrics, or negotiation targets here...',
+        });
     }
 
     render() {
@@ -283,14 +607,6 @@ export class AICustomizeView extends LitElement {
             { value: 'meeting', label: 'Business Meeting' },
             { value: 'presentation', label: 'Presentation' },
             { value: 'negotiation', label: 'Negotiation' },
-        ];
-
-        const experienceLevels = [
-            { value: 'auto', label: 'Auto (General)' },
-            { value: 'entry', label: 'Entry / Junior' },
-            { value: 'mid', label: 'Mid-Level' },
-            { value: 'senior', label: 'Senior' },
-            { value: 'staff', label: 'Staff / Principal / Lead' },
         ];
 
         const tones = [
@@ -321,8 +637,16 @@ export class AICustomizeView extends LitElement {
                 <div class="unified-wrap">
                     <div class="page-header">
                         <div class="page-title">AI Customization</div>
-                        <div class="page-subtitle">Personalize your resume, role, and answer style — stored 100% locally on your device.</div>
+                        <div class="page-subtitle">Options adapt to your selected profile — stored 100% locally on your device.</div>
                     </div>
+
+                    <input
+                        id="localDocInput"
+                        type="file"
+                        accept=".txt,.md,.markdown,.csv,.json"
+                        style="display: none;"
+                        @change=${e => this._handleFileSelected(e)}
+                    />
 
                     <div class="privacy-banner">
                         <div class="privacy-banner-text">
@@ -338,45 +662,19 @@ export class AICustomizeView extends LitElement {
                         <div class="ai-row">
                             <div class="ai-row-info">
                                 <span class="ai-row-label">Active Profile</span>
-                                <span class="ai-row-desc">Shapes tone, formatting, and prompt strategy</span>
+                                <span class="ai-row-desc">Switching profile adapts the customization options below</span>
                             </div>
                             <select class="control" .value=${this.selectedProfile} @change=${this._handleProfileChange}>
                                 ${profiles.map(profile => html`<option value=${profile.value}>${profile.label}</option>`)}
                             </select>
                         </div>
 
-                        <div class="ai-row">
-                            <div class="ai-row-info">
-                                <span class="ai-row-label">Target Role &amp; Company</span>
-                                <span class="ai-row-desc">Tailors interview answers to the exact role you are interviewing for</span>
-                            </div>
-                            <input
-                                class="control"
-                                type="text"
-                                placeholder="e.g. Senior Backend Engineer @ Acme"
-                                .value=${this._targetRole}
-                                @input=${e => this._updatePref('targetRole', '_targetRole', e.target.value)}
-                            />
-                        </div>
-
-                        <div class="ai-row">
-                            <div class="ai-row-info">
-                                <span class="ai-row-label">Experience Level</span>
-                                <span class="ai-row-desc">Adjusts system design depth and leadership framing</span>
-                            </div>
-                            <select
-                                class="control"
-                                .value=${this._experienceLevel}
-                                @change=${e => this._updatePref('experienceLevel', '_experienceLevel', e.target.value)}
-                            >
-                                ${experienceLevels.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
-                            </select>
-                        </div>
+                        ${this._renderProfileFields(this.selectedProfile, languages)}
 
                         <div class="ai-row">
                             <div class="ai-row-info">
                                 <span class="ai-row-label">Answer Style / Tone</span>
-                                <span class="ai-row-desc">Use STAR Method to automatically anchor behavioral answers in your resume</span>
+                                <span class="ai-row-desc">Choose spoken clarity, STAR behavioral format, concise, or deep technical</span>
                             </div>
                             <select
                                 class="control"
@@ -400,71 +698,22 @@ export class AICustomizeView extends LitElement {
                                 ${lengths.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
                             </select>
                         </div>
-
-                        <div class="ai-row">
-                            <div class="ai-row-info">
-                                <span class="ai-row-label">Preferred Coding Language</span>
-                                <span class="ai-row-desc">Default language for coding questions when not specified</span>
-                            </div>
-                            <select
-                                class="control"
-                                .value=${this._preferredLanguage}
-                                @change=${e => this._updatePref('preferredLanguage', '_preferredLanguage', e.target.value)}
-                            >
-                                ${languages.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
-                            </select>
-                        </div>
                     </section>
+
+                    ${this._renderProfileDocCard(this.selectedProfile)}
 
                     <section class="surface">
                         <div class="ai-editor-wrap">
                             <div class="ai-editor-top">
                                 <div class="ai-row-info">
-                                    <span class="ai-row-label">My Resume / Background (Local Only)</span>
-                                    <span class="ai-row-desc">AI refers directly to your real projects, skills, and metrics during interviews</span>
-                                </div>
-                                <div class="editor-actions">
-                                    <label class="toggle-pill" title="Include or pause resume context without deleting it">
-                                        <input
-                                            type="checkbox"
-                                            .checked=${this._includeResume}
-                                            @change=${e => this._updatePref('includeResumeInAi', '_includeResume', e.target.checked)}
-                                        />
-                                        <span>Include in AI</span>
-                                    </label>
-                                    <input
-                                        id="resumeFileInput"
-                                        type="file"
-                                        accept=".txt,.md,.markdown,.csv,.json"
-                                        style="display: none;"
-                                        @change=${e => this._handleResumeFileSelected(e)}
-                                    />
-                                    <button class="mini-btn" @click=${() => this._triggerResumeFileImport()}>Import .txt/.md</button>
-                                    <button class="mini-btn danger" @click=${() => this._updatePref('userResume', '_resume', '')}>Clear</button>
-                                    <span class="char-pill">${(this._resume || '').length} chars</span>
-                                </div>
-                            </div>
-                            <textarea
-                                class="control resume-box"
-                                placeholder="Paste your resume, key projects, impact metrics, tech stack, and experience here..."
-                                .value=${this._resume}
-                                @input=${e => this._updatePref('userResume', '_resume', e.target.value)}
-                            ></textarea>
-                        </div>
-                    </section>
-
-                    <section class="surface">
-                        <div class="ai-editor-wrap">
-                            <div class="ai-editor-top">
-                                <div class="ai-row-info">
-                                    <span class="ai-row-label">Custom Instructions / Job Description</span>
+                                    <span class="ai-row-label">Custom Instructions</span>
                                     <span class="ai-row-desc">Optional extra rules, job description notes, or formatting constraints</span>
                                 </div>
                                 <span class="char-pill">${(this._context || '').length} chars</span>
                             </div>
                             <textarea
                                 class="control"
-                                placeholder="Paste job description highlights, topics to emphasize, or custom constraints..."
+                                placeholder="Add any extra instructions, constraints, or formatting preferences..."
                                 .value=${this._context}
                                 @input=${e => this._updatePref('customPrompt', '_context', e.target.value)}
                             ></textarea>
