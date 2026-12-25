@@ -1,67 +1,69 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" alt="HONEST." width="460" />
+  <img src="docs/assets/logo.svg" alt="HONEST." width="420" />
 </p>
 
-> **H**aving **O**utside **N**eural **E**xpertise **S**eems **T**otally-fair
+<p align="center">
+  <strong>H</strong>aving <strong>O</strong>utside <strong>N</strong>eural <strong>E</strong>xpertise <strong>S</strong>eems <strong>T</strong>otally-fair
+</p>
 
-**Website:** https://beinghonest.here  
-**Support & Enterprise:** hello@beinghonest.here
-
-## Download (`v1.6.2` · Open Source MIT)
-
-- **macOS Terminal Installer:**
-  ```bash
-  curl -fsSL https://beinghonest.here/install.sh | sh
-  ```
-- **Windows PowerShell Installer:**
-  ```powershell
-  irm https://beinghonest.here/install.ps1 | iex
-  ```
-- **Linux Terminal Installer (`AppImage`):**
-  ```bash
-  curl -fsSL https://beinghonest.here/install-linux.sh | sh
-  ```
-- **macOS (Apple Silicon, Signed & Notarized):** [honest-1.6.2-arm64.dmg](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2-arm64.dmg)
-- **Windows (x64 Installer):** [honest-1.6.2.Setup.exe](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2.Setup.exe)
-- **Linux (x64 AppImage):** [honest-1.6.2-x64.AppImage](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2-x64.AppImage)
-- **Public Releases:** https://github.com/dhairyajangir/honest-releases/releases
-- **Homebrew Tap (`macOS`):** https://github.com/dhairyajangir/homebrew-tap (`brew install --cask dhairyajangir/tap/honest`)
-- **Changelog (`v0.0.1` → `v1.6.2`):** [CHANGELOG.md](./CHANGELOG.md)
-- **Multi-Version & Multi-Repo Progression:** [version-progression.md](./docs-notes/version-progression.md)
-
-## Bring Your Own Key (BYOK) & Local AI
-
-HONEST is **100% free and open source (MIT License)** with **no subscriptions, no paywall, and no license keys**. Connect your own API keys or run offline Local AI in **Configuration** or **Settings → API Keys**:
-
-- **Cloud / BYOK Providers:** Google Gemini (with multi-key rotation), Groq, OpenRouter, DeepSeek, xAI, and OpenAI.
-- **Local AI:** Offline local model & Whisper support with zero cloud calls.
-
-## Features
-
-- **Full-Screen Screenshot-Only Mode**: No continuous capture and no microphone/audio capture (`SystemAudioDump` removed) — HONEST captures the active display silently on demand when you press `Cmd + Enter` (`Ctrl + Enter`).
-- **Zero-Click Hover Preview & Sticky Action Defaults**: Hover `Teleprompter`, `Shorter`, `Bullets`, `Simpler`, `Copy`, or `Auto-Write` (`600ms`) to preview/act without clicking or stealing OS focus from active windows; click any view button to lock it as your sticky default.
-- **Profile-Adaptive AI Customization (100% Local `0o600`)**: Dedicated left-rail customization UI synced with Home **Session Mode** — attach your **Resume** + Target Role + STAR Method for interviews, **Study Notes / Formula Sheets** + Subject + Exam Format for exams, **Sales Playbooks** for calls, or **Talking Points** for meetings/presentations/negotiations (with `.txt`/`.md` import & `Include in AI` toggles).
-- **All AI Providers, BYOK & Local AI**: Full **Cloud / API** (multi-key Gemini rotation, Groq, OpenRouter, DeepSeek, xAI, OpenAI) and **Local AI** (`llama-server` + Hugging Face GGUF models with optional `mmproj` & on-device OCR fallback).
-- **Privacy & Crash Protection**: Zero background telemetry (logs stay in local `0o600` `errors.log`), opt-in crash/error report popup & **Report Error & Logs** in Help, Chromium session permission lockdown, strict CSP, `8s` screencapture timeout, and automatic renderer crash recovery.
-- **One-Click In-App Auto-Updater**: Top-left icon-only **Download Update** button (animates into a green checkmark when already up to date) plus **Settings → App Updates** via `https://beinghonest.here/latest.json`.
-- **Signed & Apple-Notarized macOS App**: Signed with `Developer ID Application` (`TeamIdentifier=9PPPUAUX9V`) and notarized/stapled by Apple so macOS opens cleanly without Gatekeeper warnings and preserves Screen Recording permissions across updates.
-- **Real-Time Fixed-Angle Teleprompter**: Scrolls answers **right-to-left (`←`)** in a top-aligned ticker window with Play/Pause, Speed (`0.75x`–`2.5x`), and Replay — keeping your gaze locked on one angle.
-- **Built-in Cross-Platform Vision OCR**: Extracts screen text natively via **macOS Vision** (`ocr-darwin`), **Windows OCR** (`Windows.Media.Ocr`), and **Linux OCR** (`tesseract-ocr`) on demand.
-- **Borderless Stealth Overlay**: Clean, low-contrast floating window hidden from the Dock, `Cmd+Tab`, Mission Control, and screen sharing, with OS-level renderer sandboxing and Linux transparent-visuals support.
-- **Caps Lock LED Signaling (macOS & Windows)**: Pulses MCQ answers directly on your keyboard's Caps Lock LED (`A=1`, `B=2`, `C=3`, `D=4`, `E=5`, `5` long pulses on error) and restores the initial state.
-- **Focus-Safe Auto-Write (macOS, Windows & Linux)**: Types answers into the active field (`xdotool` on Linux X11) and **automatically pauses** if the cursor, focused field, mouse click, or active window changes.
+<p align="center">
+  <a href="https://beinghonest.here">Website</a> &middot;
+  <a href="https://github.com/dhairyajangir/honest-releases/releases/latest">Releases</a> &middot;
+  <a href="./CHANGELOG.md">Changelog</a> &middot;
+  <a href="./docs-notes/version-progression.md">Progression</a> &middot;
+  <a href="./LICENSE">MIT License</a> &middot;
+  <a href="mailto:hello@beinghonest.here">hello@beinghonest.here</a>
+</p>
 
 ---
 
-## Shortcuts (macOS / Windows)
+## Install (`v1.6.2` · Free & Open Source)
 
-| macOS | Windows | Action |
+| Platform | Direct Installer | CLI / Package Manager |
+|---|---|---|
+| **macOS** *(Apple Silicon, Signed & Notarized)* | [`honest-1.6.2-arm64.dmg`](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2-arm64.dmg) | `brew install --cask dhairyajangir/tap/honest`<br>`curl -fsSL https://beinghonest.here/install.sh \| sh` |
+| **Windows** *(x64)* | [`honest-1.6.2.Setup.exe`](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2.Setup.exe) | `irm https://beinghonest.here/install.ps1 \| iex` |
+| **Linux** *(x64 AppImage)* | [`honest-1.6.2-x64.AppImage`](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2-x64.AppImage) | `curl -fsSL https://beinghonest.here/install-linux.sh \| sh` |
+
+---
+
+## AI Engines (BYOK + Offline Local AI)
+
+HONEST has **no subscriptions, no paywalls, and no license keys**. Configure keys or offline models in **Settings → API Keys**:
+
+| Mode | Supported Providers / Runtimes |
+|---|---|
+| **Cloud / API (BYOK)** | Google Gemini *(multi-key rotation)*, Groq, OpenRouter, DeepSeek, xAI, OpenAI |
+| **Local AI (Offline)** | `llama-server` GGUF models *(optional `mmproj` + on-device OCR fallback)* & Whisper |
+
+---
+
+## Features
+
+| Feature | What It Does | Platforms |
+|---|---|---|
+| **On-Demand Capture** | Silent full-display screenshot only when you press `Cmd/Ctrl + Enter` — zero background screen or audio recording | macOS, Windows, Linux |
+| **Zero-Click Hover Preview** | Hover `Teleprompter`, `Shorter`, `Bullets`, `Simpler`, `Copy`, or `Auto-Write` (`600ms`) without stealing OS focus; click to lock sticky defaults | macOS, Windows, Linux |
+| **Profile-Adaptive Customization** | Synced with Home **Session Mode** (`0o600` local storage): attach Resume + STAR for interviews, Study Notes for exams, or Playbooks for sales/meetings | macOS, Windows, Linux |
+| **Fixed-Angle Teleprompter** | Scrolls answers right-to-left (`←`) in a top-aligned ticker with Play/Pause, Speed (`0.75x`–`2.5x`), and Replay | macOS, Windows, Linux |
+| **Built-in Vision OCR** | On-device screen text extraction via Apple Vision (`ocr-darwin`), `Windows.Media.Ocr`, and `tesseract-ocr` | macOS, Windows, Linux |
+| **Stealth Overlay** | Frameless, low-contrast window hidden from Dock, `Cmd+Tab`, Mission Control, and screen sharing, with sandboxed renderer & strict CSP | macOS, Windows, Linux |
+| **Focus-Safe Auto-Write** | Types answers into the active editor and auto-pauses if focus, cursor, or mouse position changes | macOS, Windows, Linux *(X11)* |
+| **Caps Lock LED Signaling** | Pulses MCQ answers directly on your Caps Lock LED (`A=1`…`E=5`, `5` long pulses on error) and restores initial state | macOS, Windows |
+| **Privacy & Crash Protection** | Zero background telemetry, local `0o600` `errors.log`, opt-in crash report popup, `render-process-gone` self-heal | macOS, Windows, Linux |
+| **One-Click Auto-Updater** | Top-left icon-only update button (green checkmark when up to date) + **Settings → App Updates** | macOS, Windows, Linux |
+
+---
+
+## Shortcuts
+
+| macOS | Windows / Linux | Action |
 |---|---|---|
 | `Cmd + Enter` | `Ctrl + Enter` | Start session / Capture screen & answer |
 | `Cmd + Shift + Enter` | `Ctrl + Shift + Enter` | Queue multi-screen capture |
-| `Cmd + Shift + L` | `Ctrl + Shift + L` | Capture MCQ & pulse answer on Caps Lock LED (Pro) |
-| `Cmd + Shift + T` | `Ctrl + Shift + T` | Toggle full-screen Teleprompter |
-| `Cmd + Alt + W` | `Ctrl + Alt + W` | Start / Pause / Resume Auto-Write (Pro) |
+| `Cmd + Shift + L` | `Ctrl + Shift + L` | Capture MCQ & pulse answer on Caps Lock LED |
+| `Cmd + Shift + T` | `Ctrl + Shift + T` | Toggle Teleprompter |
+| `Cmd + Alt + W` | `Ctrl + Alt + W` | Start / Pause / Resume Auto-Write |
 | `Cmd + Alt + D` | `Alt + D` | Cancel Auto-Write |
 | `Cmd + Shift + M` | `Ctrl + M` | Toggle click-through mode |
 | `Cmd + \` | `Ctrl + \` | Show / Hide window |
@@ -70,25 +72,22 @@ HONEST is **100% free and open source (MIT License)** with **no subscriptions, n
 
 ---
 
-## Development (Internal)
+## Development
 
 ```bash
 npm install
-npm test
-npm start
+npm test        # Run unit tests
+npm start       # Launch locally
+npm run make    # Build platform installer
 ```
 
-### Build Installers
+<details>
+<summary>macOS Permissions & Linux Dependencies</summary>
 
-```bash
-npm run make
-```
+- **macOS:** Drag `honest.app` to **Applications** (signed & Apple-notarized). Grant **Screen Recording** when prompted, and **Accessibility** in System Settings for **Caps Lock LED** / **Auto-Write**.
+- **Linux:** For local OCR install `tesseract-ocr`; for Auto-Write on X11 install `xdotool`; on Wayland ensure `grim` (or `gnome-screenshot` / `spectacle`) or the Screen Sharing portal is available.
 
-### macOS Permissions & Accessibility
-
-1. Drag **`honest.app`** into **Applications** *(signed & Apple-notarized — opens directly without Gatekeeper warnings)*.
-2. Grant **Screen Recording** once when prompted *(or click **Open Screen Recording Settings** in the app if needed)*.
-3. Grant **Accessibility** in **System Settings → Privacy & Security** if using **Caps Lock LED signaling** or **Auto-Write** (Pro).
+</details>
 
 ---
 
