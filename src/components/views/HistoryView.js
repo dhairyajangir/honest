@@ -264,6 +264,103 @@ export class HistoryView extends LitElement {
                 border: 1px dashed var(--border);
                 border-radius: var(--radius-sm);
             }
+
+            .session-badges {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            .notes-pill {
+                color: var(--accent);
+                font-size: 11px;
+                font-weight: 500;
+                background: rgba(255, 255, 255, 0.06);
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                border-radius: 999px;
+                padding: 2px 8px;
+            }
+
+            .notes-panel {
+                display: flex;
+                flex-direction: column;
+                gap: var(--space-sm);
+                height: 100%;
+                min-height: 240px;
+            }
+
+            .notes-toolbar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .notes-actions {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+
+            .notes-btn {
+                border: 1px solid var(--border);
+                background: var(--bg-elevated);
+                color: var(--text-primary);
+                border-radius: 8px;
+                padding: 6px 11px;
+                font-size: 12px;
+                font-weight: 500;
+                cursor: pointer;
+                transition: background 150ms ease, border-color 150ms ease;
+            }
+
+            .notes-btn:hover:not(:disabled) {
+                background: rgba(255, 255, 255, 0.08);
+            }
+
+            .notes-btn.primary {
+                background: var(--accent);
+                color: var(--bg-app);
+                border-color: var(--accent);
+            }
+
+            .notes-btn.primary:hover:not(:disabled) {
+                opacity: 0.92;
+            }
+
+            .notes-btn:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+
+            .notes-status {
+                font-size: 11.5px;
+                color: var(--text-muted);
+            }
+
+            .notes-textarea {
+                flex: 1;
+                min-height: 200px;
+                width: 100%;
+                box-sizing: border-box;
+                resize: vertical;
+                background: var(--bg-elevated);
+                color: var(--text-primary);
+                border: 1px solid var(--border);
+                border-radius: var(--radius-sm);
+                padding: 12px;
+                font-family: var(--font-mono);
+                font-size: 12.5px;
+                line-height: 1.55;
+                outline: none;
+                user-select: text;
+            }
+
+            .notes-textarea:focus {
+                border-color: rgba(255, 255, 255, 0.28);
+            }
         `,
     ];
 
@@ -274,6 +371,10 @@ export class HistoryView extends LitElement {
         loading: { type: Boolean },
         activeTab: { type: String },
         searchQuery: { type: String },
+        notesDraft: { type: String },
+        notesSaving: { type: Boolean },
+        notesSummarizing: { type: Boolean },
+        notesStatus: { type: String },
     };
 
     constructor() {
@@ -284,6 +385,10 @@ export class HistoryView extends LitElement {
         this.loading = true;
         this.activeTab = 'conversation';
         this.searchQuery = '';
+        this.notesDraft = '';
+        this.notesSaving = false;
+        this.notesSummarizing = false;
+        this.notesStatus = '';
         this.loadSessions();
     }
 
@@ -307,6 +412,8 @@ export class HistoryView extends LitElement {
                 this.selectedSession = session;
                 this.selectedSessionId = sessionId;
                 this.activeTab = 'conversation';
+                this.notesDraft = session.notes?.content || '';
+                this.notesStatus = '';
                 this.requestUpdate();
             }
         } catch (error) {
@@ -318,6 +425,84 @@ export class HistoryView extends LitElement {
         this.selectedSession = null;
         this.selectedSessionId = null;
         this.activeTab = 'conversation';
+        this.notesDraft = '';
+        this.notesStatus = '';
+    }
+
+    handleNotesInput(e) {
+        this.notesDraft = e.target.value;
+    }
+
+    async saveNotes() {
+        if (!this.selectedSessionId || this.notesSaving) return;
+        this.notesSaving = true;
+        this.notesStatus = 'Saving...';
+        try {
+            const saved = await honest.storage.saveSessionNotes(this.selectedSessionId, {
+                content: this.notesDraft,
+                updatedAt: Date.now(),
+                generatedBy: 'manual',
+            });
+            if (saved) {
+                this.selectedSession = { ...this.selectedSession, notes: saved };
+                this.sessions = this.sessions.map(s =>
+                    s.sessionId === this.selectedSessionId ? { ...s, hasNotes: Boolean(saved.content?.trim()) } : s
+                );
+                this.notesStatus = 'Saved locally';
+            } else {
+                this.notesStatus = 'Could not save notes';
+            }
+        } catch (err) {
+            this.notesStatus = err.message || 'Save failed';
+        } finally {
+            this.notesSaving = false;
+        }
+    }
+
+    async summarizeNotes() {
+        if (!this.selectedSessionId || this.notesSummarizing) return;
+        this.notesSummarizing = true;
+        this.notesStatus = 'Summarizing session...';
+        try {
+            const res = await honest.storage.summarizeSessionNotes(this.selectedSessionId);
+            if (res?.success && res.notes) {
+                this.notesDraft = res.notes.content || '';
+                this.selectedSession = { ...this.selectedSession, notes: res.notes };
+                this.sessions = this.sessions.map(s =>
+                    s.sessionId === this.selectedSessionId ? { ...s, hasNotes: Boolean(res.notes.content?.trim()) } : s
+                );
+                this.notesStatus = res.notes.generatedBy === 'ai' ? 'Summarized with AI' : 'Generated local summary';
+            } else {
+                this.notesStatus = res?.error || 'Could not summarize session';
+            }
+        } catch (err) {
+            this.notesStatus = err.message || 'Summarization failed';
+        } finally {
+            this.notesSummarizing = false;
+        }
+    }
+
+    async copyNotes() {
+        if (!this.notesDraft.trim()) return;
+        try {
+            await navigator.clipboard.writeText(this.notesDraft);
+            this.notesStatus = 'Copied to clipboard';
+        } catch (_) {
+            this.notesStatus = 'Clipboard copy failed';
+        }
+    }
+
+    exportNotesMarkdown() {
+        if (!this.notesDraft.trim()) return;
+        const blob = new Blob([this.notesDraft], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateTag = new Date(this.selectedSession?.createdAt || Date.now()).toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `honest-meeting-notes-${dateTag}.md`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.notesStatus = 'Exported .md';
     }
 
     handleSearchInput(e) {
@@ -425,6 +610,33 @@ export class HistoryView extends LitElement {
             );
         }
 
+        if (this.activeTab === 'notes') {
+            return html`
+                <div class="notes-panel">
+                    <div class="notes-toolbar">
+                        <div class="notes-actions">
+                            <button class="notes-btn primary" ?disabled=${this.notesSummarizing} @click=${this.summarizeNotes}>
+                                ${this.notesSummarizing ? 'Summarizing...' : 'Summarize Session'}
+                            </button>
+                            <button class="notes-btn" ?disabled=${this.notesSaving} @click=${this.saveNotes}>
+                                ${this.notesSaving ? 'Saving...' : 'Save'}
+                            </button>
+                            <button class="notes-btn" ?disabled=${!this.notesDraft.trim()} @click=${this.copyNotes}>Copy</button>
+                            <button class="notes-btn" ?disabled=${!this.notesDraft.trim()} @click=${this.exportNotesMarkdown}>Export .md</button>
+                        </div>
+                        ${this.notesStatus ? html`<span class="notes-status">${this.notesStatus}</span>` : ''}
+                    </div>
+                    <textarea
+                        class="notes-textarea"
+                        placeholder="Write meeting notes or click 'Summarize Session' to generate a structured summary, key takeaways, and action items..."
+                        .value=${this.notesDraft}
+                        @input=${this.handleNotesInput}
+                        @blur=${this.saveNotes}
+                    ></textarea>
+                </div>
+            `;
+        }
+
         const profile = this.selectedSession.profile;
         const prompt = this.selectedSession.customPrompt;
         if (!profile && !prompt) return html`<div class="empty">No context saved for this session.</div>`;
@@ -458,7 +670,7 @@ export class HistoryView extends LitElement {
         return html`
             <div class="page-header">
                 <div class="page-title">History</div>
-                <div class="page-subtitle">Review past sessions, transcripts, and screen analyses.</div>
+                <div class="page-subtitle">Review past sessions, meeting notes, transcripts, and screen analyses.</div>
             </div>
 
             <div class="search-wrap">
@@ -492,7 +704,10 @@ export class HistoryView extends LitElement {
                                                   >${this.formatDate(session.createdAt)} · ${this.formatTime(session.createdAt)}</span
                                               >
                                           </div>
-                                          ${session.messageCount > 0 ? html`<span class="session-badge">${session.messageCount}</span>` : ''}
+                                          <div class="session-badges">
+                                              ${session.hasNotes ? html`<span class="notes-pill">Notes</span>` : ''}
+                                              ${session.messageCount > 0 ? html`<span class="session-badge">${session.messageCount}</span>` : ''}
+                                          </div>
                                       </button>
                                   `
                               )
@@ -545,6 +760,14 @@ export class HistoryView extends LitElement {
                     }}
                 >
                     Screen (${screenCount})
+                </button>
+                <button
+                    class="tab-btn ${this.activeTab === 'notes' ? 'active' : ''}"
+                    @click=${() => {
+                        this.activeTab = 'notes';
+                    }}
+                >
+                    Notes${this.selectedSession?.notes?.content?.trim() ? ' •' : ''}
                 </button>
                 <button
                     class="tab-btn ${this.activeTab === 'context' ? 'active' : ''}"

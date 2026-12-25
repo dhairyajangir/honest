@@ -35,6 +35,7 @@ const updater = require('./utils/updater');
 const { isAllowedExternalUrl } = require('./utils/externalUrl');
 const storage = require('./storage');
 const { reportError, submitUserApprovedErrorReport, installGlobalErrorHandlers } = require('./utils/errorReporter');
+const { summarizeSessionNotes } = require('./utils/meetingNotes');
 
 installGlobalErrorHandlers({ app });
 
@@ -182,8 +183,10 @@ function setupStorageIpcHandlers() {
         'storage:get-all-sessions': () => storage.getAllSessions(),
         'storage:get-session': (e, sessionId) => storage.getSession(sessionId),
         'storage:save-session': (e, sessionId, data) => storage.saveSession(sessionId, data),
+        'storage:save-session-notes': (e, sessionId, notes) => storage.saveSessionNotes(sessionId, notes),
         'storage:delete-session': (e, sessionId) => storage.deleteSession(sessionId),
         'storage:delete-all-sessions': () => storage.deleteAllSessions(),
+        'session:summarize-notes': (e, sessionId) => summarizeSessionNotes(sessionId),
 
         // Limits
         'storage:get-today-limits': () => storage.getTodayLimits(),

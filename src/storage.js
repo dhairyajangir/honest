@@ -962,8 +962,24 @@ function saveSession(sessionId, data) {
         customPrompt: data.customPrompt || existingSession?.customPrompt || null,
         conversationHistory: data.conversationHistory || existingSession?.conversationHistory || [],
         screenAnalysisHistory: data.screenAnalysisHistory || existingSession?.screenAnalysisHistory || [],
+        notes: data.notes !== undefined ? data.notes : existingSession?.notes || null,
     };
     return writeJsonFileDeferred(sessionPath, sessionData);
+}
+
+function saveSessionNotes(sessionId, notes) {
+    if (!sessionId) return null;
+    const existing = getSession(sessionId) || { sessionId, createdAt: Date.now() };
+    const normalized =
+        typeof notes === 'string'
+            ? { content: notes, updatedAt: Date.now(), generatedBy: 'manual' }
+            : {
+                  content: String(notes?.content || ''),
+                  updatedAt: notes?.updatedAt || Date.now(),
+                  generatedBy: notes?.generatedBy || 'manual',
+              };
+    saveSession(sessionId, { ...existing, notes: normalized });
+    return normalized;
 }
 
 function getSession(sessionId) {
@@ -1001,6 +1017,7 @@ function getAllSessions() {
                         screenAnalysisCount: data.screenAnalysisHistory?.length || 0,
                         profile: data.profile || null,
                         customPrompt: data.customPrompt || null,
+                        hasNotes: Boolean(data.notes?.content && data.notes.content.trim()),
                     };
                 }
                 return null;
@@ -1093,6 +1110,7 @@ module.exports = {
     saveSession,
     getSession,
     getAllSessions,
+    saveSessionNotes,
     deleteSession,
     deleteAllSessions,
 

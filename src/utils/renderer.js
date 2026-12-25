@@ -142,6 +142,14 @@ const storage = {
     async saveSession(sessionId, data) {
         return ipcRenderer.invoke('storage:save-session', sessionId, data);
     },
+    async saveSessionNotes(sessionId, notes) {
+        const result = await ipcRenderer.invoke('storage:save-session-notes', sessionId, notes);
+        return result.success ? result.data : null;
+    },
+    async summarizeSessionNotes(sessionId) {
+        const result = await ipcRenderer.invoke('session:summarize-notes', sessionId);
+        return result.success ? result.data : { success: false, error: result.error || 'Failed to summarize session' };
+    },
     async deleteSession(sessionId) {
         return ipcRenderer.invoke('storage:delete-session', sessionId);
     },
