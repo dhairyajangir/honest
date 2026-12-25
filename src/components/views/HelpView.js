@@ -288,18 +288,6 @@ export class HelpView extends LitElement {
                     </div>
 
                     <section class="surface">
-                        <div class="surface-title">App Updates</div>
-                        <div class="shortcut-row" style="margin-bottom: 12px;">
-                            <span class="shortcut-label">${this._updateStatus || 'Check and install the latest version directly inside HONEST.'}</span>
-                        </div>
-                        <div class="action-row" style="display: flex; flex-wrap: wrap; gap: 10px;">
-                            <button class="link-button" ?disabled=${this._isUpdating} @click=${() => this._handleCheckAndInstallUpdate()}>
-                                ${this._isUpdating ? 'Updating…' : 'Download Update'}
-                            </button>
-                        </div>
-                    </section>
-
-                    <section class="surface">
                         <div class="surface-title">Support &amp; Error Reporting</div>
                         <div class="shortcut-row" style="margin-bottom: 12px;">
                             <span class="shortcut-label">${this._reportStatus || 'Need help or hit an unexpected bug? Send redacted error logs directly to the developer (all API keys are stripped) or reach hello@beinghonest.here.'}</span>
