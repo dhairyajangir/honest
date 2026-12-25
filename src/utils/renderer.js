@@ -22,6 +22,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
         });
     });
     window.addEventListener('unhandledrejection', event => {
+        event.preventDefault?.();
         const err = event.reason instanceof Error ? event.reason : null;
         reportClientError({
             source: 'renderer:unhandledrejection',

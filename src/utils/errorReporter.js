@@ -14,7 +14,7 @@ function getBillingApiBase() {
 function redactSecrets(text) {
     return String(text || '')
         .replace(/HONEST-[A-Z0-9-]+/gi, 'HONEST-[REDACTED]')
-        .replace(/\b(sk-[A-Za-z0-9_-]{8,}|AIza[A-Za-z0-9_-]{10,}|gsk_[A-Za-z0-9_-]{8,}|xai-[A-Za-z0-9_-]{8,}|dodo_(?:live|test)_[A-Za-z0-9._-]+|whsec_[A-Za-z0-9+/=_-]+)\b/g, '[REDACTED]')
+        .replace(/\b(sk-or-v1-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{8,}|AIza[A-Za-z0-9_-]{10,}|gsk_[A-Za-z0-9_-]{8,}|xai-[A-Za-z0-9_-]{8,}|dodo_(?:live|test)_[A-Za-z0-9._-]+|whsec_[A-Za-z0-9+/=_-]+)\b/g, '[REDACTED]')
         .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]');
 }
 
@@ -42,7 +42,8 @@ function writeLocalErrorLog(entry) {
 }
 
 async function sendRemoteErrorReport(entry) {
-    if (process.env.NODE_TEST_CONTEXT || process.env.HONEST_DISABLE_ERROR_TELEMETRY === '1') {
+    // Privacy-first: never phone home unless explicitly opted in
+    if (process.env.NODE_TEST_CONTEXT || process.env.HONEST_ENABLE_ERROR_TELEMETRY !== '1') {
         return;
     }
     try {
@@ -94,12 +95,21 @@ function installGlobalErrorHandlers({ app } = {}) {
             });
         } catch (_) {}
 
-        app.on('render-process-gone', (_event, _webContents, details) => {
+        app.on('render-process-gone', (_event, webContents, details) => {
             reportError({
                 source: 'electron:render-process-gone',
                 message: `Renderer process gone: ${details?.reason || 'unknown'} (exitCode=${details?.exitCode ?? 'n/a'})`,
                 context: details,
             });
+            if (details?.reason !== 'clean-exit' && webContents && !webContents.isDestroyed()) {
+                setTimeout(() => {
+                    try {
+                        if (!webContents.isDestroyed()) {
+                            webContents.reloadIgnoringCache();
+                        }
+                    } catch (_) {}
+                }, 250).unref?.();
+            }
         });
 
         app.on('child-process-gone', (_event, details) => {

@@ -196,8 +196,9 @@ const RECONNECT_DELAY = 2000;
 function sendToRenderer(channel, data) {
     try {
         const windows = BrowserWindow?.getAllWindows?.() || [];
-        if (windows.length > 0 && windows[0]?.webContents) {
-            windows[0].webContents.send(channel, data);
+        const win = windows[0];
+        if (win && !win.isDestroyed() && win.webContents && !win.webContents.isDestroyed()) {
+            win.webContents.send(channel, data);
         }
     } catch {
         // Ignored in headless or test environments

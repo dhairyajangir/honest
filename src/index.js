@@ -2,7 +2,7 @@ if (require('electron-squirrel-startup')) {
     process.exit(0);
 }
 
-const { app, BrowserWindow, shell, ipcMain, desktopCapturer, screen, systemPreferences, nativeImage } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, desktopCapturer, screen, systemPreferences, nativeImage, session } = require('electron');
 
 // ---- Startup / runtime switches (must be set before app is ready) ----
 // This is a transparent always-on-top overlay. Windows' native occlusion detection
@@ -49,6 +49,12 @@ function createMainWindow() {
 }
 
 app.whenReady().then(async () => {
+    // Deny all unsolicited web permission prompts at the Chromium session layer
+    try {
+        session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
+        session.defaultSession.setPermissionCheckHandler(() => false);
+    } catch (_) {}
+
     // Initialize storage (checks version, resets if needed)
     storage.initializeStorage();
 
@@ -234,7 +240,7 @@ function setupGeneralIpcHandlers() {
 
                 const runNativeScreencapture = args =>
                     new Promise((resolve, reject) => {
-                        execFile('/usr/sbin/screencapture', args, (err, _stdout, stderr) => {
+                        execFile('/usr/sbin/screencapture', args, { timeout: 8000 }, (err, _stdout, stderr) => {
                             if (err) {
                                 err.stderrText = (stderr || '').trim();
                                 reject(err);
