@@ -13,7 +13,6 @@
 		{
 			"binding": "DB",
 			"database_name": "honest-billing",
-			"migrations_dir": "migrations",
 			"database_id": "6a2cd2af-28d1-4edb-b268-5dfea6bbffb0",
 			"remote": true
 		}
@@ -23,8 +22,5 @@
 		"SITE_URL": "https://beinghonest.here",
 		"STARTER_LIMIT": "150",
 		"PRO_LIMIT": "1000"
-	},
-	"triggers": {
-		"crons": ["17 3 * * *"]
 	}
 }

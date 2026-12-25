@@ -69,60 +69,42 @@ function clearProviderKeys() {
     });
 }
 
-test('licensed users without a provider key are answered by the AI proxy', async () => {
+test('missing provider keys returns a helpful BYOK error without calling any proxy', async () => {
     const originalFetch = global.fetch;
     const calls = [];
     clearProviderKeys();
-    global.fetch = async (url, options) => {
-        const target = String(url);
-        calls.push(target);
-        if (target.endsWith('/api/license/verify')) return licenseResponse();
-        if (target.endsWith('/api/ai/proxy')) {
-            const body = JSON.parse(options.body);
-            assert.equal(options.headers.Authorization, 'Bearer HONEST-TEST-KEY1');
-            assert.equal(body.messages.at(-1).content, 'What is 2+2?');
-            assert.equal(body.stream, false);
-            return proxyResponse('four');
-        }
-        throw new Error('unexpected ' + target);
+    global.fetch = async url => {
+        calls.push(String(url));
+        throw new Error('unexpected network call ' + url);
     };
     try {
         const result = await sendToConfiguredTextProvider('What is 2+2?');
-        assert.equal(result.success, true);
-        assert.equal(result.text, 'four');
-        assert.ok(calls.some(url => url.endsWith('/api/ai/proxy')));
-        assert.equal(
-            calls.some(url => url.includes('api.deepseek.com')),
-            false
-        );
+        assert.equal(result.success, false);
+        assert.match(result.error, /No AI API key configured/i);
+        assert.equal(calls.length, 0);
     } finally {
         global.fetch = originalFetch;
     }
 });
 
-test('legacy local keys are ignored and requests always use the HONEST proxy', async () => {
+test('user DeepSeek key routes directly to api.deepseek.com', async () => {
     const originalFetch = global.fetch;
     const calls = [];
-    storage.setCredentials({ deepseekApiKey: 'user-deepseek-key', licenseKey: 'HONEST-TEST-KEY1' });
+    storage.setCredentials({ deepseekApiKey: 'user-deepseek-key' });
     global.fetch = async (url, options) => {
         const target = String(url);
         calls.push({ url: target, auth: options.headers && options.headers.Authorization });
-        if (target.endsWith('/api/license/verify')) return licenseResponse();
-        if (target.endsWith('/api/ai/proxy')) {
-            assert.equal(options.headers.Authorization, 'Bearer HONEST-TEST-KEY1');
-            return proxyResponse('proxied');
+        if (target.includes('api.deepseek.com')) {
+            assert.equal(options.headers.Authorization, 'Bearer user-deepseek-key');
+            return streamResponse('direct-ok');
         }
         throw new Error('unexpected ' + target);
     };
     try {
         const result = await sendToConfiguredTextProvider('hello');
         assert.equal(result.success, true);
-        assert.equal(result.text, 'proxied');
-        assert.ok(calls.some(call => call.url.endsWith('/api/ai/proxy')));
-        assert.equal(
-            calls.some(call => call.url.includes('api.deepseek.com')),
-            false
-        );
+        assert.equal(result.text, 'direct-ok');
+        assert.ok(calls.some(call => call.url.includes('api.deepseek.com')));
     } finally {
         global.fetch = originalFetch;
         clearProviderKeys();

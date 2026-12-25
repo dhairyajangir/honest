@@ -1,17 +1,25 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.5.14`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.6.0`).
 
-### Release Comparison (`v1.5.12` → `v1.5.14`)
+### Release Comparison (`v1.5.13` → `v1.6.0`)
 
-| Area | `v1.5.12` | `v1.5.13` | `v1.5.14` (Latest) |
+| Area | `v1.5.13` | `v1.5.14` | `v1.6.0` (Latest · Open Source) |
 |---|---|---|---|
-| **AI Routing & Keys** | Server-bundled DeepSeek only | Same as `v1.5.12` | Same as `v1.5.13` |
-| **License & Activation** | Mandatory license gate on first launch | Same as `v1.5.12` | Same as `v1.5.13` |
-| **Capture & Permissions** | Interactive `-i` fallback + Settings button | Whole-screen silent `-x` capture + Developer ID signed (`9PPPUAUX9V`) | Whole-screen `-x` capture + **Apple-Notarized & Stapled DMG** (`9PPPUAUX9V`) |
-| **Action Bar & Focus** | Click-only action buttons | Same as `v1.5.12` | **Zero-click Hover Preview (`Teleprompter`, `Shorter`, `Bullets`, `Simpler`, `Copy`, `Auto-Write`) + Click-to-Lock Default** |
+| **License & Pricing** | Proprietary (License-gated) | Proprietary (License-gated) | **MIT Open Source (Free, no paywall)** |
+| **AI Routing & Keys** | Server-bundled DeepSeek only | Server-bundled DeepSeek only | **BYOK (Gemini, Groq, OpenRouter, DeepSeek, xAI, OpenAI) + Local AI** |
+| **Capture & Permissions** | Whole-screen silent `-x` capture + Developer ID signed | Whole-screen `-x` capture + Apple-Notarized DMG | Same as `v1.5.14` |
+| **Action Bar & Focus** | Click-only action buttons | Zero-click Hover Preview + Click-to-Lock Default | Same as `v1.5.14` |
 
 ---
+
+## [v1.6.0](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.6.0) — Open-Source Release (MIT), BYOK & All AI Providers Restored
+
+- **Open-Source (MIT License):** Switched repository visibility to public (`dhairyajangir/honest`), restored the **MIT License** in `LICENSE` and `package.json`, and removed all subscription plans, paywall checks, and license key gates (`src/utils/license.js` removed).
+- **Bring Your Own Key (BYOK) & All AI Providers Restored:** Restored the full **Cloud / API** and **Local AI** engine switcher on Home, plus **Settings → API Keys** for Google Gemini (with multi-key rotation), Groq, OpenRouter, DeepSeek, xAI, and OpenAI alongside **App Updates**.
+- **All Features Unlocked for Everyone:** Auto-Write, Caps Lock LED signaling, session memory, zero-click hover previews, sticky action defaults, one-click `Download Update`, and Apple-notarized macOS builds are all enabled out of the box.
+
+**Compare:** [`v1.5.14...v1.6.0`](https://github.com/dhairyajangir/honest-releases/compare/v1.5.14...v1.6.0)
 
 ## [v1.5.14](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.5.14) — Zero-Click Hover Preview, Sticky Action Defaults & Apple Notarization
 
@@ -64,7 +72,7 @@ All notable changes, improvements, and fixes across every **HONEST** release (`v
 
 - **Dodo Payments checkout & webhooks:** Migrated billing Worker and `docs/success.html` from Stripe to Dodo Payments (`4% + $0.40` base) with Standard Webhooks HMAC-SHA256 verification.
 - **Public release hosting & updater fix:** Created public `dhairyajangir/honest-releases` and `https://beinghonest.here/latest.json` so in-app updates work while source stays private.
-- **Windows CLI installer & rebrand:** Added `irm https://beinghonest.here/install.ps1 | iex`, enforced Starter vs. Pro feature gates (`Auto-Write`, `Caps Lock LED`, `Session memory`), and renamed the desktop app to `HonestApp` / `window.honest`.
+- **Windows CLI installer & rebrand:** Added `irm https://beinghonest.here/install.ps1 | iex`, enforced Starter vs. Pro feature gates (`Auto-Write`, `Caps Lock LED`, `Session memory`), and removed all `CheatingDaddy` references (`HonestApp` / `window.honest`).
 
 ### Multi-Category Progression (`v1.5.10` → `v0.0.2`)
 

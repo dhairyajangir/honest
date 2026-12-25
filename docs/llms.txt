@@ -1,32 +1,30 @@
 # HONEST
 
-> HONEST is an open-source desktop meeting copilot and teleprompter for macOS and Windows. One keyboard shortcut captures the screen on demand, and the answer appears in a small overlay with a top-aligned teleprompter. You bring your own API key for DeepSeek, xAI, Groq, OpenRouter, or Gemini.
+> HONEST is a free, open-source (MIT) AI meeting copilot and teleprompter for macOS (Apple Silicon) and Windows (x64). One keyboard shortcut captures the user's screen, reads it on-device, and returns a fast AI answer using your own API keys (Gemini, Groq, OpenRouter, DeepSeek, xAI) or offline Local AI. A built-in top-aligned teleprompter scrolls answers and talking points near the camera.
 
-Key facts:
-- Product type: desktop app (Electron) for macOS Apple Silicon and Windows x64. Source is on GitHub. There are no paid plans and no bundled model credits.
-- Bring your own key: set a provider API key in Settings or as an environment variable (`DEEPSEEK_API_KEY`, `XAI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY`). Supported providers are DeepSeek, xAI, Groq, OpenRouter, and Gemini.
-- Capture and privacy: screenshot-on-demand architecture. Built-in OCR extracts screen text via macOS Vision and Windows OCR. Prompts go to the provider you configured with your own key. Local settings can be erased with a shortcut.
-- Features: meeting copilot overlay; zero-click hover previews (Teleprompter, Shorter, Bullets, Simpler, Copy, Auto-Write) with sticky click-to-lock defaults; real-time top-aligned teleprompter with Play/Pause, speed control, and Replay; one-click in-app updates via Download Update and Settings → App Updates.
+Key facts (as of Dec 25, 2026):
+- Product type: open-source desktop app (Electron, MIT License), macOS Apple Silicon (signed and Apple-notarized) and Windows x64. Free to download and use with Bring Your Own Key (BYOK) or Local AI.
+- Supported AI providers: Google Gemini (with multi-key rotation), Groq, OpenRouter, DeepSeek, xAI, and offline Local AI (Ollama/Whisper).
+- Updates & UX: Zero-click hover previews (Teleprompter, Shorter, Bullets, Simpler, Copy, Auto-Write) with sticky click-to-lock defaults, Auto-Write, Caps Lock LED signaling, and one-click in-app updates via Download Update in the top-left corner and Settings → App Updates.
+- Privacy: screenshot-only architecture (zero continuous screen or audio recording); one screenshot per shortcut press; on-device text recognition where the OS supports it; API requests go directly from your machine to your chosen provider using your own key; local settings can be erased with a shortcut.
+- Source code: https://github.com/dhairyajangir/honest
 - It is not a meeting note-taker bot. It does not join calls.
-- Acceptable use: HONEST must be used in line with employer, school, exam, and interview rules.
-- Support: open an issue at https://github.com/dhairyajangir/honest/issues
-- Security reports: use GitHub Private Vulnerability Reporting at https://github.com/dhairyajangir/honest/security/advisories/new
+- Intended use: preparing for and running meetings, presenting, recording video, language support, interview practice, understanding on-screen content. It must be used in line with employer, school, exam and interview rules.
+- Support: hello@beinghonest.here
 
 ## Pages
-- [Home](https://beinghonest.here/): product overview
+- [Home](https://beinghonest.here/): overview, features, pricing, FAQ
 - [Use cases](https://beinghonest.here/use-cases): all use cases
 - [Sales calls and client meetings](https://beinghonest.here/use-cases/sales-calls)
 - [Teleprompter app for Mac and Windows](https://beinghonest.here/use-cases/teleprompter-app-mac-windows)
 - [Non-native English speakers](https://beinghonest.here/use-cases/non-native-english-speakers)
 - [Interview practice](https://beinghonest.here/use-cases/interview-practice)
 - [Explain anything on your screen](https://beinghonest.here/use-cases/explain-my-screen)
+- [Comparison with Cluely, Final Round AI, Otter, Fireflies, Granola and PromptSmart (dated and sourced)](https://beinghonest.here/compare)
 - [Privacy policy](https://beinghonest.here/privacy)
 - [Terms of use](https://beinghonest.here/terms)
 - [Legal and license](https://beinghonest.here/legal)
 
 ## Optional
-- [Source](https://github.com/dhairyajangir/honest)
-- [Issues](https://github.com/dhairyajangir/honest/issues)
-- [Security policy](https://github.com/dhairyajangir/honest/blob/main/SECURITY.md)
 - [Sitemap](https://beinghonest.here/sitemap.xml)
 - [Releases](https://github.com/dhairyajangir/honest-releases/releases)

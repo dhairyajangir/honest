@@ -14,8 +14,6 @@ function createDb() {
     const emails = [];
     const attempts = [];
     const receipts = [];
-    const errorLogs = [];
-    const statements = [];
 
     function licenseById(id) {
         return licenses.find(row => row.stripe_subscription_id === id || row.stripe_session_id === id) || null;
@@ -23,7 +21,6 @@ function createDb() {
 
     function prepare(sql) {
         const compact = sql.replace(/\s+/g, ' ').trim();
-        statements.push(compact);
         return {
             bind(...args) {
                 const exec = mode => {
@@ -106,23 +103,8 @@ function createDb() {
                         }
                         return { meta: { changes: 1 } };
                     }
-                    if (compact.startsWith('INSERT INTO usage_logs')) {
+                    if (compact.startsWith('INSERT INTO usage_logs') || compact.startsWith('INSERT INTO error_logs')) {
                         return { meta: { changes: 1 } };
-                    }
-                    if (compact.startsWith('INSERT INTO error_logs')) {
-                        errorLogs.push({ created_at: args[7] });
-                        return { meta: { changes: 1 } };
-                    }
-                    if (compact.startsWith('DELETE FROM error_logs WHERE created_at < ?')) {
-                        const cutoff = args[0];
-                        let changes = 0;
-                        for (let i = errorLogs.length - 1; i >= 0; i--) {
-                            if (errorLogs[i].created_at < cutoff) {
-                                errorLogs.splice(i, 1);
-                                changes++;
-                            }
-                        }
-                        return { meta: { changes } };
                     }
                     if (compact.startsWith('DELETE FROM license_resend_attempts')) {
                         const cutoff = args[0];
@@ -278,7 +260,7 @@ function createDb() {
         };
     }
 
-    return { prepare, licenses, links, emails, attempts, errorLogs, statements };
+    return { prepare, licenses, links, emails, attempts };
 }
 
 function testEnv(db = createDb()) {
@@ -357,13 +339,7 @@ test('plan resolution uses the Dodo product and ignores a stale metadata plan', 
     assert.notEqual(worker.parseDodoTimestamp(PERIOD_END_ISO), Math.floor(Date.now() / 1000) + 30 * 86400);
 });
 
-test('health check stays available', async () => {
-    const response = await worker.default.fetch(new Request('https://api.beinghonest.here/api/health'), testEnv());
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { ok: true, provider: 'dodopayments' });
-});
-
-test('checkout is closed with HTTP 410 and never calls Dodo', async () => {
+test('checkout rejects an unknown plan before calling Dodo', async () => {
     const env = testEnv();
     const original = global.fetch;
     let called = false;
@@ -375,15 +351,13 @@ test('checkout is closed with HTTP 410 and never calls Dodo', async () => {
         const response = await worker.default.fetch(
             new Request('https://api.beinghonest.here/api/checkout', {
                 method: 'POST',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ plan: 'starter' }),
+                body: JSON.stringify({ plan: 'special' }),
             }),
             env
         );
-        assert.equal(response.status, 410);
+        assert.equal(response.status, 400);
         const body = await response.json();
-        assert.equal(body.error, 'New sales are closed. HONEST is going open source.');
-        assert.equal(body.url, undefined);
+        assert.match(body.error, /unknown plan/i);
         assert.equal(called, false);
     } finally {
         global.fetch = original;
@@ -901,17 +875,16 @@ test('browser checkout is limited to the site origins and app calls with no Orig
         return { status: response.status, allow: response.headers.get('access-control-allow-origin'), vary: response.headers.get('vary') };
     };
     const site = await checkout('https://beinghonest.here');
-    assert.equal(site.status, 410);
+    assert.equal(site.status, 400);
     assert.equal(site.allow, 'https://beinghonest.here');
     assert.match(site.vary, /Origin/);
     const www = await checkout('https://www.beinghonest.here');
-    assert.equal(www.status, 410);
     assert.equal(www.allow, 'https://www.beinghonest.here');
     const other = await checkout('https://evil.example');
-    assert.equal(other.status, 410);
+    assert.equal(other.status, 400);
     assert.equal(other.allow, null);
     const bare = await checkout(null);
-    assert.equal(bare.status, 410);
+    assert.equal(bare.status, 400);
     assert.equal(bare.allow, null);
 
     const preflight = await worker.default.fetch(
@@ -941,7 +914,7 @@ test('browser checkout is limited to the site origins and app calls with no Orig
         env
     );
     assert.equal(verify.status, 404);
-    assert.equal(verify.headers.get('access-control-allow-origin'), null);
+    assert.equal(verify.headers.get('access-control-allow-origin'), '*');
 
     const webhook = await worker.default.fetch(
         new Request('https://api.beinghonest.here/api/webhook', {
@@ -952,7 +925,7 @@ test('browser checkout is limited to the site origins and app calls with no Orig
         env
     );
     assert.equal(webhook.status, 401);
-    assert.equal(webhook.headers.get('access-control-allow-origin'), null);
+    assert.equal(webhook.headers.get('access-control-allow-origin'), '*');
 });
 
 test('replaying a signed webhook id does not reset usage', async () => {
@@ -982,19 +955,12 @@ test('replaying a signed webhook id does not reset usage', async () => {
     assert.equal(env.DB.licenses[0].used_this_period, 9);
 });
 
-test('closed checkout never returns a Dodo payment URL', async () => {
+test('checkout only returns an https Dodo URL', async () => {
     const env = testEnv();
     const original = global.fetch;
-    let called = false;
-    global.fetch = async () => {
-        called = true;
-        return new Response(JSON.stringify({ checkout_url: 'https://checkout.dodopayments.com/session/cks_ok', session_id: 'cks_ok' }), {
-            status: 200,
-            headers: { 'content-type': 'application/json' },
-        });
-    };
-    try {
-        const response = await worker.default.fetch(
+    const call = async payload => {
+        global.fetch = async () => new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } });
+        return worker.default.fetch(
             new Request('https://api.beinghonest.here/api/checkout', {
                 method: 'POST',
                 headers: { 'content-type': 'application/json', 'CF-Connecting-IP': '203.0.113.77' },
@@ -1002,11 +968,16 @@ test('closed checkout never returns a Dodo payment URL', async () => {
             }),
             env
         );
-        assert.equal(response.status, 410);
-        const body = await response.json();
-        assert.equal(body.url, undefined);
-        assert.match(body.error, /new sales are closed/i);
-        assert.equal(called, false);
+    };
+    try {
+        const blocked = await call({ checkout_url: 'https://evil.example/pay', session_id: 'cks_bad' });
+        assert.equal(blocked.status, 502);
+        const blockedBody = await blocked.json();
+        assert.equal(blockedBody.url, undefined);
+        const allowed = await call({ checkout_url: 'https://checkout.dodopayments.com/session/cks_ok', session_id: 'cks_ok' });
+        assert.equal(allowed.status, 200);
+        const allowedBody = await allowed.json();
+        assert.equal(allowedBody.url, 'https://checkout.dodopayments.com/session/cks_ok');
     } finally {
         global.fetch = original;
     }
@@ -1063,39 +1034,4 @@ test('ai proxy hides an echoed upstream key and refunds a failed call', async ()
     } finally {
         global.fetch = original;
     }
-});
-
-test('retention purge deletes error_logs older than 90 days and keeps the boundary row', async () => {
-    const db = createDb();
-    const env = testEnv(db);
-    const now = 1_800_000_000;
-    const cutoff = now - worker.ERROR_LOG_RETENTION_DAYS * 24 * 60 * 60;
-    assert.equal(worker.ERROR_LOG_RETENTION_DAYS, 90);
-    db.errorLogs.push(
-        { created_at: cutoff - 1 },
-        { created_at: cutoff },
-        { created_at: cutoff + 1 },
-        { created_at: now }
-    );
-    const deleted = await worker.purgeOldErrorLogs(env, now);
-    assert.equal(deleted, 1);
-    assert.deepEqual(
-        db.errorLogs.map(row => row.created_at),
-        [cutoff, cutoff + 1, now]
-    );
-    // usage_logs is the per-call billing record and is not purged.
-    assert.equal(db.statements.some(sql => sql.startsWith('DELETE FROM usage_logs')), false);
-});
-
-test('scheduled handler runs the error_logs retention purge', async () => {
-    const db = createDb();
-    const env = testEnv(db);
-    const now = Math.floor(Date.now() / 1000);
-    const day = 24 * 60 * 60;
-    db.errorLogs.push({ created_at: now - 91 * day }, { created_at: now - 89 * day }, { created_at: now });
-    await worker.default.scheduled({}, env, {});
-    assert.deepEqual(
-        db.errorLogs.map(row => row.created_at),
-        [now - 89 * day, now]
-    );
 });

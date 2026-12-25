@@ -7,12 +7,12 @@ const assistantSource = fs.readFileSync(path.join(__dirname, '..', 'src', 'compo
 
 test('AssistantView action bar buttons support hover preview without focus-stealing clicks and sticky click defaults', () => {
     for (const action of ['autowrite', 'copy', 'teleprompter', 'shorter', 'bullets', 'simpler']) {
-        assert.ok(new RegExp(`_onActionHoverEnter\\(['"]${action}['"]\\)`).test(assistantSource), `Missing hover enter handler for ${action}`);
-        assert.ok(new RegExp(`_onActionHoverLeave\\(['"]${action}['"]\\)`).test(assistantSource), `Missing hover leave handler for ${action}`);
+        assert.ok(assistantSource.includes(`_onActionHoverEnter('${action}')`), `Missing hover enter handler for ${action}`);
+        assert.ok(assistantSource.includes(`_onActionHoverLeave('${action}')`), `Missing hover leave handler for ${action}`);
     }
 
     assert.ok(assistantSource.includes('_toggleLockedFormat('));
-    assert.ok(/updateConfig\(\s*['"]defaultAnswerFormat['"]/.test(assistantSource));
+    assert.ok(assistantSource.includes("updateConfig('defaultAnswerFormat'"));
     assert.ok(assistantSource.includes('_isTeleprompterVisible()'));
     assert.ok(assistantSource.includes('_formatAnswerPreview('));
     assert.ok(assistantSource.includes('_getDisplayedResponse()'));
