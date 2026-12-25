@@ -101,3 +101,4 @@ out/
 # Site generator scratch (the Pages output is docs/)
 site/public/
 __pycache__/
+.agents/
