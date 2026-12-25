@@ -4,13 +4,13 @@ import { unifiedPageStyles } from './sharedPageStyles.js';
 const SETTINGS_SECTIONS = [
     { id: 'general', label: 'General', subtitle: 'Audio capture, screenshot quality, and speech recognition language.' },
     { id: 'apikeys', label: 'API Keys', subtitle: 'Provider routing, personal API keys, and live Gemini audio.' },
-    { id: 'updates', label: 'App Updates', subtitle: 'Check your installed version and download the latest HONEST release.' },
     { id: 'appearance', label: 'Appearance', subtitle: 'Theme palette, overlay transparency, and response typography.' },
     { id: 'teleprompter', label: 'Teleprompter', subtitle: 'Right-to-left stage behavior, scroll pace, and reading size.' },
     { id: 'autowrite', label: 'Auto-Write', subtitle: 'Simulated typing cadence, content filtering, and launch delay.' },
     { id: 'hardware', label: 'Caps Lock LED', subtitle: 'Discreet keyboard LED signaling for MCQ answers.' },
     { id: 'shortcuts', label: 'Shortcuts', subtitle: 'Global hotkeys for stealth control, capture, and navigation.' },
     { id: 'privacy', label: 'Privacy & Data', subtitle: 'Reset preferences to defaults or wipe local storage.' },
+    { id: 'updates', label: 'App Updates', subtitle: 'Check your installed version and download the latest HONEST release.' },
 ];
 
 export class CustomizeView extends LitElement {
@@ -1290,6 +1290,8 @@ export class CustomizeView extends LitElement {
                 return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>`;
             case 'privacy':
                 return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`;
+            case 'updates':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
             default:
                 return '';
         }
