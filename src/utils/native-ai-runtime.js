@@ -156,8 +156,32 @@ async function installVerifiedFile({ url, destinationPath, sha256, executable, o
     return destinationPath;
 }
 
+function findExecutableOnPath(binaryName) {
+    const searchDirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
+    for (const dir of searchDirs) {
+        const candidate = path.join(dir, binaryName);
+        try {
+            fs.accessSync(candidate, fs.constants.X_OK);
+            return candidate;
+        } catch (_) {}
+    }
+    return null;
+}
+
 async function ensureNativeBinary(type, onProgress, signal) {
-    const release = getPlatformReleases()[type];
+    const platformReleases = BINARY_RELEASES[process.platform]?.[process.arch];
+    if (!platformReleases) {
+        const binaryName = type === 'whisper' ? 'whisper-server' : 'llama-server';
+        const systemBinary = findExecutableOnPath(binaryName);
+        if (systemBinary) {
+            return systemBinary;
+        }
+        throw new Error(
+            `Local AI on ${process.platform}/${process.arch} requires ${binaryName} on your PATH (install llama.cpp or use Cloud / API mode).`
+        );
+    }
+
+    const release = platformReleases[type];
     const destinationPath = path.join(getBinariesDirectory(), release.filename);
 
     return installVerifiedFile({

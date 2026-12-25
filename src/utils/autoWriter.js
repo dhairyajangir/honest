@@ -823,11 +823,11 @@ function executeLinuxScript(text, opts, onProgress = () => {}) {
     return new Promise(resolve => {
         const startDelaySec = (opts.startDelayMs || 500) / 1000;
 
-        const cmd = opts.mode === 'paste' ? 'xdotool' : 'xdotool';
+        const cmd = 'xdotool';
         const args =
             opts.mode === 'paste'
                 ? ['sleep', String(startDelaySec), 'key', 'ctrl+v']
-                : ['sleep', String(startDelaySec), 'type', '--delay', String(opts.delayMs || 110), text];
+                : ['sleep', String(startDelaySec), 'type', '--clearmodifiers', '--delay', String(opts.delayMs || 110), '--', text];
 
         const child = spawn(cmd, args);
         activeWriteProcess = child;

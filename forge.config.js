@@ -168,7 +168,7 @@ module.exports = {
                     name: 'honest',
                     productName: 'honest',
                     genericName: 'AI Assistant',
-                    description: 'honest - Real-time AI assistant for macOS',
+                    description: 'honest - Real-time open-source AI assistant',
                     categories: ['Development', 'Education'],
                     icon: 'src/assets/logo.png',
                 },

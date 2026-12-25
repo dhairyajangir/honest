@@ -7,7 +7,7 @@
 **Website:** https://beinghonest.here  
 **Support & Enterprise:** hello@beinghonest.here
 
-## Download (`v1.6.1` · Open Source MIT)
+## Download (`v1.6.2` · Open Source MIT)
 
 - **macOS Terminal Installer:**
   ```bash
@@ -17,10 +17,15 @@
   ```powershell
   irm https://beinghonest.here/install.ps1 | iex
   ```
-- **macOS (Apple Silicon, Signed & Notarized):** [honest-1.6.1-arm64.dmg](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.1/honest-1.6.1-arm64.dmg)
-- **Windows (x64 Installer):** [honest-1.6.1.Setup.exe](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.1/honest-1.6.1.Setup.exe)
+- **Linux Terminal Installer (`AppImage`):**
+  ```bash
+  curl -fsSL https://beinghonest.here/install-linux.sh | sh
+  ```
+- **macOS (Apple Silicon, Signed & Notarized):** [honest-1.6.2-arm64.dmg](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2-arm64.dmg)
+- **Windows (x64 Installer):** [honest-1.6.2.Setup.exe](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2.Setup.exe)
+- **Linux (x64 AppImage):** [honest-1.6.2-x64.AppImage](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2-x64.AppImage)
 - **Public Releases:** https://github.com/dhairyajangir/honest-releases/releases
-- **Changelog (`v0.0.1` → `v1.6.1`):** [CHANGELOG.md](./CHANGELOG.md)
+- **Changelog (`v0.0.1` → `v1.6.2`):** [CHANGELOG.md](./CHANGELOG.md)
 
 ## Bring Your Own Key (BYOK) & Local AI
 
@@ -39,10 +44,10 @@ HONEST is **100% free and open source (MIT License)** with **no subscriptions, n
 - **One-Click In-App Auto-Updater**: Top-left icon-only **Download Update** button (animates into a green checkmark when already up to date) plus **Settings → App Updates** via `https://beinghonest.here/latest.json`.
 - **Signed & Apple-Notarized macOS App**: Signed with `Developer ID Application` (`TeamIdentifier=9PPPUAUX9V`) and notarized/stapled by Apple so macOS opens cleanly without Gatekeeper warnings and preserves Screen Recording permissions across updates.
 - **Real-Time Fixed-Angle Teleprompter**: Scrolls answers **right-to-left (`←`)** in a top-aligned ticker window with Play/Pause, Speed (`0.75x`–`2.5x`), and Replay — keeping your gaze locked on one angle.
-- **Built-in Cross-Platform Vision OCR**: Extracts screen text natively via **macOS Vision** (`ocr-darwin`) and **Windows OCR** (`Windows.Media.Ocr`) on demand.
-- **Borderless Stealth Overlay**: Clean, low-contrast floating window hidden from the Dock, `Cmd+Tab`, Mission Control, and screen sharing, with OS-level renderer sandboxing.
+- **Built-in Cross-Platform Vision OCR**: Extracts screen text natively via **macOS Vision** (`ocr-darwin`), **Windows OCR** (`Windows.Media.Ocr`), and **Linux OCR** (`tesseract-ocr`) on demand.
+- **Borderless Stealth Overlay**: Clean, low-contrast floating window hidden from the Dock, `Cmd+Tab`, Mission Control, and screen sharing, with OS-level renderer sandboxing and Linux transparent-visuals support.
 - **Caps Lock LED Signaling (macOS & Windows)**: Pulses MCQ answers directly on your keyboard's Caps Lock LED (`A=1`, `B=2`, `C=3`, `D=4`, `E=5`, `5` long pulses on error) and restores the initial state.
-- **Focus-Safe Auto-Write (macOS & Windows)**: Types answers into the active field and **automatically pauses** if the cursor, focused field, mouse click, or active window changes.
+- **Focus-Safe Auto-Write (macOS, Windows & Linux)**: Types answers into the active field (`xdotool` on Linux X11) and **automatically pauses** if the cursor, focused field, mouse click, or active window changes.
 
 ---
 

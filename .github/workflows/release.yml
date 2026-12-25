@@ -24,6 +24,8 @@ jobs:
             platform: darwin
           - os: windows-latest
             platform: win32
+          - os: ubuntu-latest
+            platform: linux
 
     runs-on: ${{ matrix.os }}
 
@@ -92,6 +94,7 @@ jobs:
       - name: Build installers
         env:
           WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+          APPIMAGE_EXTRACT_AND_RUN: '1'
         run: npm run make
 
       - name: Reject builds that contain API keys
@@ -104,6 +107,8 @@ jobs:
           mkdir -p release-assets
           if [ "${{ matrix.platform }}" = "darwin" ]; then
             find out/make -type f \( -name "*.dmg" -o -name "*.zip" \) -exec cp {} release-assets/ \;
+          elif [ "${{ matrix.platform }}" = "linux" ]; then
+            find out/make -type f \( -name "*.AppImage" -o -name "*.deb" -o -name "*.zip" \) -exec cp {} release-assets/ \;
           else
             find out/make -type f \( -name "*Setup.exe" -o -name "*.exe" -o -name "*.zip" \) -exec cp {} release-assets/ \;
           fi
@@ -149,7 +154,7 @@ jobs:
         run: |
           TAG="${{ github.event.inputs.tag || github.ref_name }}"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "HONEST $TAG" --notes "Release $TAG for macOS and Windows." || true
+            gh release create "$TAG" --title "HONEST $TAG" --notes "Release $TAG for macOS, Windows, and Linux." || true
           fi
           for attempt in 1 2 3; do
             if gh release upload "$TAG" release-assets/* --clobber; then

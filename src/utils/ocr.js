@@ -62,6 +62,8 @@ async function extractTextFromImages(images) {
             '-File', resolveRunnableWinOcrScript(bundledScript),
         ];
         spawnOpts = { windowsHide: true, detached: false, stdio: ['ignore', 'pipe', 'pipe'] };
+    } else if (process.platform === 'linux') {
+        command = 'tesseract';
     } else {
         return { success: false, error: `Local Vision OCR is not supported on ${process.platform}` };
     }
@@ -80,6 +82,43 @@ async function extractTextFromImages(images) {
             const filePath = path.join(tempDir, `screen_${i}.jpg`);
             fs.writeFileSync(filePath, Buffer.from(cleanB64, 'base64'));
             tempFiles.push(filePath);
+        }
+
+        if (process.platform === 'linux') {
+            const chunks = [];
+            for (const filePath of tempFiles) {
+                const res = await new Promise(resolve => {
+                    let stdout = '';
+                    let stderr = '';
+                    const child = spawn(command, [filePath, 'stdout', '--psm', '6'], spawnOpts);
+                    child.stdout.on('data', chunk => {
+                        stdout += chunk.toString();
+                    });
+                    child.stderr.on('data', chunk => {
+                        stderr += chunk.toString();
+                    });
+                    child.on('error', err => {
+                        resolve({
+                            success: false,
+                            error:
+                                err.code === 'ENOENT'
+                                    ? 'Local OCR on Linux requires tesseract-ocr (e.g. sudo apt install tesseract-ocr).'
+                                    : err.message,
+                        });
+                    });
+                    child.on('close', code => {
+                        if (code === 0) {
+                            resolve({ success: true, text: stdout.trim() });
+                        } else {
+                            resolve({ success: false, error: stderr.trim() || `tesseract failed with code ${code}` });
+                        }
+                    });
+                });
+                if (!res.success) return res;
+                if (res.text) chunks.push(res.text);
+            }
+            const combined = chunks.join('\n').trim();
+            return combined ? { success: true, text: combined } : { success: false, error: 'No readable text found on screen' };
         }
 
         return await new Promise(resolve => {

@@ -1,8 +1,8 @@
 {
     "name": "honest",
     "productName": "honest",
-    "version": "1.6.1",
-    "description": "honest - Real-time open-source AI assistant for macOS and Windows",
+    "version": "1.6.2",
+    "description": "honest - Real-time open-source AI assistant for macOS, Windows, and Linux",
     "main": "src/index.js",
     "scripts": {
         "start": "electron-forge start",

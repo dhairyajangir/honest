@@ -163,7 +163,13 @@ async function checkForUpdate(currentVersion, { platform = process.platform, arc
                         url: `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/v${latestVersion}/honest-${latestVersion}-${arch}.dmg`,
                         size: 0,
                     }
-                  : null;
+                  : platform === 'linux'
+                    ? {
+                          name: `honest-${latestVersion}-${arch === 'arm64' ? 'arm64' : 'x64'}.AppImage`,
+                          url: `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/v${latestVersion}/honest-${latestVersion}-${arch === 'arm64' ? 'arm64' : 'x64'}.AppImage`,
+                          size: 0,
+                      }
+                    : null;
 
         return {
             success: true,
@@ -345,6 +351,34 @@ function launchInstallerAndQuit({ app, shell, downloadedPath, platform = process
         child.unref();
         setTimeout(() => app.quit(), 150);
         return { success: true, mode: 'darwin-dmg-replace' };
+    }
+
+    if (platform === 'linux') {
+        try {
+            fs.chmodSync(downloadedPath, 0o755);
+        } catch (_) {}
+        const currentAppImage = process.env.APPIMAGE;
+        if (currentAppImage && fs.existsSync(currentAppImage)) {
+            const shPath = path.join(os.tmpdir(), `honest-update-${Date.now()}.sh`);
+            const escapedSrc = downloadedPath.replace(/'/g, "'\\''");
+            const escapedDst = currentAppImage.replace(/'/g, "'\\''");
+            const script = [
+                '#!/bin/sh',
+                `while kill -0 ${process.pid} 2>/dev/null; do sleep 0.2; done`,
+                `cp -f '${escapedSrc}' '${escapedDst}' && chmod +x '${escapedDst}' && rm -f '${escapedSrc}'`,
+                `'${escapedDst}' >/dev/null 2>&1 &`,
+                'rm -f "$0"',
+            ].join('\n');
+            fs.writeFileSync(shPath, script, { mode: 0o755 });
+            const child = spawn('/bin/sh', [shPath], { detached: true, stdio: 'ignore' });
+            child.unref();
+            setTimeout(() => app.quit(), 150);
+            return { success: true, mode: 'linux-appimage-replace' };
+        }
+        if (shell) {
+            shell.showItemInFolder(downloadedPath);
+        }
+        return { success: true, mode: 'linux-appimage-downloaded' };
     }
 
     if (shell) {

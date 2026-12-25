@@ -1,17 +1,26 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.6.1`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.6.2`).
 
-### Release Comparison (`v1.5.14` → `v1.6.1`)
+### Release Comparison (`v1.6.0` → `v1.6.2`)
 
-| Area | `v1.5.14` | `v1.6.0` (Open Source) | `v1.6.1` (Latest) |
+| Area | `v1.6.0` (Open Source) | `v1.6.1` | `v1.6.2` (Latest) |
 |---|---|---|---|
-| **License & Pricing** | Proprietary (License-gated) | **MIT Open Source (Free, no paywall)** | Same as `v1.6.0` |
-| **AI Routing & Local AI** | Server DeepSeek only | BYOK + Local AI restored | **Fixed Local AI binary URL + optional `mmproj` OCR fallback** |
-| **AI Customization** | Basic custom prompt | Same | **Redesigned 2-column UI + Local Resume, Study Notes, Playbooks, Profile Sync** |
-| **Privacy & Stability** | Sandbox + 0o600 storage | Same | **Zero background telemetry, opt-in crash reporter, permission lockdown, renderer self-heal** |
+| **Platforms** | macOS + Windows | macOS + Windows | **macOS + Windows + Linux (`x64 AppImage`)** |
+| **Capture & OCR** | macOS Vision + Windows OCR | Same | **+ Linux Wayland/X11 capture fallbacks & `tesseract-ocr`** |
+| **Auto-Update** | macOS DMG + Windows Setup | Icon-only + green check | **+ Linux AppImage in-place self-update** |
+| **AI & Local AI** | BYOK + Local AI restored | Fixed Local AI + Profile-Adaptive Customization | **+ Linux `PATH` `llama-server` / `whisper-server` support** |
 
 ---
+
+## [v1.6.2](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.6.2) — Full Linux Support (`AppImage`), Wayland/X11 Capture, `tesseract` OCR & Updater
+
+- **Official Linux Release (`x64 AppImage`):** Added `ubuntu-latest` to the automated release matrix producing `honest-1.6.2-x64.AppImage`, plus `https://beinghonest.here/install-linux.sh` (installs to `~/.local/bin/honest` with a desktop entry) and Linux download/CLI support across `beinghonest.here`.
+- **Linux Screen Capture (X11 & Wayland):** Added `enable-transparent-visuals` on Linux and automatic fallback from Electron `desktopCapturer` to `grim` (Wayland), `gnome-screenshot`, `spectacle`, `scrot`, `maim`, and ImageMagick `import`.
+- **Linux Local OCR & Auto-Write:** Added `tesseract-ocr` support in `src/utils/ocr.js`, hardened `xdotool` typing with `--clearmodifiers --` in `src/utils/autoWriter.js`, and added `PATH` resolution for `llama-server` / `whisper-server` on Linux in `src/utils/native-ai-runtime.js`.
+- **Linux In-App Auto-Updater:** Added `.AppImage` fallback asset resolution and automatic in-place AppImage replacement & relaunch (`process.env.APPIMAGE`) in `src/utils/updater.js`.
+
+**Compare:** [`v1.6.1...v1.6.2`](https://github.com/dhairyajangir/honest-releases/compare/v1.6.1...v1.6.2)
 
 ## [v1.6.1](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.6.1) — Local AI Fix, Profile-Adaptive Customization, Privacy Hardening & UI Polish
 

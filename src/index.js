@@ -14,6 +14,9 @@ app.commandLine.appendSwitch('enable-features', 'WebRtcAllowDXGIScreenCapturer')
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
+if (process.platform === 'linux') {
+    app.commandLine.appendSwitch('enable-transparent-visuals');
+}
 // Only one instance should own the global shortcuts and the audio device.
 if (!app.requestSingleInstanceLock()) {
     app.quit();
@@ -314,6 +317,47 @@ function setupGeneralIpcHandlers() {
             } catch (capErr) {
                 console.warn('desktopCapturer failed:', capErr.message);
                 reportError({ source: 'capture:desktopCapturer', error: capErr });
+            }
+
+            // On Linux (Wayland/X11), fall back to native screenshot utilities if desktopCapturer returned empty
+            if (process.platform === 'linux') {
+                const tmpShot = path.join(os.tmpdir(), `honest-shot-${Date.now()}.png`);
+                const linuxTools = [
+                    ['grim', [tmpShot]],
+                    ['gnome-screenshot', ['-f', tmpShot]],
+                    ['spectacle', ['-b', '-n', '-o', tmpShot]],
+                    ['scrot', [tmpShot]],
+                    ['maim', [tmpShot]],
+                    ['import', ['-window', 'root', tmpShot]],
+                ];
+                try {
+                    for (const [cmd, args] of linuxTools) {
+                        const ok = await new Promise(resolve => {
+                            execFile(cmd, args, { timeout: 8000 }, err => resolve(!err && fs.existsSync(tmpShot)));
+                        });
+                        if (ok) {
+                            let img = nativeImage.createFromPath(tmpShot);
+                            if (!img.isEmpty()) {
+                                const sz = img.getSize();
+                                if (sz.width > destWidth) {
+                                    img = img.resize({ width: destWidth });
+                                }
+                                const base64Image = img.toJPEG(qualityScale).toString('base64');
+                                if (base64Image) {
+                                    return { success: true, base64Data: base64Image, width: destWidth, height: destHeight };
+                                }
+                            }
+                        }
+                    }
+                } finally {
+                    try {
+                        if (fs.existsSync(tmpShot)) fs.unlinkSync(tmpShot);
+                    } catch (_) {}
+                }
+                return {
+                    success: false,
+                    error: 'Could not capture screen on Linux. Install grim (Wayland) or scrot / gnome-screenshot (X11), or allow Screen Sharing portal access.',
+                };
             }
 
             reportError({ source: 'capture:empty', message: 'Screenshot capture returned an empty image.' });
