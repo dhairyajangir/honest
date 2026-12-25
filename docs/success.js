@@ -17,7 +17,7 @@
       keyEl.textContent = message || 'Payment failed. Please try again.';
       metaEl.textContent = 'Need help? Email hello@beinghonest.here';
       actionLink.textContent = 'Try again';
-      actionLink.href = '/#pricing';
+      actionLink.href = '/#download';
     }
 
     function showSuccess(data) {
