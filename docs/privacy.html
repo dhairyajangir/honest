@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy Policy | HONEST</title>
-<meta name="description" content="How HONEST handles your data: on-demand screenshots, local settings, billing records and website analytics.">
+<meta name="description" content="How HONEST handles your data: on-demand screenshots, local 0o600 settings, meeting notes, zero cookies, and opt-in diagnostics.">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="theme-color" content="#090909">
 <link rel="canonical" href="https://beinghonest.here/privacy">
@@ -13,14 +13,14 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://beinghonest.here/privacy">
 <meta property="og:title" content="Privacy Policy | HONEST">
-<meta property="og:description" content="How HONEST handles your data: on-demand screenshots, local settings, billing records and website analytics.">
+<meta property="og:description" content="How HONEST handles your data: on-demand screenshots, local 0o600 settings, meeting notes, zero cookies, and opt-in diagnostics.">
 <meta property="og:image" content="https://beinghonest.here/assets/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="HONEST, an AI meeting copilot and teleprompter for macOS, Windows, and Linux">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Privacy Policy | HONEST">
-<meta name="twitter:description" content="How HONEST handles your data: on-demand screenshots, local settings, billing records and website analytics.">
+<meta name="twitter:description" content="How HONEST handles your data: on-demand screenshots, local 0o600 settings, meeting notes, zero cookies, and opt-in diagnostics.">
 <meta name="twitter:image" content="https://beinghonest.here/assets/og-card.png">
 <meta name="twitter:image:alt" content="HONEST, an AI meeting copilot and teleprompter for macOS, Windows, and Linux">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -48,27 +48,27 @@
     <h1>Privacy Policy</h1>
     <p class="legal-updated">Effective December 25, 2026</p>
 
-    <h2>1. Overview &amp; Data Minimization</h2>
-    <p>HONEST (<strong>beinghonest.here</strong>) is free, open-source desktop software (MIT License). Your API keys, preferences, and local session history stay locally in your operating system's application data directory (encrypted via your OS keychain when available).</p>
+    <h2>1. Overview &amp; Local Storage (`0o600`)</h2>
+    <p>HONEST (<strong>beinghonest.here</strong>) is free, open-source desktop software (MIT License) for macOS, Windows, and Linux. Your API keys, customization profiles (resumes, study notes, sales playbooks), conversation history, and meeting notes stay locally in your operating system's application data directory with <code>0o600</code> file permissions (and OS keychain encryption when available).</p>
 
     <h2>2. Bring Your Own Key (BYOK) &amp; Local AI</h2>
-    <p>HONEST has no subscriptions, billing accounts, or license keys. When you use Cloud / API providers (Google Gemini, Groq, OpenRouter, DeepSeek, xAI, OpenAI), requests go directly from your machine to your chosen provider using your own API key. In Local AI mode, inference runs offline on your hardware.</p>
+    <p>HONEST has no subscriptions, billing accounts, or license keys. When you use Cloud / API providers (Google Gemini, Groq, OpenRouter, DeepSeek, xAI, OpenAI), requests go directly from your machine to your chosen provider using your own API key. In Local AI mode, inference runs offline on your hardware via <code>llama-server</code>.</p>
 
     <h2>3. On-Demand Screenshots, OCR &amp; AI Processing</h2>
-    <p>HONEST does not perform continuous background screen recording, and this version does not turn on the microphone. Screen captures occur strictly when you explicitly trigger a screenshot shortcut (such as <code>Cmd + Enter</code>). Text extraction (OCR) runs locally on your device, and only the prompt or image you submit is sent directly to your configured provider (or handled locally).</p>
+    <p>HONEST does not perform continuous background screen recording, and this version does not turn on the microphone. Screen captures occur strictly when you explicitly trigger a screenshot shortcut (such as <code>Cmd + Enter</code> or <code>Ctrl + Enter</code>). Text extraction (OCR) runs locally on your device, and only the prompt or image you submit is sent directly to your configured provider (or handled locally).</p>
     <p>A screenshot can include messages, documents, or other information belonging to someone else. HONEST does not notify those people. Do not capture a screen unless you are allowed to share what is on it, and do not use the overlay to hide assistance where a meeting, interview, exam, or proctoring rule forbids it. The overlay is omitted from many screen-share captures by the operating system.</p>
 
-    <h2>4. Diagnostic Logs</h2>
-    <p>If the desktop app encounters an error, local error details are written to your device's local log directory with API keys stripped. HONEST does not sell your prompts, screen content, or diagnostics.</p>
+    <h2>4. Diagnostic Logs &amp; Opt-In Crash Reporting</h2>
+    <p>HONEST performs <strong>zero silent background telemetry</strong>. If an error occurs, sanitized diagnostic details (with API keys stripped) are written locally to <code>errors.log</code> (<code>0o600</code>). Crash or error logs are only sent if you explicitly click <strong>Send Report</strong> in a crash dialog or use <strong>Help → Report Error &amp; Logs</strong>.</p>
 
-    <h2>5. Website Analytics</h2>
-    <p><code>beinghonest.here</code> uses cookieless, privacy-preserving <strong>Cloudflare Web Analytics</strong> to measure aggregate page views, referrers, device types, and performance without cross-site tracking cookies or personal fingerprinting.</p>
+    <h2>5. Cookies &amp; Website Analytics</h2>
+    <p><code>beinghonest.here</code> sets <strong>no advertising, tracking, or third-party cookies</strong>. Website traffic is measured using cookieless, privacy-preserving <strong>Cloudflare Web Analytics</strong> for aggregate page views, referrers, and performance without cross-site tracking or personal fingerprinting. The desktop app stores preferences locally in your OS config directory rather than browser tracking cookies.</p>
 
     <h2>6. On-Device Text Recognition (OCR)</h2>
-    <p>When extracting screen text via local macOS Apple Vision or Windows OCR, image recognition runs locally on your hardware.</p>
+    <p>When extracting screen text via local macOS Apple Vision, Windows OCR (<code>Windows.Media.Ocr</code>), or Linux <code>tesseract-ocr</code>, image recognition runs locally on your hardware.</p>
 
     <h2>7. Data Retention &amp; Deletion</h2>
-    <p>You can permanently wipe all locally stored keys, settings, and conversation history at any time using the Emergency Erase shortcut (<code>Cmd + Shift + E</code> on macOS, <code>Ctrl + Shift + E</code> on Windows). Questions: <a href="mailto:hello@beinghonest.here" style="text-decoration:underline;">hello@beinghonest.here</a>.</p>
+    <p>You can permanently wipe all locally stored keys, customization documents, settings, meeting notes, and conversation history at any time using the Emergency Erase shortcut (<code>Cmd + Shift + E</code> on macOS, <code>Ctrl + Shift + E</code> on Windows &amp; Linux). Questions: <a href="mailto:hello@beinghonest.here" style="text-decoration:underline;">hello@beinghonest.here</a>.</p>
   </main>
 <footer id="about">
   
