@@ -1,17 +1,29 @@
 # Changelog
 
-All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.6.0`).
+All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.6.1`).
 
-### Release Comparison (`v1.5.13` → `v1.6.0`)
+### Release Comparison (`v1.5.14` → `v1.6.1`)
 
-| Area | `v1.5.13` | `v1.5.14` | `v1.6.0` (Latest · Open Source) |
+| Area | `v1.5.14` | `v1.6.0` (Open Source) | `v1.6.1` (Latest) |
 |---|---|---|---|
-| **License & Pricing** | Proprietary (License-gated) | Proprietary (License-gated) | **MIT Open Source (Free, no paywall)** |
-| **AI Routing & Keys** | Server-bundled DeepSeek only | Server-bundled DeepSeek only | **BYOK (Gemini, Groq, OpenRouter, DeepSeek, xAI, OpenAI) + Local AI** |
-| **Capture & Permissions** | Whole-screen silent `-x` capture + Developer ID signed | Whole-screen `-x` capture + Apple-Notarized DMG | Same as `v1.5.14` |
-| **Action Bar & Focus** | Click-only action buttons | Zero-click Hover Preview + Click-to-Lock Default | Same as `v1.5.14` |
+| **License & Pricing** | Proprietary (License-gated) | **MIT Open Source (Free, no paywall)** | Same as `v1.6.0` |
+| **AI Routing & Local AI** | Server DeepSeek only | BYOK + Local AI restored | **Fixed Local AI binary URL + optional `mmproj` OCR fallback** |
+| **AI Customization** | Basic custom prompt | Same | **Redesigned 2-column UI + Local Resume, Study Notes, Playbooks, Profile Sync** |
+| **Privacy & Stability** | Sandbox + 0o600 storage | Same | **Zero background telemetry, opt-in crash reporter, permission lockdown, renderer self-heal** |
 
 ---
+
+## [v1.6.1](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.6.1) — Local AI Fix, Profile-Adaptive Customization, Privacy Hardening & UI Polish
+
+- **Local AI Fixed End-to-End:** Restored the `llama-server` / `whisper-server` runtime download URL (`RELEASE_BASE_URL`) with SHA-256 verification, and made vision projectors (`mmproj`) optional with automatic on-device OCR fallback (`ocr.extractTextFromImages`) so both vision and text-only GGUF models work offline.
+- **Redesigned Profile-Adaptive AI Customization (100% Local `0o600`):** Matched the Settings 2-column rail & palette in `AICustomizeView`, synced Home **Session Mode** directly with **Active Profile**, and added profile-specific controls + local `.txt`/`.md` document import:
+  - **Job / Coding Interview:** Target Role, Experience Level / Coding Constraints, Preferred Coding Language, **My Resume / Background** (`Include in AI` toggle), and **STAR Method** tone.
+  - **Exam / Versatile Master:** Subject / Course, Exam Answer Format (`Auto`, `MCQ + 1-Line Reason`, `Strict MCQ`, `Subjective`, `Numerical`), and **Study Notes / Formula Sheet**.
+  - **Sales / Meeting / Presentation / Negotiation:** Product / Buyer / Playbook or Topic / Audience / Talking Points.
+- **Privacy & Crash Resilience:** Disabled silent remote error telemetry (local `0o600` `errors.log` only), added Chromium `setPermissionRequestHandler` / `setPermissionCheckHandler` lockdown, tightened CSP (`object-src 'none'; frame-src 'none'`), added `8s` `screencapture` timeout, added automatic `render-process-gone` recovery, and added an **opt-in crash report dialog** + **Report Error & Logs** button in HelpView.
+- **UI Polish:** Fixed the top-left GitHub icon click handler (`handleExternalLinkClick`), made the top-left update button icon-only with an animated green checkmark when already up to date, added the **App Updates** icon at the bottom of Settings, and removed duplicate App Updates from HelpView.
+
+**Compare:** [`v1.6.0...v1.6.1`](https://github.com/dhairyajangir/honest-releases/compare/v1.6.0...v1.6.1)
 
 ## [v1.6.0](https://github.com/dhairyajangir/honest-releases/releases/tag/v1.6.0) — Open-Source Release (MIT), BYOK & All AI Providers Restored
 

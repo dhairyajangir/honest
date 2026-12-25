@@ -7,7 +7,7 @@
 **Website:** https://beinghonest.here  
 **Support & Enterprise:** hello@beinghonest.here
 
-## Download (`v1.6.0` · Open Source MIT)
+## Download (`v1.6.1` · Open Source MIT)
 
 - **macOS Terminal Installer:**
   ```bash
@@ -17,10 +17,10 @@
   ```powershell
   irm https://beinghonest.here/install.ps1 | iex
   ```
-- **macOS (Apple Silicon, Signed & Notarized):** [honest-1.6.0-arm64.dmg](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.0/honest-1.6.0-arm64.dmg)
-- **Windows (x64 Installer):** [honest-1.6.0.Setup.exe](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.0/honest-1.6.0.Setup.exe)
+- **macOS (Apple Silicon, Signed & Notarized):** [honest-1.6.1-arm64.dmg](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.1/honest-1.6.1-arm64.dmg)
+- **Windows (x64 Installer):** [honest-1.6.1.Setup.exe](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.1/honest-1.6.1.Setup.exe)
 - **Public Releases:** https://github.com/dhairyajangir/honest-releases/releases
-- **Changelog (`v0.0.1` → `v1.6.0`):** [CHANGELOG.md](./CHANGELOG.md)
+- **Changelog (`v0.0.1` → `v1.6.1`):** [CHANGELOG.md](./CHANGELOG.md)
 
 ## Bring Your Own Key (BYOK) & Local AI
 
@@ -33,8 +33,10 @@ HONEST is **100% free and open source (MIT License)** with **no subscriptions, n
 
 - **Full-Screen Screenshot-Only Mode**: No continuous capture and no microphone/audio capture (`SystemAudioDump` removed) — HONEST captures the active display silently on demand when you press `Cmd + Enter` (`Ctrl + Enter`).
 - **Zero-Click Hover Preview & Sticky Action Defaults**: Hover `Teleprompter`, `Shorter`, `Bullets`, `Simpler`, `Copy`, or `Auto-Write` (`600ms`) to preview/act without clicking or stealing OS focus from active windows; click any view button to lock it as your sticky default.
-- **All AI Providers & BYOK Restored**: Full **Cloud / API** & **Local AI** mode switching, multi-key Gemini rotation, Groq, OpenRouter, DeepSeek, xAI, and OpenAI right in **Settings → API Keys**.
-- **One-Click In-App Auto-Updater (`Download Update`)**: Check and install the latest release directly from the top-left **Download Update** button or **Settings → App Updates** via `https://beinghonest.here/latest.json`.
+- **Profile-Adaptive AI Customization (100% Local `0o600`)**: Dedicated left-rail customization UI synced with Home **Session Mode** — attach your **Resume** + Target Role + STAR Method for interviews, **Study Notes / Formula Sheets** + Subject + Exam Format for exams, **Sales Playbooks** for calls, or **Talking Points** for meetings/presentations/negotiations (with `.txt`/`.md` import & `Include in AI` toggles).
+- **All AI Providers, BYOK & Local AI**: Full **Cloud / API** (multi-key Gemini rotation, Groq, OpenRouter, DeepSeek, xAI, OpenAI) and **Local AI** (`llama-server` + Hugging Face GGUF models with optional `mmproj` & on-device OCR fallback).
+- **Privacy & Crash Protection**: Zero background telemetry (logs stay in local `0o600` `errors.log`), opt-in crash/error report popup & **Report Error & Logs** in Help, Chromium session permission lockdown, strict CSP, `8s` screencapture timeout, and automatic renderer crash recovery.
+- **One-Click In-App Auto-Updater**: Top-left icon-only **Download Update** button (animates into a green checkmark when already up to date) plus **Settings → App Updates** via `https://beinghonest.here/latest.json`.
 - **Signed & Apple-Notarized macOS App**: Signed with `Developer ID Application` (`TeamIdentifier=9PPPUAUX9V`) and notarized/stapled by Apple so macOS opens cleanly without Gatekeeper warnings and preserves Screen Recording permissions across updates.
 - **Real-Time Fixed-Angle Teleprompter**: Scrolls answers **right-to-left (`←`)** in a top-aligned ticker window with Play/Pause, Speed (`0.75x`–`2.5x`), and Replay — keeping your gaze locked on one angle.
 - **Built-in Cross-Platform Vision OCR**: Extracts screen text natively via **macOS Vision** (`ocr-darwin`) and **Windows OCR** (`Windows.Media.Ocr`) on demand.

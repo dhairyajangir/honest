@@ -683,7 +683,7 @@ function getEffectiveSystemPrompt() {
             const { getPreferences } = require('../storage');
             const prefs = getPreferences();
             profile = prefs.selectedProfile || currentProfile || 'exam';
-            const composedContext = composeUserContext(prefs, prefs.customPrompt || '');
+            const composedContext = composeUserContext(prefs, prefs.customPrompt || '', profile);
             const googleSearchEnabled = prefs.googleSearchEnabled === true;
             basePrompt = getSystemPrompt(profile, composedContext, googleSearchEnabled);
         } catch (_) {
@@ -1390,7 +1390,7 @@ async function initializeGeminiSession(
     const enabledTools = await getEnabledTools();
     const googleSearchEnabled = enabledTools.some(tool => tool.googleSearch);
 
-    const composedContext = composeUserContext(getPreferences(), customPrompt);
+    const composedContext = composeUserContext(getPreferences(), customPrompt, profile);
     const systemPrompt = getSystemPrompt(profile, composedContext, googleSearchEnabled);
     currentSystemPrompt = systemPrompt; // Store for Groq
 
