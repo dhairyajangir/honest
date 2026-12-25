@@ -42,6 +42,13 @@ const DEFAULT_CREDENTIALS = {
 
 const DEFAULT_PREFERENCES = {
     customPrompt: '',
+    userResume: '',
+    includeResumeInAi: true,
+    targetRole: '',
+    experienceLevel: 'auto',
+    responseTone: 'natural',
+    responseLength: 'balanced',
+    preferredLanguage: '',
     providerMode: 'byok',
     selectedProfile: 'exam',
     selectedLanguage: 'en-US',

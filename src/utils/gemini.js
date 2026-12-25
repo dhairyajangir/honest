@@ -53,7 +53,7 @@ function getAiClient(apiKey, options = {}) {
 function saveDebugAudio(...args) {
     return require('../audioUtils').saveDebugAudio(...args);
 }
-const { getSystemPrompt } = require('./prompts');
+const { getSystemPrompt, composeUserContext } = require('./prompts');
 const { buildQuestionPrompt, normalizeImagePayload, QUESTION_TYPES } = require('./questionHandler');
 const {
     getAvailableModel,
@@ -683,9 +683,9 @@ function getEffectiveSystemPrompt() {
             const { getPreferences } = require('../storage');
             const prefs = getPreferences();
             profile = prefs.selectedProfile || currentProfile || 'exam';
-            const customPrompt = (prefs.customPrompt || '').trim();
+            const composedContext = composeUserContext(prefs, prefs.customPrompt || '');
             const googleSearchEnabled = prefs.googleSearchEnabled === true;
-            basePrompt = getSystemPrompt(profile, customPrompt, googleSearchEnabled);
+            basePrompt = getSystemPrompt(profile, composedContext, googleSearchEnabled);
         } catch (_) {
             basePrompt =
                 'You are an ultra-fast assessment solver. Rules:\n1. For MCQs, state only the correct option on line 1 immediately.\n2. For Subjective, give concise, on-point answers.\n3. For Coding, provide the most optimized answer shown on screen.\nZero fluff, zero pleasantries.';
@@ -1390,7 +1390,8 @@ async function initializeGeminiSession(
     const enabledTools = await getEnabledTools();
     const googleSearchEnabled = enabledTools.some(tool => tool.googleSearch);
 
-    const systemPrompt = getSystemPrompt(profile, customPrompt, googleSearchEnabled);
+    const composedContext = composeUserContext(getPreferences(), customPrompt);
+    const systemPrompt = getSystemPrompt(profile, composedContext, googleSearchEnabled);
     currentSystemPrompt = systemPrompt; // Store for Groq
 
     // Initialize new conversation session only on first connect

@@ -324,6 +324,51 @@ function buildSystemPrompt(promptParts, customPrompt = '', googleSearchEnabled =
     return sections.join('');
 }
 
+function composeUserContext(prefs = {}, customPromptOverride = '') {
+    const sections = [];
+    const targetRole = (prefs.targetRole || '').trim();
+    const exp = (prefs.experienceLevel || '').trim();
+    const tone = (prefs.responseTone || '').trim();
+    const length = (prefs.responseLength || '').trim();
+    const codingLang = (prefs.preferredLanguage || '').trim();
+    const includeResume = prefs.includeResumeInAi !== false;
+    const resume = includeResume ? (prefs.userResume || '').trim() : '';
+    const custom = (customPromptOverride || prefs.customPrompt || '').trim();
+
+    if (targetRole) sections.push(`Target Role & Company: ${targetRole}`);
+    if (exp && exp !== 'auto') {
+        const expLabels = { entry: 'Entry / Junior', mid: 'Mid-Level', senior: 'Senior', staff: 'Staff / Principal / Lead' };
+        sections.push(`Candidate Level: ${expLabels[exp] || exp}`);
+    }
+    if (tone && tone !== 'natural') {
+        const toneLabels = {
+            star: 'Use the STAR method (Situation, Task, Action, Result) for behavioral questions, anchored in the candidate resume.',
+            concise: 'Keep answers ultra-concise and scannable with minimal filler.',
+            technical: 'Use deep, rigorous technical terminology and architecture trade-offs.',
+        };
+        sections.push(`Answer Style: ${toneLabels[tone] || tone}`);
+    }
+    if (length && length !== 'balanced') {
+        const lenLabels = {
+            short: 'Keep responses brief (2-4 crisp sentences or short bullets).',
+            detailed: 'Provide thorough, well-structured detail with concrete examples.',
+        };
+        sections.push(`Response Length: ${lenLabels[length] || length}`);
+    }
+    if (codingLang) {
+        sections.push(`Preferred Coding Language: ${codingLang} (use this unless the question specifies another language).`);
+    }
+    if (resume) {
+        sections.push(
+            `Candidate Resume / Background (refer directly to these real projects, skills, and metrics; never invent unstated experience):\n${resume}`
+        );
+    }
+    if (custom) {
+        sections.push(`Additional Custom Instructions:\n${custom}`);
+    }
+    return sections.join('\n\n');
+}
+
 function getSystemPrompt(profile, customPrompt = '', googleSearchEnabled = true) {
     const promptParts = profilePrompts[profile] || profilePrompts.interview;
     return buildSystemPrompt(promptParts, customPrompt, googleSearchEnabled);
@@ -331,5 +376,6 @@ function getSystemPrompt(profile, customPrompt = '', googleSearchEnabled = true)
 
 module.exports = {
     profilePrompts,
+    composeUserContext,
     getSystemPrompt,
 };

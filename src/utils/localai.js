@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
-const { getSystemPrompt } = require('./prompts');
+const { getSystemPrompt, composeUserContext } = require('./prompts');
+const { getPreferences } = require('../storage');
 const { sendToRenderer, initializeNewSession, saveConversationTurn } = require('./gemini');
 const {
     ensureNativeBinary,
@@ -443,7 +444,8 @@ async function initializeLocalSession(model, whisperModel, profile, customPrompt
         closeLocalSession();
         initializationController = new AbortController();
         llamaCacheSnapshot = getDirectoryEntries(path.join(getModelsDirectory(), 'llama'));
-        currentSystemPrompt = getSystemPrompt(profile, customPrompt, false);
+        const composedContext = composeUserContext(getPreferences(), customPrompt);
+        currentSystemPrompt = getSystemPrompt(profile, composedContext, false);
         llamaModel = model;
 
         const nativeFiles = await prepareNativeFiles(model, whisperModel, initializationController.signal);

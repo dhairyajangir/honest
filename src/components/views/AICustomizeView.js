@@ -7,53 +7,86 @@ export class AICustomizeView extends LitElement {
         css`
             .unified-page {
                 height: 100%;
+                overflow-y: auto;
             }
             .unified-wrap {
-                height: 100%;
+                gap: 14px;
+                padding-bottom: 24px;
             }
             section.surface {
-                flex: 1;
                 display: flex;
                 flex-direction: column;
                 padding: 0;
                 overflow: hidden;
             }
+            .privacy-banner {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+                padding: 12px 16px;
+                border-radius: 10px;
+                background: rgba(34, 197, 94, 0.08);
+                border: 1px solid rgba(34, 197, 94, 0.25);
+            }
+            .privacy-banner-text {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+            }
+            .privacy-title {
+                font-size: 12.5px;
+                font-weight: 600;
+                color: #4ade80;
+            }
+            .privacy-desc {
+                font-size: 11.5px;
+                color: var(--text-secondary);
+            }
             .ai-row {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                gap: 24px;
-                padding: 16px 20px;
+                gap: 20px;
+                padding: 13px 18px;
                 border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            }
+            .ai-row:last-child {
+                border-bottom: none;
             }
             .ai-row-info {
                 display: flex;
                 flex-direction: column;
-                gap: 3px;
+                gap: 2px;
+                min-width: 0;
             }
             .ai-row-label {
-                font-size: 13.5px;
+                font-size: 13px;
                 font-weight: 500;
                 letter-spacing: -0.01em;
                 color: var(--text-primary);
             }
             .ai-row-desc {
-                font-size: 12px;
+                font-size: 11.5px;
                 color: var(--text-muted);
             }
             .ai-editor-wrap {
-                flex: 1;
                 display: flex;
                 flex-direction: column;
                 gap: 10px;
-                padding: 16px 20px 18px;
-                min-height: 0;
+                padding: 14px 18px 16px;
             }
             .ai-editor-top {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
                 gap: 12px;
+                flex-wrap: wrap;
+            }
+            .editor-actions {
+                display: flex;
+                align-items: center;
+                gap: 8px;
             }
             .char-pill {
                 font-family: var(--font-mono);
@@ -65,15 +98,70 @@ export class AICustomizeView extends LitElement {
                 border-radius: 9999px;
                 padding: 2px 9px;
             }
-            textarea.control {
-                flex: 1;
-                resize: none;
-                overflow-y: auto;
-                min-height: 140px;
-                padding: 12px 14px;
-                line-height: 1.55;
-                font-size: 13px;
+            .mini-btn {
+                padding: 5px 10px;
+                font-size: 11.5px;
+                font-weight: 500;
+                border-radius: 6px;
+                border: 1px solid rgba(255, 255, 255, 0.12);
+                background: var(--bg-elevated);
+                color: var(--text-secondary);
+                cursor: pointer;
+                transition: background 140ms ease, color 140ms ease;
+            }
+            .mini-btn:hover {
+                background: var(--bg-hover);
+                color: var(--text-primary);
+            }
+            .mini-btn.danger:hover {
+                color: #f87171;
+                border-color: rgba(248, 113, 113, 0.35);
+            }
+            input.control {
+                min-width: 240px;
+                max-width: 320px;
+                padding: 7px 11px;
+                font-size: 12.5px;
+                border-radius: 7px;
+                border: 1px solid rgba(255, 255, 255, 0.12);
                 background: var(--bg-app);
+                color: var(--text-primary);
+                outline: none;
+            }
+            input.control:focus,
+            select.control:focus,
+            textarea.control:focus {
+                border-color: rgba(255, 255, 255, 0.32);
+            }
+            select.control {
+                min-width: 210px;
+            }
+            textarea.control {
+                resize: vertical;
+                overflow-y: auto;
+                min-height: 110px;
+                padding: 11px 13px;
+                line-height: 1.5;
+                font-size: 12.5px;
+                background: var(--bg-app);
+            }
+            textarea.control.resume-box {
+                min-height: 150px;
+            }
+            .toggle-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                cursor: pointer;
+                font-size: 12px;
+                color: var(--text-secondary);
+                user-select: none;
+            }
+            .toggle-pill input {
+                accent-color: #4ade80;
+                width: 14px;
+                height: 14px;
+                cursor: pointer;
             }
         `,
     ];
@@ -82,6 +170,14 @@ export class AICustomizeView extends LitElement {
         selectedProfile: { type: String },
         onProfileChange: { type: Function },
         _context: { state: true },
+        _resume: { state: true },
+        _includeResume: { state: true },
+        _targetRole: { state: true },
+        _experienceLevel: { state: true },
+        _responseTone: { state: true },
+        _responseLength: { state: true },
+        _preferredLanguage: { state: true },
+        _importStatus: { state: true },
     };
 
     constructor() {
@@ -89,11 +185,18 @@ export class AICustomizeView extends LitElement {
         this.selectedProfile = 'exam';
         this.onProfileChange = () => {};
         this._context = '';
+        this._resume = '';
+        this._includeResume = true;
+        this._targetRole = '';
+        this._experienceLevel = 'auto';
+        this._responseTone = 'natural';
+        this._responseLength = 'balanced';
+        this._preferredLanguage = '';
+        this._importStatus = '';
     }
 
     connectedCallback() {
         super.connectedCallback();
-        // Reload on every (re)mount - this view is rebuilt on navigation.
         this._loadFromStorage();
     }
 
@@ -102,6 +205,13 @@ export class AICustomizeView extends LitElement {
             const prefs = await honest.storage.getPreferences();
             if (!this.isConnected) return;
             this._context = prefs.customPrompt || '';
+            this._resume = prefs.userResume || '';
+            this._includeResume = prefs.includeResumeInAi !== false;
+            this._targetRole = prefs.targetRole || '';
+            this._experienceLevel = prefs.experienceLevel || 'auto';
+            this._responseTone = prefs.responseTone || 'natural';
+            this._responseLength = prefs.responseLength || 'balanced';
+            this._preferredLanguage = prefs.preferredLanguage || '';
             this.requestUpdate();
         } catch (error) {
             console.error('Error loading AI customize storage:', error);
@@ -112,23 +222,55 @@ export class AICustomizeView extends LitElement {
         this.onProfileChange(e.target.value);
     }
 
-    async _saveContext(val) {
-        this._context = val;
-        await honest.storage.updatePreference('customPrompt', val);
+    async _updatePref(key, stateProp, value) {
+        this[stateProp] = value;
+        await honest.storage.updatePreference(key, value);
     }
 
-    _getProfileName(profile) {
-        const names = {
-            interview: 'Job Interview',
-            coding: 'Coding & Technical Interview',
-            versatile_exam: 'Versatile Question Master',
-            exam: 'Exam Assistant',
-            sales: 'Sales Call',
-            meeting: 'Business Meeting',
-            presentation: 'Presentation',
-            negotiation: 'Negotiation',
-        };
-        return names[profile] || profile;
+    _triggerResumeFileImport() {
+        const input = this.shadowRoot?.getElementById('resumeFileInput');
+        if (input) {
+            input.value = '';
+            input.click();
+        }
+    }
+
+    async _handleResumeFileSelected(e) {
+        const file = e.target?.files?.[0];
+        if (!file) return;
+        try {
+            const text = await file.text();
+            const trimmed = (text || '').trim().slice(0, 24000);
+            if (!trimmed) {
+                this._importStatus = 'File was empty';
+                return;
+            }
+            await this._updatePref('userResume', '_resume', trimmed);
+            this._importStatus = `Imported ${file.name} locally`;
+            setTimeout(() => {
+                this._importStatus = '';
+                this.requestUpdate();
+            }, 3000);
+        } catch (err) {
+            this._importStatus = `Could not read file: ${err.message}`;
+        }
+    }
+
+    async _clearAllLocalContext() {
+        await Promise.all([
+            this._updatePref('userResume', '_resume', ''),
+            this._updatePref('targetRole', '_targetRole', ''),
+            this._updatePref('experienceLevel', '_experienceLevel', 'auto'),
+            this._updatePref('responseTone', '_responseTone', 'natural'),
+            this._updatePref('responseLength', '_responseLength', 'balanced'),
+            this._updatePref('preferredLanguage', '_preferredLanguage', ''),
+            this._updatePref('customPrompt', '_context', ''),
+        ]);
+        this._importStatus = 'Cleared all local AI context';
+        setTimeout(() => {
+            this._importStatus = '';
+            this.requestUpdate();
+        }, 2500);
     }
 
     render() {
@@ -143,12 +285,53 @@ export class AICustomizeView extends LitElement {
             { value: 'negotiation', label: 'Negotiation' },
         ];
 
+        const experienceLevels = [
+            { value: 'auto', label: 'Auto (General)' },
+            { value: 'entry', label: 'Entry / Junior' },
+            { value: 'mid', label: 'Mid-Level' },
+            { value: 'senior', label: 'Senior' },
+            { value: 'staff', label: 'Staff / Principal / Lead' },
+        ];
+
+        const tones = [
+            { value: 'natural', label: 'Natural Spoken' },
+            { value: 'star', label: 'STAR Method (Behavioral)' },
+            { value: 'concise', label: 'Ultra-Concise' },
+            { value: 'technical', label: 'Deep Technical' },
+        ];
+
+        const lengths = [
+            { value: 'short', label: 'Short (2-4 lines)' },
+            { value: 'balanced', label: 'Balanced' },
+            { value: 'detailed', label: 'Detailed' },
+        ];
+
+        const languages = [
+            { value: '', label: 'Auto-detect from screen' },
+            { value: 'Python', label: 'Python' },
+            { value: 'JavaScript / TypeScript', label: 'JavaScript / TypeScript' },
+            { value: 'C++', label: 'C++' },
+            { value: 'Java', label: 'Java' },
+            { value: 'Go', label: 'Go' },
+            { value: 'Rust', label: 'Rust' },
+        ];
+
         return html`
             <div class="unified-page">
                 <div class="unified-wrap">
                     <div class="page-header">
-                        <div class="page-title">AI Context</div>
-                        <div class="page-subtitle">Choose your active assistant profile and custom session instructions.</div>
+                        <div class="page-title">AI Customization</div>
+                        <div class="page-subtitle">Personalize your resume, role, and answer style — stored 100% locally on your device.</div>
+                    </div>
+
+                    <div class="privacy-banner">
+                        <div class="privacy-banner-text">
+                            <span class="privacy-title">100% Local &amp; Private (0o600)</span>
+                            <span class="privacy-desc">
+                                ${this._importStatus || 'Saved only in your local config folder. Never uploaded to HONEST servers; wiped instantly on Emergency Erase.'}
+                            </span>
+                        </div>
+                        <button class="mini-btn danger" @click=${() => this._clearAllLocalContext()}>Clear All</button>
                     </div>
 
                     <section class="surface">
@@ -161,19 +344,129 @@ export class AICustomizeView extends LitElement {
                                 ${profiles.map(profile => html`<option value=${profile.value}>${profile.label}</option>`)}
                             </select>
                         </div>
+
+                        <div class="ai-row">
+                            <div class="ai-row-info">
+                                <span class="ai-row-label">Target Role &amp; Company</span>
+                                <span class="ai-row-desc">Tailors interview answers to the exact role you are interviewing for</span>
+                            </div>
+                            <input
+                                class="control"
+                                type="text"
+                                placeholder="e.g. Senior Backend Engineer @ Acme"
+                                .value=${this._targetRole}
+                                @input=${e => this._updatePref('targetRole', '_targetRole', e.target.value)}
+                            />
+                        </div>
+
+                        <div class="ai-row">
+                            <div class="ai-row-info">
+                                <span class="ai-row-label">Experience Level</span>
+                                <span class="ai-row-desc">Adjusts system design depth and leadership framing</span>
+                            </div>
+                            <select
+                                class="control"
+                                .value=${this._experienceLevel}
+                                @change=${e => this._updatePref('experienceLevel', '_experienceLevel', e.target.value)}
+                            >
+                                ${experienceLevels.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
+                            </select>
+                        </div>
+
+                        <div class="ai-row">
+                            <div class="ai-row-info">
+                                <span class="ai-row-label">Answer Style / Tone</span>
+                                <span class="ai-row-desc">Use STAR Method to automatically anchor behavioral answers in your resume</span>
+                            </div>
+                            <select
+                                class="control"
+                                .value=${this._responseTone}
+                                @change=${e => this._updatePref('responseTone', '_responseTone', e.target.value)}
+                            >
+                                ${tones.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
+                            </select>
+                        </div>
+
+                        <div class="ai-row">
+                            <div class="ai-row-info">
+                                <span class="ai-row-label">Response Length</span>
+                                <span class="ai-row-desc">Controls how detailed or concise answers should be</span>
+                            </div>
+                            <select
+                                class="control"
+                                .value=${this._responseLength}
+                                @change=${e => this._updatePref('responseLength', '_responseLength', e.target.value)}
+                            >
+                                ${lengths.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
+                            </select>
+                        </div>
+
+                        <div class="ai-row">
+                            <div class="ai-row-info">
+                                <span class="ai-row-label">Preferred Coding Language</span>
+                                <span class="ai-row-desc">Default language for coding questions when not specified</span>
+                            </div>
+                            <select
+                                class="control"
+                                .value=${this._preferredLanguage}
+                                @change=${e => this._updatePref('preferredLanguage', '_preferredLanguage', e.target.value)}
+                            >
+                                ${languages.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
+                            </select>
+                        </div>
+                    </section>
+
+                    <section class="surface">
                         <div class="ai-editor-wrap">
                             <div class="ai-editor-top">
                                 <div class="ai-row-info">
-                                    <span class="ai-row-label">Custom Instructions</span>
-                                    <span class="ai-row-desc">Sent as context at session start — auto-saved as you type</span>
+                                    <span class="ai-row-label">My Resume / Background (Local Only)</span>
+                                    <span class="ai-row-desc">AI refers directly to your real projects, skills, and metrics during interviews</span>
+                                </div>
+                                <div class="editor-actions">
+                                    <label class="toggle-pill" title="Include or pause resume context without deleting it">
+                                        <input
+                                            type="checkbox"
+                                            .checked=${this._includeResume}
+                                            @change=${e => this._updatePref('includeResumeInAi', '_includeResume', e.target.checked)}
+                                        />
+                                        <span>Include in AI</span>
+                                    </label>
+                                    <input
+                                        id="resumeFileInput"
+                                        type="file"
+                                        accept=".txt,.md,.markdown,.csv,.json"
+                                        style="display: none;"
+                                        @change=${e => this._handleResumeFileSelected(e)}
+                                    />
+                                    <button class="mini-btn" @click=${() => this._triggerResumeFileImport()}>Import .txt/.md</button>
+                                    <button class="mini-btn danger" @click=${() => this._updatePref('userResume', '_resume', '')}>Clear</button>
+                                    <span class="char-pill">${(this._resume || '').length} chars</span>
+                                </div>
+                            </div>
+                            <textarea
+                                class="control resume-box"
+                                placeholder="Paste your resume, key projects, impact metrics, tech stack, and experience here..."
+                                .value=${this._resume}
+                                @input=${e => this._updatePref('userResume', '_resume', e.target.value)}
+                            ></textarea>
+                        </div>
+                    </section>
+
+                    <section class="surface">
+                        <div class="ai-editor-wrap">
+                            <div class="ai-editor-top">
+                                <div class="ai-row-info">
+                                    <span class="ai-row-label">Custom Instructions / Job Description</span>
+                                    <span class="ai-row-desc">Optional extra rules, job description notes, or formatting constraints</span>
                                 </div>
                                 <span class="char-pill">${(this._context || '').length} chars</span>
                             </div>
                             <textarea
                                 class="control"
-                                placeholder="Resume details, role requirements, preferred answer style, constraints..."
+                                placeholder="Paste job description highlights, topics to emphasize, or custom constraints..."
                                 .value=${this._context}
-                                @input=${e => this._saveContext(e.target.value)}
+                                @input=${e => this._updatePref('customPrompt', '_context', e.target.value)}
                             ></textarea>
                         </div>
                     </section>
