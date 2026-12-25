@@ -258,6 +258,39 @@ export class HonestApp extends LitElement {
             cursor: not-allowed;
         }
 
+        .top-icon-btn.up-to-date {
+            color: #22c55e;
+            border-color: rgba(34, 197, 94, 0.4);
+            background: rgba(34, 197, 94, 0.12);
+        }
+
+        .update-tick-svg {
+            animation: updateTickPop 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .update-tick-path {
+            stroke-dasharray: 24;
+            stroke-dashoffset: 24;
+            animation: updateTickDraw 280ms 60ms ease-out forwards;
+        }
+
+        @keyframes updateTickPop {
+            0% {
+                transform: scale(0.65);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes updateTickDraw {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
         .top-update-pill {
             font-size: 11px;
             color: var(--text-secondary);
@@ -674,6 +707,7 @@ export class HonestApp extends LitElement {
         _updateStatusText: { state: true },
         _updateProgress: { state: true },
         _isUpdating: { state: true },
+        _updateUpToDateTick: { state: true },
         _liveTranscription: { state: true },
         _whisperDownloading: { state: true },
         _localAiDownloadProgress: { state: true },
@@ -706,6 +740,7 @@ export class HonestApp extends LitElement {
         this._updateStatusText = '';
         this._updateProgress = null;
         this._isUpdating = false;
+        this._updateUpToDateTick = false;
         this._liveTranscription = '';
         this._whisperDownloading = false;
         this._localAiDownloadProgress = { active: false, label: '', percentage: null };
@@ -1342,6 +1377,7 @@ export class HonestApp extends LitElement {
     async _handleCheckAndInstallUpdate() {
         if (this._isUpdating) return;
         this._isUpdating = true;
+        this._updateUpToDateTick = false;
         this._updateStatusText = 'Checking…';
         this.requestUpdate();
         try {
@@ -1349,6 +1385,14 @@ export class HonestApp extends LitElement {
             if (res && res.upToDate) {
                 this._updateStatusText = `Up to date (v${res.latestVersion})`;
                 this._isUpdating = false;
+                this._updateUpToDateTick = true;
+                this.requestUpdate();
+                setTimeout(() => {
+                    this._updateUpToDateTick = false;
+                    this._updateStatusText = '';
+                    this.requestUpdate();
+                }, 2200);
+                return;
             } else if (res && !res.success && res.error) {
                 this._updateStatusText = `Update failed`;
                 this._isUpdating = false;
@@ -1405,7 +1449,7 @@ export class HonestApp extends LitElement {
                             </svg>
                         </button>
                         <button
-                            class="top-icon-btn ${this._updateAvailable ? 'available' : ''}"
+                            class="top-icon-btn ${this._updateUpToDateTick ? 'up-to-date' : this._updateAvailable ? 'available' : ''}"
                             ?disabled=${this._isUpdating}
                             @click=${() => this._handleCheckAndInstallUpdate()}
                             title=${this._updateStatusText || 'Download Update'}
@@ -1419,13 +1463,19 @@ export class HonestApp extends LitElement {
                                               <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="16 40" />
                                           </svg>
                                       `
-                                    : html`
-                                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                                              <polyline points="7 10 12 15 17 10" />
-                                              <line x1="12" y1="15" x2="12" y2="3" />
-                                          </svg>
-                                      `
+                                    : this._updateUpToDateTick
+                                      ? html`
+                                            <svg class="update-tick-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                                <polyline class="update-tick-path" points="20 6 9 17 4 12" />
+                                            </svg>
+                                        `
+                                      : html`
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                                <polyline points="7 10 12 15 17 10" />
+                                                <line x1="12" y1="15" x2="12" y2="3" />
+                                            </svg>
+                                        `
                             }
                         </button>
                     </div>
