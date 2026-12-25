@@ -7,7 +7,7 @@ const { Readable, Transform } = require('stream');
 const { pipeline } = require('stream/promises');
 const { getConfigDir } = require('../storage');
 
-const RELEASE_BASE_URL = 'https://github.com/dhairyajangir/honest/releases/download/v1.5.7';
+const RELEASE_BASE_URL = 'https://github.com/sohzm/cheating-daddy/releases/download/v0.7.0';
 
 const BINARY_RELEASES = {
     darwin: {
@@ -248,10 +248,15 @@ async function resolveHuggingFaceGguf(modelReference, signal) {
         throw new Error(`Hugging Face did not provide checksum metadata for ${file.path}`);
     }
 
-    const projector = files.find(candidate => candidate.type === 'file' && candidate.path === 'mmproj-BF16.gguf');
-    if (!projector?.lfs?.oid || !projector.size) {
-        throw new Error(`Hugging Face model ${repository} does not provide mmproj-BF16.gguf`);
-    }
+    const projector =
+        files.find(candidate => candidate.type === 'file' && candidate.path === 'mmproj-BF16.gguf') ||
+        files.find(
+            candidate =>
+                candidate.type === 'file' &&
+                candidate.path?.toLowerCase().includes('mmproj') &&
+                candidate.path?.toLowerCase().endsWith('.gguf') &&
+                candidate.lfs?.oid
+        );
 
     return {
         repository,
@@ -259,10 +264,13 @@ async function resolveHuggingFaceGguf(modelReference, signal) {
             path: file.path,
             sha256: file.lfs.oid,
         },
-        projector: {
-            path: projector.path,
-            sha256: projector.lfs.oid,
-        },
+        projector:
+            projector?.lfs?.oid && projector?.size
+                ? {
+                      path: projector.path,
+                      sha256: projector.lfs.oid,
+                  }
+                : null,
     };
 }
 
@@ -272,10 +280,8 @@ async function ensureLlamaModel(modelReference, onModelProgress, onProjectorProg
             throw new Error(`Language model does not exist: ${modelReference}`);
         }
 
-        const projectorPath = path.join(path.dirname(modelReference), 'mmproj-BF16.gguf');
-        if (!fs.existsSync(projectorPath)) {
-            throw new Error(`Multimodal projector does not exist: ${projectorPath}`);
-        }
+        const projectorCandidate = path.join(path.dirname(modelReference), 'mmproj-BF16.gguf');
+        const projectorPath = fs.existsSync(projectorCandidate) ? projectorCandidate : null;
 
         return {
             modelPath: modelReference,
@@ -293,14 +299,17 @@ async function ensureLlamaModel(modelReference, onModelProgress, onProjectorProg
         onProgress: onModelProgress,
         signal,
     });
-    const projectorPath = await installVerifiedFile({
-        url: `https://huggingface.co/${encodePathParts(model.repository)}/resolve/main/${encodePathParts(model.projector.path)}`,
-        destinationPath: path.join(repositoryDirectory, path.basename(model.projector.path)),
-        sha256: model.projector.sha256,
-        executable: false,
-        onProgress: onProjectorProgress,
-        signal,
-    });
+    let projectorPath = null;
+    if (model.projector) {
+        projectorPath = await installVerifiedFile({
+            url: `https://huggingface.co/${encodePathParts(model.repository)}/resolve/main/${encodePathParts(model.projector.path)}`,
+            destinationPath: path.join(repositoryDirectory, path.basename(model.projector.path)),
+            sha256: model.projector.sha256,
+            executable: false,
+            onProgress: onProjectorProgress,
+            signal,
+        });
+    }
 
     return {
         modelPath,

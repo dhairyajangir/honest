@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { getSystemPrompt, composeUserContext } = require('./prompts');
 const { getPreferences } = require('../storage');
+const ocr = require('./ocr');
 const { sendToRenderer, initializeNewSession, saveConversationTurn } = require('./gemini');
 const {
     ensureNativeBinary,
@@ -376,8 +377,10 @@ function validatePreparedNativeFiles(nativeFiles) {
         ['Whisper runner', nativeFiles.whisperBinaryPath],
         ['Whisper model', nativeFiles.whisperModelPath],
         ['Language model', nativeFiles.llamaModelPath],
-        ['Vision model', nativeFiles.projectorPath],
     ];
+    if (nativeFiles.projectorPath) {
+        requiredFiles.push(['Vision model', nativeFiles.projectorPath]);
+    }
 
     for (const [label, filePath] of requiredFiles) {
         if (!filePath || !fs.existsSync(filePath)) {
@@ -398,13 +401,13 @@ async function startWhisperServer(executablePath, modelPath) {
     await waitForServer(`${whisperBaseUrl}/`, whisperProcess, 120000);
 }
 
+let hasVisionProjector = false;
+
 async function startLlamaServer(executablePath, modelPath, projectorPath) {
     if (!modelPath || !fs.existsSync(modelPath)) {
         throw new Error(`Language model path is invalid: ${modelPath}`);
     }
-    if (!projectorPath || !fs.existsSync(projectorPath)) {
-        throw new Error(`Vision model path is invalid: ${projectorPath}`);
-    }
+    hasVisionProjector = Boolean(projectorPath && fs.existsSync(projectorPath));
 
     const port = await getAvailablePort();
     const argumentsList = [
@@ -418,9 +421,10 @@ async function startLlamaServer(executablePath, modelPath, projectorPath) {
         '8192',
         '-m',
         modelPath,
-        '--mmproj',
-        projectorPath,
     ];
+    if (hasVisionProjector) {
+        argumentsList.push('--mmproj', projectorPath);
+    }
 
     if (process.platform === 'darwin') {
         argumentsList.push('-ngl', '99');
@@ -444,7 +448,7 @@ async function initializeLocalSession(model, whisperModel, profile, customPrompt
         closeLocalSession();
         initializationController = new AbortController();
         llamaCacheSnapshot = getDirectoryEntries(path.join(getModelsDirectory(), 'llama'));
-        const composedContext = composeUserContext(getPreferences(), customPrompt);
+        const composedContext = composeUserContext(getPreferences(), customPrompt, profile);
         currentSystemPrompt = getSystemPrompt(profile, composedContext, false);
         llamaModel = model;
 
@@ -559,6 +563,16 @@ async function sendLocalImage(base64Data, prompt) {
     }
 
     const images = Array.isArray(base64Data) ? base64Data : [base64Data];
+    if (!hasVisionProjector) {
+        sendToRenderer('update-status', 'Reading screen (OCR)...');
+        const ocrResult = await ocr.extractTextFromImages(images);
+        if (!ocrResult.success || !ocrResult.text) {
+            const errMsg = ocrResult.error || 'Could not extract text from screen';
+            sendToRenderer('update-status', 'Local AI OCR error: ' + errMsg);
+            return { success: false, error: errMsg };
+        }
+        return sendLocalText(`${prompt}\n\nScreen text (OCR):\n${ocrResult.text}`);
+    }
     const imageContentItems = images
         .filter(img => typeof img === 'string' && img.length > 50)
         .map(img => ({
