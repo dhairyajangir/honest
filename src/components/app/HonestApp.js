@@ -1396,7 +1396,7 @@ export class HonestApp extends LitElement {
                         </button>
                         <button
                             class="top-icon-btn"
-                            @click=${() => this.handleOpenExternal('https://github.com/dhairyajangir/honest')}
+                            @click=${() => this.handleExternalLinkClick('https://github.com/dhairyajangir/honest')}
                             title="Open HONEST on GitHub"
                             aria-label="Open GitHub"
                         >
@@ -1405,10 +1405,10 @@ export class HonestApp extends LitElement {
                             </svg>
                         </button>
                         <button
-                            class="top-update-btn ${this._updateAvailable ? 'available' : ''}"
+                            class="top-icon-btn ${this._updateAvailable ? 'available' : ''}"
                             ?disabled=${this._isUpdating}
                             @click=${() => this._handleCheckAndInstallUpdate()}
-                            title="App Updates — Click to download and install the latest HONEST release"
+                            title=${this._updateStatusText || 'Download Update'}
                             aria-label="Download Update"
                         >
                             ${
@@ -1418,7 +1418,6 @@ export class HonestApp extends LitElement {
                                               <circle cx="12" cy="12" r="9" fill="none" stroke="rgba(128,128,128,0.28)" stroke-width="2.5" />
                                               <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="16 40" />
                                           </svg>
-                                          <span>${this._updateStatusText || 'Updating…'}</span>
                                       `
                                     : html`
                                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1426,7 +1425,6 @@ export class HonestApp extends LitElement {
                                               <polyline points="7 10 12 15 17 10" />
                                               <line x1="12" y1="15" x2="12" y2="3" />
                                           </svg>
-                                          <span>${this._updateStatusText || 'Download Update'}</span>
                                       `
                             }
                         </button>
