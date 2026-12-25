@@ -200,10 +200,12 @@ h2 span {
   border-color: #d4d4d8;
 }
 
-.download svg {
+.download svg,
+.download img {
   width: 26px;
   height: 26px;
   flex-shrink: 0;
+  object-fit: contain;
 }
 
 .download small,
