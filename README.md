@@ -25,7 +25,9 @@
 - **Windows (x64 Installer):** [honest-1.6.2.Setup.exe](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2.Setup.exe)
 - **Linux (x64 AppImage):** [honest-1.6.2-x64.AppImage](https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2-x64.AppImage)
 - **Public Releases:** https://github.com/dhairyajangir/honest-releases/releases
+- **Homebrew Tap (`macOS`):** https://github.com/dhairyajangir/homebrew-tap (`brew install --cask dhairyajangir/tap/honest`)
 - **Changelog (`v0.0.1` → `v1.6.2`):** [CHANGELOG.md](./CHANGELOG.md)
+- **Multi-Version & Multi-Repo Progression:** [version-progression.md](./docs-notes/version-progression.md)
 
 ## Bring Your Own Key (BYOK) & Local AI
 

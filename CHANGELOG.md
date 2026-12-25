@@ -2,14 +2,34 @@
 
 All notable changes, improvements, and fixes across every **HONEST** release (`v0.0.1` → `v1.6.2`).
 
-### Release Comparison (`v1.6.0` → `v1.6.2`)
+### Multi-Category Progression (`v1.6.2` → `v0.0.2`)
 
-| Area | `v1.6.0` (Open Source) | `v1.6.1` | `v1.6.2` (Latest) |
-|---|---|---|---|
-| **Platforms** | macOS + Windows | macOS + Windows | **macOS + Windows + Linux (`x64 AppImage`)** |
-| **Capture & OCR** | macOS Vision + Windows OCR | Same | **+ Linux Wayland/X11 capture fallbacks & `tesseract-ocr`** |
-| **Auto-Update** | macOS DMG + Windows Setup | Icon-only + green check | **+ Linux AppImage in-place self-update** |
-| **AI & Local AI** | BYOK + Local AI restored | Fixed Local AI + Profile-Adaptive Customization | **+ Linux `PATH` `llama-server` / `whisper-server` support** |
+| Version | Speed & UX | AI & Platform Reach | Privacy & Reliability | Key Milestone |
+|---|---|---|---|---|
+| **`v1.6.2`** *(Latest)* | `██████████` 10/10 | `██████████` 10/10 | `██████████` 10/10 | **Full Linux Support** (`honest-1.6.2-x64.AppImage`, Wayland/X11 capture, `tesseract-ocr`, AppImage self-updater) |
+| **`v1.6.1`** | `██████████` 9.8/10 | `█████████░` 9.5/10 | `██████████` 9.8/10 | **Working Local AI** (`llama.cpp` + OCR fallback), **Profile-Adaptive AI Customization**, zero telemetry & opt-in crash logs |
+| **`v1.6.0`** | `█████████░` 9.5/10 | `█████████░` 9.1/10 | `██████████` 9.5/10 | **Open Source (MIT)**, removed paywalls & license gates, restored **BYOK** + all cloud/local providers |
+| **`v1.5.14`** | `█████████░` 9.2/10 | `████████░░` 8.4/10 | `█████████░` 9.2/10 | **Zero-click Hover Preview**, sticky defaults, inside-out **Apple-Notarized & Stapled DMG** |
+| **`v1.5.10`** | `█████████░` 8.8/10 | `████████░░` 8.0/10 | `█████████░` 8.8/10 | One-shot `screencapture`, Electron `sandbox: true`, `0o600` storage |
+| **`v1.5.0`** | `████████░░` 8.4/10 | `████████░░` 7.6/10 | `████████░░` 7.8/10 | Minimalist UI redesign, hover opacity, `contextIsolation` |
+| **`v0.1.0`** | `████████░░` 7.6/10 | `███████░░░` 6.8/10 | `███████░░░` 6.5/10 | Whisper-turbo / Gemini Flash STT + Teleprompter |
+| **`v0.0.5`** | `██████░░░░` 5.8/10 | `█████░░░░░` 5.2/10 | `█████░░░░░` 4.5/10 | Windows OCR (`Windows.Media.Ocr`) + unified dark UI |
+| **`v0.0.2`** | `████░░░░░░` 4.0/10 | `████░░░░░░` 3.5/10 | `████░░░░░░` 3.5/10 | Initial one-click in-app auto-updater |
+
+### Version Progression Chart (`v0.0.2` → `v1.6.2`)
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'background': 'transparent', 'xyChart': {'backgroundColor': 'transparent', 'titleColor': '#f5f5f5', 'xAxisLabelColor': '#a1a1aa', 'yAxisLabelColor': '#a1a1aa', 'xAxisTitleColor': '#a1a1aa', 'yAxisTitleColor': '#a1a1aa', 'xAxisTickColor': '#52525b', 'yAxisTickColor': '#52525b', 'xAxisLineColor': '#3f3f46', 'yAxisLineColor': '#3f3f46', 'plotColorPalette': '#f5f5f5, #e5ded1, #71717a'}}}}%%
+xychart-beta
+  title "HONEST Version Progression (Score / 10)"
+  x-axis ["v0.0.2", "v0.0.5", "v0.1.0", "v1.5.0", "v1.5.10", "v1.5.14", "v1.6.0", "v1.6.1", "v1.6.2"]
+  y-axis "Score (0-10)" 0 --> 10
+  line [4.0, 5.8, 7.6, 8.4, 8.8, 9.2, 9.5, 9.8, 10.0]
+  line [3.5, 5.2, 6.8, 7.6, 8.0, 8.4, 9.1, 9.5, 10.0]
+  line [3.5, 4.5, 6.5, 7.8, 8.8, 9.2, 9.5, 9.8, 10.0]
+```
+
+> Lines (top to bottom): **Speed & UX**, **AI & Platform Reach**, **Privacy & Reliability**.
 
 ---
 
@@ -94,41 +114,6 @@ All notable changes, improvements, and fixes across every **HONEST** release (`v
 - **Dodo Payments checkout & webhooks:** Migrated billing Worker and `docs/success.html` from Stripe to Dodo Payments (`4% + $0.40` base) with Standard Webhooks HMAC-SHA256 verification.
 - **Public release hosting & updater fix:** Created public `dhairyajangir/honest-releases` and `https://beinghonest.here/latest.json` so in-app updates work while source stays private.
 - **Windows CLI installer & rebrand:** Added `irm https://beinghonest.here/install.ps1 | iex`, enforced Starter vs. Pro feature gates (`Auto-Write`, `Caps Lock LED`, `Session memory`), and removed all `CheatingDaddy` references (`HonestApp` / `window.honest`).
-
-### Multi-Category Progression (`v1.5.10` → `v0.0.2`)
-
-| Version | Fastness | Cheaper | Responsiveness | Key Milestone |
-|---|---|---|---|---|
-| `v1.5.10` | `██████████` 10/10 | `██████████` 10/10 | `██████████` 10/10 | One-shot `screencapture` (no Screen Recording prompts), Electron `sandbox: true`, security hardening, Proprietary license |
-| `v1.5.9` | `██████████` 10/10 | `██████████` 10/10 | `██████████` 10/10 | Zero bundled provider keys, `app.asar` secret guard, strict Dodo `product_id` plan resolution |
-| `v1.5.8` | `██████████` 10/10 | `██████████` 10/10 | `██████████` 10/10 | Dodo Payments migration, `honest-releases` + `latest.json` updater, Windows `install.ps1`, `HonestApp` rebrand |
-| `v1.5.7` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Initial paywall, monthly quota Worker/D1, License Key UI, & `beinghonest.here` launch |
-| `v1.5.6` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Exam-mode zero-audio gating (`Cmd+Enter` screenshot-only workflow) |
-| `v1.5.5` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Post-package `codesign --deep --strict` verification for macOS builds |
-| `v1.5.4` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Removed macOS screen-sharing handler + macOS signing config |
-| `v1.5.3` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | One-shot on-demand screenshots only (no continuous background screen capture) |
-| `v1.5.2` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Circular update ring, top-aligned Teleprompter, opacity hotkeys, custom DMG & animated ASCII hero |
-| `v1.5.1` | `██████████` 10/10 | `█████████░` 9/10 | `██████████` 10/10 | Portable Windows `.zip` + CI code-signing support |
-| `v1.5.0` | `█████████░` 9/10 | `█████████░` 9/10 | `██████████` 10/10 | Minimalist UI redesign, hover opacity, `contextIsolation` |
-| `v0.1.0` | `█████████░` 9/10 | `█████████░` 9/10 | `████████░░` 8/10 | Whisper-turbo / Gemini Flash STT + DeepSeek Exam routing |
-| `v0.0.9` | `███████░░░` 7/10 | `████████░░` 8/10 | `███████░░░` 7/10 | Right-to-left Teleprompter + Session Memory |
-| `v0.0.5` | `██████░░░░` 6/10 | `███████░░░` 7/10 | `█████░░░░░` 5/10 | Zero-setup global keys + Windows OCR |
-| `v0.0.2` | `████░░░░░░` 4/10 | `█████░░░░░` 5/10 | `████░░░░░░` 4/10 | One-click in-app auto-updater |
-
-### Version Progression Chart (`v0.0.2` → `v1.5.10`)
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'background': 'transparent', 'xyChart': {'backgroundColor': 'transparent', 'titleColor': '#f5f5f5', 'xAxisLabelColor': '#a1a1aa', 'yAxisLabelColor': '#a1a1aa', 'xAxisTitleColor': '#a1a1aa', 'yAxisTitleColor': '#a1a1aa', 'xAxisTickColor': '#52525b', 'yAxisTickColor': '#52525b', 'xAxisLineColor': '#3f3f46', 'yAxisLineColor': '#3f3f46', 'plotColorPalette': '#f5f5f5, #e5ded1, #71717a'}}}}%%
-xychart-beta
-  title "HONEST Version Progression (Score / 10)"
-  x-axis ["v0.0.2", "v0.0.5", "v0.0.9", "v0.1.0", "v1.5.0", "v1.5.3", "v1.5.6", "v1.5.7", "v1.5.8", "v1.5.9", "v1.5.10"]
-  y-axis "Score (0-10)" 0 --> 10
-  line [4.0, 5.8, 7.0, 8.4, 8.9, 9.2, 9.4, 9.5, 9.6, 9.7, 9.9]
-  line [5.0, 6.5, 7.5, 8.5, 8.8, 9.0, 9.1, 9.3, 9.6, 9.8, 9.9]
-  line [3.5, 4.5, 5.5, 6.5, 7.8, 8.5, 8.8, 9.0, 9.2, 9.6, 9.9]
-```
-
-> Lines (top to bottom at `v1.5.10`): **Responsiveness & Speed**, **Cost Efficiency**, **Security & Reliability**.
 
 ---
 
