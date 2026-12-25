@@ -1,166 +1,364 @@
 import { html, css, LitElement } from '../../assets/lit-core-2.7.4.min.js';
 import { unifiedPageStyles } from './sharedPageStyles.js';
 
+const PROFILE_META = [
+    { id: 'interview', label: 'Job Interview', subtitle: 'Anchor behavioral and technical answers in your local resume and target role.' },
+    { id: 'coding', label: 'Coding Interview', subtitle: 'Customize preferred language, complexity constraints, and background context.' },
+    { id: 'exam', label: 'Exam Assistant', subtitle: 'Tailor subject focus, MCQ/subjective format, and local formula sheets.' },
+    { id: 'versatile_exam', label: 'Versatile Master', subtitle: 'Mixed-format assessment tuning with subject context and local notes.' },
+    { id: 'sales', label: 'Sales Call', subtitle: 'Keep product positioning, buyer ICP, and objection playbooks local and ready.' },
+    { id: 'meeting', label: 'Business Meeting', subtitle: 'Set meeting goals, audience framing, and prepared talking points.' },
+    { id: 'presentation', label: 'Presentation', subtitle: 'Align talking points, audience context, and concise spoken delivery.' },
+    { id: 'negotiation', label: 'Negotiation', subtitle: 'Keep targets, boundaries, and key leverage points private on your device.' },
+];
+
 export class AICustomizeView extends LitElement {
     static styles = [
         unifiedPageStyles,
         css`
-            .unified-page {
+            :host {
+                display: block;
+                height: 100%;
+                --hairline: rgba(255, 255, 255, 0.08);
+                --hairline-hover: rgba(255, 255, 255, 0.16);
+                --surface-subtle: rgba(255, 255, 255, 0.035);
+            }
+
+            .settings-shell {
                 height: 100%;
                 overflow-y: auto;
+                background: var(--bg-app);
+                padding: 28px 28px 44px;
             }
-            .unified-wrap {
-                gap: 14px;
-                padding-bottom: 24px;
+
+            .settings-container {
+                width: 100%;
+                max-width: 840px;
+                margin: 0 auto;
+                display: grid;
+                grid-template-columns: 184px minmax(0, 1fr);
+                gap: 32px;
+                align-items: start;
             }
-            section.surface {
+
+            .settings-rail {
+                position: sticky;
+                top: 0;
                 display: flex;
                 flex-direction: column;
-                padding: 0;
-                overflow: hidden;
+                gap: 4px;
             }
-            .privacy-banner {
+
+            .rail-heading {
+                font-size: 11px;
+                font-weight: 600;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: var(--text-muted);
+                padding: 2px 12px 10px;
+            }
+
+            .rail-item {
                 display: flex;
                 align-items: center;
-                justify-content: space-between;
-                gap: 16px;
-                padding: 12px 16px;
-                border-radius: 10px;
-                background: rgba(34, 197, 94, 0.08);
-                border: 1px solid rgba(34, 197, 94, 0.25);
+                gap: 10px;
+                width: 100%;
+                padding: 9px 12px;
+                border: none;
+                border-radius: 9px;
+                background: transparent;
+                color: var(--text-secondary);
+                font-size: 13px;
+                font-weight: 500;
+                letter-spacing: -0.01em;
+                text-align: left;
+                cursor: pointer;
+                transition:
+                    background 160ms cubic-bezier(0.16, 1, 0.3, 1),
+                    color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+                    transform 120ms ease;
             }
-            .privacy-banner-text {
+
+            .rail-item svg {
+                width: 15px;
+                height: 15px;
+                flex-shrink: 0;
+                opacity: 0.68;
+                transition: opacity 160ms ease;
+            }
+
+            .rail-item:hover {
+                background: var(--surface-subtle);
+                color: var(--text-primary);
+            }
+
+            .rail-item:hover svg {
+                opacity: 0.95;
+            }
+
+            .rail-item:active {
+                transform: scale(0.985);
+            }
+
+            .rail-item.active {
+                background: var(--bg-elevated);
+                color: var(--text-primary);
+                box-shadow: inset 0 0 0 1px var(--hairline);
+            }
+
+            .rail-item.active svg {
+                opacity: 1;
+            }
+
+            .settings-main {
+                min-width: 0;
                 display: flex;
                 flex-direction: column;
-                gap: 2px;
+                gap: 16px;
             }
-            .privacy-title {
-                font-size: 12.5px;
+
+            .section-header-row {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 16px;
+                padding-bottom: 4px;
+            }
+
+            .section-header {
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .section-title {
+                font-size: 20px;
                 font-weight: 600;
-                color: #4ade80;
+                letter-spacing: -0.025em;
+                line-height: 1.25;
+                color: var(--text-primary);
             }
-            .privacy-desc {
-                font-size: 11.5px;
+
+            .section-subtitle {
+                font-size: 13px;
                 color: var(--text-secondary);
+                line-height: 1.5;
             }
-            .ai-row {
+
+            .status-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                padding: 5px 11px;
+                border-radius: 9999px;
+                background: var(--bg-elevated);
+                border: 1px solid var(--hairline);
+                color: var(--text-secondary);
+                font-size: 11.5px;
+                font-weight: 500;
+                white-space: nowrap;
+            }
+
+            .status-dot {
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: #22c55e;
+            }
+
+            .settings-card {
+                background: var(--bg-surface);
+                border: 1px solid var(--hairline);
+                border-radius: 12px;
+                overflow: hidden;
+            }
+
+            .setting-row {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
                 gap: 20px;
-                padding: 13px 18px;
-                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                padding: 15px 20px;
+                border-bottom: 1px solid var(--hairline);
             }
-            .ai-row:last-child {
+
+            .setting-row:last-child {
                 border-bottom: none;
             }
-            .ai-row-info {
+
+            .setting-info {
                 display: flex;
                 flex-direction: column;
-                gap: 2px;
+                gap: 3px;
                 min-width: 0;
             }
-            .ai-row-label {
-                font-size: 13px;
+
+            .setting-label {
+                font-size: 13.5px;
                 font-weight: 500;
                 letter-spacing: -0.01em;
                 color: var(--text-primary);
             }
-            .ai-row-desc {
-                font-size: 11.5px;
+
+            .setting-desc {
+                font-size: 12px;
                 color: var(--text-muted);
+                line-height: 1.45;
             }
-            .ai-editor-wrap {
+
+            .setting-control {
+                flex-shrink: 0;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .minimal-input,
+            .minimal-select {
+                min-width: 215px;
+                max-width: 260px;
+                padding: 7px 11px;
+                font-size: 12.5px;
+                font-family: inherit;
+                color: var(--text-primary);
+                background: var(--bg-elevated);
+                border: 1px solid var(--hairline);
+                border-radius: 8px;
+                outline: none;
+                transition: border-color 150ms ease, background 150ms ease;
+            }
+
+            .minimal-input:focus,
+            .minimal-select:focus,
+            .editor-textarea:focus {
+                border-color: var(--hairline-hover);
+                background: var(--bg-app);
+            }
+
+            .segmented {
+                display: inline-flex;
+                padding: 3px;
+                background: var(--bg-app);
+                border: 1px solid var(--hairline);
+                border-radius: 9px;
+                gap: 2px;
+            }
+
+            .seg-btn {
+                padding: 5px 11px;
+                border: none;
+                border-radius: 6px;
+                background: transparent;
+                color: var(--text-secondary);
+                font-size: 12px;
+                font-weight: 500;
+                cursor: pointer;
+                transition: background 140ms ease, color 140ms ease;
+            }
+
+            .seg-btn:hover {
+                color: var(--text-primary);
+            }
+
+            .seg-btn.active {
+                background: var(--bg-elevated);
+                color: var(--text-primary);
+                box-shadow: inset 0 0 0 1px var(--hairline);
+            }
+
+            .editor-block {
                 display: flex;
                 flex-direction: column;
-                gap: 10px;
-                padding: 14px 18px 16px;
+                gap: 12px;
+                padding: 16px 20px 18px;
             }
-            .ai-editor-top {
+
+            .editor-header {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
                 gap: 12px;
                 flex-wrap: wrap;
             }
+
             .editor-actions {
                 display: flex;
                 align-items: center;
                 gap: 8px;
             }
+
+            .ghost-btn {
+                padding: 6px 11px;
+                font-size: 12px;
+                font-weight: 500;
+                border-radius: 8px;
+                border: 1px solid var(--hairline);
+                background: var(--bg-elevated);
+                color: var(--text-secondary);
+                cursor: pointer;
+                transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+            }
+
+            .ghost-btn:hover {
+                background: var(--bg-hover);
+                color: var(--text-primary);
+                border-color: var(--hairline-hover);
+            }
+
+            .ghost-btn.danger:hover {
+                color: #f87171;
+                border-color: rgba(239, 68, 68, 0.35);
+            }
+
             .char-pill {
                 font-family: var(--font-mono);
                 font-variant-numeric: tabular-nums;
                 font-size: 11px;
                 color: var(--text-muted);
-                background: var(--bg-elevated);
-                border: 1px solid rgba(255, 255, 255, 0.08);
+                background: var(--bg-app);
+                border: 1px solid var(--hairline);
                 border-radius: 9999px;
-                padding: 2px 9px;
+                padding: 3px 9px;
             }
-            .mini-btn {
-                padding: 5px 10px;
-                font-size: 11.5px;
-                font-weight: 500;
-                border-radius: 6px;
-                border: 1px solid rgba(255, 255, 255, 0.12);
-                background: var(--bg-elevated);
-                color: var(--text-secondary);
-                cursor: pointer;
-                transition: background 140ms ease, color 140ms ease;
-            }
-            .mini-btn:hover {
-                background: var(--bg-hover);
-                color: var(--text-primary);
-            }
-            .mini-btn.danger:hover {
-                color: #f87171;
-                border-color: rgba(248, 113, 113, 0.35);
-            }
-            input.control {
-                min-width: 240px;
-                max-width: 320px;
-                padding: 7px 11px;
-                font-size: 12.5px;
-                border-radius: 7px;
-                border: 1px solid rgba(255, 255, 255, 0.12);
+
+            .editor-textarea {
+                width: 100%;
+                box-sizing: border-box;
+                resize: vertical;
+                min-height: 118px;
+                padding: 12px 14px;
+                border-radius: 9px;
+                border: 1px solid var(--hairline);
                 background: var(--bg-app);
                 color: var(--text-primary);
+                font-family: inherit;
+                font-size: 13px;
+                line-height: 1.55;
                 outline: none;
             }
-            input.control:focus,
-            select.control:focus,
-            textarea.control:focus {
-                border-color: rgba(255, 255, 255, 0.32);
+
+            .editor-textarea.tall {
+                min-height: 156px;
             }
-            select.control {
-                min-width: 210px;
-            }
-            textarea.control {
-                resize: vertical;
-                overflow-y: auto;
-                min-height: 110px;
-                padding: 11px 13px;
-                line-height: 1.5;
-                font-size: 12.5px;
-                background: var(--bg-app);
-            }
-            textarea.control.large-box {
-                min-height: 150px;
-            }
+
             .toggle-pill {
                 display: inline-flex;
                 align-items: center;
                 gap: 7px;
+                padding: 5px 10px;
+                border-radius: 8px;
+                background: var(--bg-app);
+                border: 1px solid var(--hairline);
                 cursor: pointer;
                 font-size: 12px;
                 color: var(--text-secondary);
                 user-select: none;
             }
+
             .toggle-pill input {
-                accent-color: #4ade80;
-                width: 14px;
-                height: 14px;
+                accent-color: #22c55e;
+                width: 13px;
+                height: 13px;
                 cursor: pointer;
             }
         `,
@@ -190,7 +388,7 @@ export class AICustomizeView extends LitElement {
         _meetingAudience: { state: true },
         _meetingNotes: { state: true },
         _includeMeetingNotes: { state: true },
-        _importStatus: { state: true },
+        _statusMessage: { state: true },
     };
 
     constructor() {
@@ -218,7 +416,7 @@ export class AICustomizeView extends LitElement {
         this._meetingAudience = '';
         this._meetingNotes = '';
         this._includeMeetingNotes = true;
-        this._importStatus = '';
+        this._statusMessage = '';
         this._activeFileTarget = null;
     }
 
@@ -261,9 +459,9 @@ export class AICustomizeView extends LitElement {
         }
     }
 
-    _handleProfileChange(e) {
-        this.selectedProfile = e.target.value;
-        this.onProfileChange(e.target.value);
+    _selectProfile(profileId) {
+        this.selectedProfile = profileId;
+        this.onProfileChange(profileId);
     }
 
     async _updatePref(key, stateProp, value) {
@@ -288,18 +486,23 @@ export class AICustomizeView extends LitElement {
             const text = await file.text();
             const trimmed = (text || '').trim().slice(0, 24000);
             if (!trimmed) {
-                this._importStatus = 'File was empty';
+                this._flashStatus('Selected file is empty');
                 return;
             }
             await this._updatePref(target.prefKey, target.stateProp, trimmed);
-            this._importStatus = `Imported ${file.name} locally`;
-            setTimeout(() => {
-                this._importStatus = '';
-                this.requestUpdate();
-            }, 3000);
+            this._flashStatus(`Imported ${file.name}`);
         } catch (err) {
-            this._importStatus = `Could not read file: ${err.message}`;
+            this._flashStatus(`Import failed: ${err.message}`);
         }
+    }
+
+    _flashStatus(msg) {
+        this._statusMessage = msg;
+        this.requestUpdate();
+        setTimeout(() => {
+            this._statusMessage = '';
+            this.requestUpdate();
+        }, 2800);
     }
 
     async _clearAllLocalContext() {
@@ -322,45 +525,30 @@ export class AICustomizeView extends LitElement {
             this._updatePref('meetingNotes', '_meetingNotes', ''),
             this._updatePref('customPrompt', '_context', ''),
         ]);
-        this._importStatus = 'Cleared all local AI context';
-        setTimeout(() => {
-            this._importStatus = '';
-            this.requestUpdate();
-        }, 2500);
+        this._flashStatus('Cleared all local AI context');
     }
 
-    _renderLocalDocCard({ title, desc, prefKey, stateProp, value, includePrefKey, includeStateProp, includeValue, placeholder }) {
-        return html`
-            <section class="surface">
-                <div class="ai-editor-wrap">
-                    <div class="ai-editor-top">
-                        <div class="ai-row-info">
-                            <span class="ai-row-label">${title}</span>
-                            <span class="ai-row-desc">${desc}</span>
-                        </div>
-                        <div class="editor-actions">
-                            <label class="toggle-pill" title="Include or pause this context without deleting it">
-                                <input
-                                    type="checkbox"
-                                    .checked=${includeValue}
-                                    @change=${e => this._updatePref(includePrefKey, includeStateProp, e.target.checked)}
-                                />
-                                <span>Include in AI</span>
-                            </label>
-                            <button class="mini-btn" @click=${() => this._triggerFileImport(prefKey, stateProp)}>Import .txt/.md</button>
-                            <button class="mini-btn danger" @click=${() => this._updatePref(prefKey, stateProp, '')}>Clear</button>
-                            <span class="char-pill">${(value || '').length} chars</span>
-                        </div>
-                    </div>
-                    <textarea
-                        class="control large-box"
-                        placeholder=${placeholder}
-                        .value=${value}
-                        @input=${e => this._updatePref(prefKey, stateProp, e.target.value)}
-                    ></textarea>
-                </div>
-            </section>
-        `;
+    _renderProfileIcon(id) {
+        switch (id) {
+            case 'interview':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>`;
+            case 'coding':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`;
+            case 'exam':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`;
+            case 'versatile_exam':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+            case 'sales':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>`;
+            case 'meeting':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+            case 'presentation':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/></svg>`;
+            case 'negotiation':
+                return html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12v9"/><path d="m12 12 8-4.5"/><path d="m12 12-8-4.5"/></svg>`;
+            default:
+                return '';
+        }
     }
 
     _renderProfileFields(profile, languages) {
@@ -373,64 +561,72 @@ export class AICustomizeView extends LitElement {
                 { value: 'staff', label: 'Staff / Principal / Lead' },
             ];
             return html`
-                <div class="ai-row">
-                    <div class="ai-row-info">
-                        <span class="ai-row-label">Target Role &amp; Company</span>
-                        <span class="ai-row-desc">Tailors answers to the exact role you are interviewing for</span>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Target Role &amp; Company</span>
+                        <span class="setting-desc">Tailors answers to the exact role you are interviewing for</span>
                     </div>
-                    <input
-                        class="control"
-                        type="text"
-                        placeholder="e.g. Senior Backend Engineer @ Acme"
-                        .value=${this._targetRole}
-                        @input=${e => this._updatePref('targetRole', '_targetRole', e.target.value)}
-                    />
+                    <div class="setting-control">
+                        <input
+                            class="minimal-input"
+                            type="text"
+                            placeholder="e.g. Senior Backend @ Acme"
+                            .value=${this._targetRole}
+                            @input=${e => this._updatePref('targetRole', '_targetRole', e.target.value)}
+                        />
+                    </div>
                 </div>
                 ${
                     profile === 'interview'
                         ? html`
-                              <div class="ai-row">
-                                  <div class="ai-row-info">
-                                      <span class="ai-row-label">Experience Level</span>
-                                      <span class="ai-row-desc">Adjusts system design depth and leadership framing</span>
+                              <div class="setting-row">
+                                  <div class="setting-info">
+                                      <span class="setting-label">Experience Level</span>
+                                      <span class="setting-desc">Adjusts system design depth and leadership framing</span>
                                   </div>
-                                  <select
-                                      class="control"
-                                      .value=${this._experienceLevel}
-                                      @change=${e => this._updatePref('experienceLevel', '_experienceLevel', e.target.value)}
-                                  >
-                                      ${experienceLevels.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
-                                  </select>
+                                  <div class="setting-control">
+                                      <select
+                                          class="minimal-select"
+                                          .value=${this._experienceLevel}
+                                          @change=${e => this._updatePref('experienceLevel', '_experienceLevel', e.target.value)}
+                                      >
+                                          ${experienceLevels.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
+                                      </select>
+                                  </div>
                               </div>
                           `
                         : html`
-                              <div class="ai-row">
-                                  <div class="ai-row-info">
-                                      <span class="ai-row-label">Coding Preferences</span>
-                                      <span class="ai-row-desc">Complexity targets, style rules, or interview constraints</span>
+                              <div class="setting-row">
+                                  <div class="setting-info">
+                                      <span class="setting-label">Coding Preferences</span>
+                                      <span class="setting-desc">Complexity targets or style constraints</span>
                                   </div>
-                                  <input
-                                      class="control"
-                                      type="text"
-                                      placeholder="e.g. Optimal O(n), iterative over recursive"
-                                      .value=${this._codingConstraints}
-                                      @input=${e => this._updatePref('codingConstraints', '_codingConstraints', e.target.value)}
-                                  />
+                                  <div class="setting-control">
+                                      <input
+                                          class="minimal-input"
+                                          type="text"
+                                          placeholder="e.g. Optimal O(n), iterative"
+                                          .value=${this._codingConstraints}
+                                          @input=${e => this._updatePref('codingConstraints', '_codingConstraints', e.target.value)}
+                                      />
+                                  </div>
                               </div>
                           `
                 }
-                <div class="ai-row">
-                    <div class="ai-row-info">
-                        <span class="ai-row-label">Preferred Coding Language</span>
-                        <span class="ai-row-desc">Default language for coding questions when not specified</span>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Preferred Coding Language</span>
+                        <span class="setting-desc">Default language when not specified on screen</span>
                     </div>
-                    <select
-                        class="control"
-                        .value=${this._preferredLanguage}
-                        @change=${e => this._updatePref('preferredLanguage', '_preferredLanguage', e.target.value)}
-                    >
-                        ${languages.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
-                    </select>
+                    <div class="setting-control">
+                        <select
+                            class="minimal-select"
+                            .value=${this._preferredLanguage}
+                            @change=${e => this._updatePref('preferredLanguage', '_preferredLanguage', e.target.value)}
+                        >
+                            ${languages.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
+                        </select>
+                    </div>
                 </div>
             `;
         }
@@ -444,105 +640,153 @@ export class AICustomizeView extends LitElement {
                 { value: 'numerical', label: 'Numerical / Step-by-Step' },
             ];
             return html`
-                <div class="ai-row">
-                    <div class="ai-row-info">
-                        <span class="ai-row-label">Subject / Course</span>
-                        <span class="ai-row-desc">Anchors terminology and formulas to your subject</span>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Subject / Course</span>
+                        <span class="setting-desc">Anchors terminology and formulas to your subject</span>
                     </div>
-                    <input
-                        class="control"
-                        type="text"
-                        placeholder="e.g. Data Structures, DBMS, Operating Systems"
-                        .value=${this._examSubject}
-                        @input=${e => this._updatePref('examSubject', '_examSubject', e.target.value)}
-                    />
+                    <div class="setting-control">
+                        <input
+                            class="minimal-input"
+                            type="text"
+                            placeholder="e.g. Data Structures, DBMS"
+                            .value=${this._examSubject}
+                            @input=${e => this._updatePref('examSubject', '_examSubject', e.target.value)}
+                        />
+                    </div>
                 </div>
-                <div class="ai-row">
-                    <div class="ai-row-info">
-                        <span class="ai-row-label">Exam Answer Format</span>
-                        <span class="ai-row-desc">Force strict MCQ output, step-by-step math, or theory answers</span>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Exam Answer Format</span>
+                        <span class="setting-desc">Choose strict MCQ output, step-by-step math, or theory</span>
                     </div>
-                    <select
-                        class="control"
-                        .value=${this._examFormat}
-                        @change=${e => this._updatePref('examFormat', '_examFormat', e.target.value)}
-                    >
-                        ${examFormats.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
-                    </select>
+                    <div class="setting-control">
+                        <select
+                            class="minimal-select"
+                            .value=${this._examFormat}
+                            @change=${e => this._updatePref('examFormat', '_examFormat', e.target.value)}
+                        >
+                            ${examFormats.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
+                        </select>
+                    </div>
                 </div>
-                <div class="ai-row">
-                    <div class="ai-row-info">
-                        <span class="ai-row-label">Preferred Coding Language</span>
-                        <span class="ai-row-desc">Default language for coding questions when not specified</span>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Preferred Coding Language</span>
+                        <span class="setting-desc">Default language for coding exam questions</span>
                     </div>
-                    <select
-                        class="control"
-                        .value=${this._preferredLanguage}
-                        @change=${e => this._updatePref('preferredLanguage', '_preferredLanguage', e.target.value)}
-                    >
-                        ${languages.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
-                    </select>
+                    <div class="setting-control">
+                        <select
+                            class="minimal-select"
+                            .value=${this._preferredLanguage}
+                            @change=${e => this._updatePref('preferredLanguage', '_preferredLanguage', e.target.value)}
+                        >
+                            ${languages.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
+                        </select>
+                    </div>
                 </div>
             `;
         }
 
         if (profile === 'sales') {
             return html`
-                <div class="ai-row">
-                    <div class="ai-row-info">
-                        <span class="ai-row-label">Product / Offer</span>
-                        <span class="ai-row-desc">What you are pitching and your core value proposition</span>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Product / Offer</span>
+                        <span class="setting-desc">What you are pitching and your core value prop</span>
                     </div>
-                    <input
-                        class="control"
-                        type="text"
-                        placeholder="e.g. B2B observability platform for Kubernetes"
-                        .value=${this._salesProduct}
-                        @input=${e => this._updatePref('salesProduct', '_salesProduct', e.target.value)}
-                    />
+                    <div class="setting-control">
+                        <input
+                            class="minimal-input"
+                            type="text"
+                            placeholder="e.g. B2B observability platform"
+                            .value=${this._salesProduct}
+                            @input=${e => this._updatePref('salesProduct', '_salesProduct', e.target.value)}
+                        />
+                    </div>
                 </div>
-                <div class="ai-row">
-                    <div class="ai-row-info">
-                        <span class="ai-row-label">Target Buyer / ICP</span>
-                        <span class="ai-row-desc">Persona, company size, and priorities of the prospect</span>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span class="setting-label">Target Buyer / ICP</span>
+                        <span class="setting-desc">Persona and priorities of the prospect</span>
                     </div>
-                    <input
-                        class="control"
-                        type="text"
-                        placeholder="e.g. VP Engineering, 50-500 engineers"
-                        .value=${this._salesAudience}
-                        @input=${e => this._updatePref('salesAudience', '_salesAudience', e.target.value)}
-                    />
+                    <div class="setting-control">
+                        <input
+                            class="minimal-input"
+                            type="text"
+                            placeholder="e.g. VP Engineering, 50-500 devs"
+                            .value=${this._salesAudience}
+                            @input=${e => this._updatePref('salesAudience', '_salesAudience', e.target.value)}
+                        />
+                    </div>
                 </div>
             `;
         }
 
         return html`
-            <div class="ai-row">
-                <div class="ai-row-info">
-                    <span class="ai-row-label">Topic &amp; Goal</span>
-                    <span class="ai-row-desc">What you want to achieve in this meeting, talk, or negotiation</span>
+            <div class="setting-row">
+                <div class="setting-info">
+                    <span class="setting-label">Topic &amp; Goal</span>
+                    <span class="setting-desc">What you want to achieve in this session</span>
                 </div>
-                <input
-                    class="control"
-                    type="text"
-                    placeholder="e.g. Q3 architecture review / salary negotiation"
-                    .value=${this._meetingGoal}
-                    @input=${e => this._updatePref('meetingGoal', '_meetingGoal', e.target.value)}
-                />
+                <div class="setting-control">
+                    <input
+                        class="minimal-input"
+                        type="text"
+                        placeholder="e.g. Architecture review / comp talk"
+                        .value=${this._meetingGoal}
+                        @input=${e => this._updatePref('meetingGoal', '_meetingGoal', e.target.value)}
+                    />
+                </div>
             </div>
-            <div class="ai-row">
-                <div class="ai-row-info">
-                    <span class="ai-row-label">Audience / Counterparty</span>
-                    <span class="ai-row-desc">Who you are speaking with so tone and framing match</span>
+            <div class="setting-row">
+                <div class="setting-info">
+                    <span class="setting-label">Audience / Counterparty</span>
+                    <span class="setting-desc">Who you are speaking with so tone matches</span>
                 </div>
-                <input
-                    class="control"
-                    type="text"
-                    placeholder="e.g. Engineering leadership / Hiring manager"
-                    .value=${this._meetingAudience}
-                    @input=${e => this._updatePref('meetingAudience', '_meetingAudience', e.target.value)}
-                />
+                <div class="setting-control">
+                    <input
+                        class="minimal-input"
+                        type="text"
+                        placeholder="e.g. Engineering leadership"
+                        .value=${this._meetingAudience}
+                        @input=${e => this._updatePref('meetingAudience', '_meetingAudience', e.target.value)}
+                    />
+                </div>
+            </div>
+        `;
+    }
+
+    _renderLocalDocCard({ title, desc, prefKey, stateProp, value, includePrefKey, includeStateProp, includeValue, placeholder }) {
+        return html`
+            <div class="settings-card">
+                <div class="editor-block">
+                    <div class="editor-header">
+                        <div class="setting-info">
+                            <span class="setting-label">${title}</span>
+                            <span class="setting-desc">${desc}</span>
+                        </div>
+                        <div class="editor-actions">
+                            <label class="toggle-pill" title="Include or pause this context without deleting it">
+                                <input
+                                    type="checkbox"
+                                    .checked=${includeValue}
+                                    @change=${e => this._updatePref(includePrefKey, includeStateProp, e.target.checked)}
+                                />
+                                <span>Include in AI</span>
+                            </label>
+                            <button class="ghost-btn" @click=${() => this._triggerFileImport(prefKey, stateProp)}>Import .txt/.md</button>
+                            <button class="ghost-btn danger" @click=${() => this._updatePref(prefKey, stateProp, '')}>Clear</button>
+                            <span class="char-pill">${(value || '').length} chars</span>
+                        </div>
+                    </div>
+                    <textarea
+                        class="editor-textarea tall"
+                        placeholder=${placeholder}
+                        .value=${value}
+                        @input=${e => this._updatePref(prefKey, stateProp, e.target.value)}
+                    ></textarea>
+                </div>
             </div>
         `;
     }
@@ -550,21 +794,21 @@ export class AICustomizeView extends LitElement {
     _renderProfileDocCard(profile) {
         if (profile === 'interview' || profile === 'coding') {
             return this._renderLocalDocCard({
-                title: 'My Resume / Background (Local Only)',
-                desc: 'AI refers directly to your real projects, skills, and metrics during interviews',
+                title: 'My Resume / Background',
+                desc: 'AI refers directly to your real projects, metrics, and skills (local only)',
                 prefKey: 'userResume',
                 stateProp: '_resume',
                 value: this._resume,
                 includePrefKey: 'includeResumeInAi',
                 includeStateProp: '_includeResume',
                 includeValue: this._includeResume,
-                placeholder: 'Paste your resume, key projects, impact metrics, tech stack, and experience here...',
+                placeholder: 'Paste your resume, key projects, impact metrics, and tech stack here...',
             });
         }
         if (profile === 'exam' || profile === 'versatile_exam') {
             return this._renderLocalDocCard({
-                title: 'Study Notes / Formula Sheet / Syllabus (Local Only)',
-                desc: 'AI checks your local notes and formulas when solving exam or assessment questions',
+                title: 'Study Notes / Formula Sheet / Syllabus',
+                desc: 'AI checks your local notes and formulas when solving exam questions',
                 prefKey: 'studyNotes',
                 stateProp: '_studyNotes',
                 value: this._studyNotes,
@@ -576,8 +820,8 @@ export class AICustomizeView extends LitElement {
         }
         if (profile === 'sales') {
             return this._renderLocalDocCard({
-                title: 'Sales Playbook & Objection Handling (Local Only)',
-                desc: 'AI uses your pricing, differentiators, and objection responses on live calls',
+                title: 'Sales Playbook & Objection Handling',
+                desc: 'AI uses your differentiators and objection responses on live calls',
                 prefKey: 'salesPlaybook',
                 stateProp: '_salesPlaybook',
                 value: this._salesPlaybook,
@@ -588,7 +832,7 @@ export class AICustomizeView extends LitElement {
             });
         }
         return this._renderLocalDocCard({
-            title: 'Key Talking Points / Brief (Local Only)',
+            title: 'Key Talking Points / Brief',
             desc: 'AI anchors responses in your prepared outline, facts, and boundaries',
             prefKey: 'meetingNotes',
             stateProp: '_meetingNotes',
@@ -601,34 +845,22 @@ export class AICustomizeView extends LitElement {
     }
 
     render() {
-        const profiles = [
-            { value: 'interview', label: 'Job Interview' },
-            { value: 'coding', label: 'Coding & Technical Interview' },
-            { value: 'versatile_exam', label: 'Versatile Question Master' },
-            { value: 'exam', label: 'Exam Assistant' },
-            { value: 'sales', label: 'Sales Call' },
-            { value: 'meeting', label: 'Business Meeting' },
-            { value: 'presentation', label: 'Presentation' },
-            { value: 'negotiation', label: 'Negotiation' },
-        ];
-
+        const meta = PROFILE_META.find(p => p.id === this.selectedProfile) || PROFILE_META[0];
         const tones = [
             { value: 'natural', label: 'Natural Spoken' },
             { value: 'star', label: 'STAR Method (Behavioral)' },
             { value: 'concise', label: 'Ultra-Concise' },
             { value: 'technical', label: 'Deep Technical' },
         ];
-
         const lengths = [
-            { value: 'short', label: 'Short (2-4 lines)' },
+            { value: 'short', label: 'Short' },
             { value: 'balanced', label: 'Balanced' },
             { value: 'detailed', label: 'Detailed' },
         ];
-
         const languages = [
-            { value: '', label: 'Auto-detect from screen' },
+            { value: '', label: 'Auto-detect' },
             { value: 'Python', label: 'Python' },
-            { value: 'JavaScript / TypeScript', label: 'JavaScript / TypeScript' },
+            { value: 'JavaScript / TypeScript', label: 'JS / TypeScript' },
             { value: 'C++', label: 'C++' },
             { value: 'Java', label: 'Java' },
             { value: 'Go', label: 'Go' },
@@ -636,92 +868,106 @@ export class AICustomizeView extends LitElement {
         ];
 
         return html`
-            <div class="unified-page">
-                <div class="unified-wrap">
-                    <div class="page-header">
-                        <div class="page-title">AI Customization</div>
-                        <div class="page-subtitle">Options adapt to your selected profile — stored 100% locally on your device.</div>
-                    </div>
+            <div class="settings-shell">
+                <input
+                    id="localDocInput"
+                    type="file"
+                    accept=".txt,.md,.markdown,.csv,.json"
+                    style="display: none;"
+                    @change=${e => this._handleFileSelected(e)}
+                />
+                <div class="settings-container">
+                    <nav class="settings-rail" aria-label="AI profiles">
+                        <div class="rail-heading">AI Profiles</div>
+                        ${PROFILE_META.map(
+                            profile => html`
+                                <button
+                                    class="rail-item ${this.selectedProfile === profile.id ? 'active' : ''}"
+                                    @click=${() => this._selectProfile(profile.id)}
+                                >
+                                    ${this._renderProfileIcon(profile.id)}
+                                    <span>${profile.label}</span>
+                                </button>
+                            `
+                        )}
+                    </nav>
 
-                    <input
-                        id="localDocInput"
-                        type="file"
-                        accept=".txt,.md,.markdown,.csv,.json"
-                        style="display: none;"
-                        @change=${e => this._handleFileSelected(e)}
-                    />
-
-                    <div class="privacy-banner">
-                        <div class="privacy-banner-text">
-                            <span class="privacy-title">100% Local &amp; Private (0o600)</span>
-                            <span class="privacy-desc">
-                                ${this._importStatus || 'Saved only in your local config folder. Never uploaded to HONEST servers; wiped instantly on Emergency Erase.'}
+                    <main class="settings-main">
+                        <header class="section-header-row">
+                            <div class="section-header">
+                                <h1 class="section-title">${meta.label}</h1>
+                                <p class="section-subtitle">${meta.subtitle}</p>
+                            </div>
+                            <span class="status-pill" title="Saved locally only (0o600); wiped on Emergency Erase">
+                                <span class="status-dot"></span>
+                                ${this._statusMessage || 'Local Only · 0o600'}
                             </span>
-                        </div>
-                        <button class="mini-btn danger" @click=${() => this._clearAllLocalContext()}>Clear All</button>
-                    </div>
+                        </header>
 
-                    <section class="surface">
-                        <div class="ai-row">
-                            <div class="ai-row-info">
-                                <span class="ai-row-label">Active Profile</span>
-                                <span class="ai-row-desc">Switching profile adapts the customization options below</span>
-                            </div>
-                            <select class="control" .value=${this.selectedProfile} @change=${this._handleProfileChange}>
-                                ${profiles.map(profile => html`<option value=${profile.value}>${profile.label}</option>`)}
-                            </select>
-                        </div>
+                        <div class="settings-card">
+                            ${this._renderProfileFields(this.selectedProfile, languages)}
 
-                        ${this._renderProfileFields(this.selectedProfile, languages)}
-
-                        <div class="ai-row">
-                            <div class="ai-row-info">
-                                <span class="ai-row-label">Answer Style / Tone</span>
-                                <span class="ai-row-desc">Choose spoken clarity, STAR behavioral format, concise, or deep technical</span>
-                            </div>
-                            <select
-                                class="control"
-                                .value=${this._responseTone}
-                                @change=${e => this._updatePref('responseTone', '_responseTone', e.target.value)}
-                            >
-                                ${tones.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
-                            </select>
-                        </div>
-
-                        <div class="ai-row">
-                            <div class="ai-row-info">
-                                <span class="ai-row-label">Response Length</span>
-                                <span class="ai-row-desc">Controls how detailed or concise answers should be</span>
-                            </div>
-                            <select
-                                class="control"
-                                .value=${this._responseLength}
-                                @change=${e => this._updatePref('responseLength', '_responseLength', e.target.value)}
-                            >
-                                ${lengths.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
-                            </select>
-                        </div>
-                    </section>
-
-                    ${this._renderProfileDocCard(this.selectedProfile)}
-
-                    <section class="surface">
-                        <div class="ai-editor-wrap">
-                            <div class="ai-editor-top">
-                                <div class="ai-row-info">
-                                    <span class="ai-row-label">Custom Instructions</span>
-                                    <span class="ai-row-desc">Optional extra rules, job description notes, or formatting constraints</span>
+                            <div class="setting-row">
+                                <div class="setting-info">
+                                    <span class="setting-label">Answer Style / Tone</span>
+                                    <span class="setting-desc">Spoken clarity, STAR behavioral format, concise, or technical</span>
                                 </div>
-                                <span class="char-pill">${(this._context || '').length} chars</span>
+                                <div class="setting-control">
+                                    <select
+                                        class="minimal-select"
+                                        .value=${this._responseTone}
+                                        @change=${e => this._updatePref('responseTone', '_responseTone', e.target.value)}
+                                    >
+                                        ${tones.map(opt => html`<option value=${opt.value}>${opt.label}</option>`)}
+                                    </select>
+                                </div>
                             </div>
-                            <textarea
-                                class="control"
-                                placeholder="Add any extra instructions, constraints, or formatting preferences..."
-                                .value=${this._context}
-                                @input=${e => this._updatePref('customPrompt', '_context', e.target.value)}
-                            ></textarea>
+
+                            <div class="setting-row">
+                                <div class="setting-info">
+                                    <span class="setting-label">Response Length</span>
+                                    <span class="setting-desc">Controls how concise or detailed answers should be</span>
+                                </div>
+                                <div class="setting-control">
+                                    <div class="segmented" role="group" aria-label="Response Length">
+                                        ${lengths.map(
+                                            opt => html`
+                                                <button
+                                                    class="seg-btn ${this._responseLength === opt.value ? 'active' : ''}"
+                                                    @click=${() => this._updatePref('responseLength', '_responseLength', opt.value)}
+                                                >
+                                                    ${opt.label}
+                                                </button>
+                                            `
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                    </section>
+
+                        ${this._renderProfileDocCard(this.selectedProfile)}
+
+                        <div class="settings-card">
+                            <div class="editor-block">
+                                <div class="editor-header">
+                                    <div class="setting-info">
+                                        <span class="setting-label">Custom Instructions</span>
+                                        <span class="setting-desc">Optional extra rules, job description notes, or constraints</span>
+                                    </div>
+                                    <div class="editor-actions">
+                                        <span class="char-pill">${(this._context || '').length} chars</span>
+                                        <button class="ghost-btn danger" @click=${() => this._clearAllLocalContext()}>Clear All</button>
+                                    </div>
+                                </div>
+                                <textarea
+                                    class="editor-textarea"
+                                    placeholder="Add any extra instructions, constraints, or formatting preferences..."
+                                    .value=${this._context}
+                                    @input=${e => this._updatePref('customPrompt', '_context', e.target.value)}
+                                ></textarea>
+                            </div>
+                        </div>
+                    </main>
                 </div>
             </div>
         `;
