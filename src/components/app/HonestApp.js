@@ -1083,6 +1083,7 @@ export class HonestApp extends LitElement {
     async handleProfileChange(profile) {
         this.selectedProfile = profile;
         await honest.storage.updatePreference('selectedProfile', profile);
+        this.requestUpdate();
     }
 
     async handleLanguageChange(language) {

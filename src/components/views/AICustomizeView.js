@@ -231,6 +231,9 @@ export class AICustomizeView extends LitElement {
         try {
             const prefs = await honest.storage.getPreferences();
             if (!this.isConnected) return;
+            if (prefs.selectedProfile) {
+                this.selectedProfile = prefs.selectedProfile;
+            }
             this._context = prefs.customPrompt || '';
             this._resume = prefs.userResume || '';
             this._includeResume = prefs.includeResumeInAi !== false;

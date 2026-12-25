@@ -1265,6 +1265,7 @@ export class MainView extends LitElement {
     }
 
     _handleProfileChange(e) {
+        this.selectedProfile = e.target.value;
         this.onProfileChange(e.target.value);
     }
 
