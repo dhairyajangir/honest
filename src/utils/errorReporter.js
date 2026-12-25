@@ -3,9 +3,13 @@ const path = require('path');
 
 const DEFAULT_BILLING_API = 'https://api.beinghonest.here';
 const MAX_LOCAL_LOG_BYTES = 512 * 1024;
+const PROMPT_COOLDOWN_MS = 60 * 1000;
 let installed = false;
 let resolvedVersion = '';
 let localLogDir = '';
+let electronAppRef = null;
+let lastPromptAt = 0;
+let promptInFlight = false;
 
 function getBillingApiBase() {
     return (process.env.HONEST_BILLING_API || DEFAULT_BILLING_API).replace(/\/$/, '');
@@ -41,23 +45,135 @@ function writeLocalErrorLog(entry) {
     } catch (_) {}
 }
 
-async function sendRemoteErrorReport(entry) {
-    // Privacy-first: never phone home unless explicitly opted in
-    if (process.env.NODE_TEST_CONTEXT || process.env.HONEST_ENABLE_ERROR_TELEMETRY !== '1') {
-        return;
+function getLocalErrorLogPath() {
+    const dir = localLogDir || (process.env.HOME ? path.join(process.env.HOME, '.honest-logs') : '');
+    return dir ? path.join(dir, 'errors.log') : '';
+}
+
+function readRecentRedactedLogs(maxChars = 3500) {
+    try {
+        const logPath = getLocalErrorLogPath();
+        if (!logPath || !fs.existsSync(logPath)) return '';
+        const raw = fs.readFileSync(logPath, 'utf8');
+        return redactSecrets(raw.slice(-maxChars));
+    } catch (_) {
+        return '';
+    }
+}
+
+async function sendRemoteErrorReport(entry, { userApproved = false } = {}) {
+    // Privacy-first: never phone home unless the user explicitly clicked Send Report (or opted in via env)
+    if (process.env.NODE_TEST_CONTEXT) {
+        return { success: false, error: 'Skipped in test context' };
+    }
+    if (!userApproved && process.env.HONEST_ENABLE_ERROR_TELEMETRY !== '1') {
+        return { success: false, error: 'Telemetry disabled' };
     }
     try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 4000);
+        const timer = setTimeout(() => controller.abort(), 6000);
         if (timer.unref) timer.unref();
-        await fetch(`${getBillingApiBase()}/api/errors`, {
+        const res = await fetch(`${getBillingApiBase()}/api/errors`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(entry),
             signal: controller.signal,
-        }).catch(() => {});
+        });
         clearTimeout(timer);
-    } catch (_) {}
+        if (!res.ok) {
+            return { success: false, error: `HTTP ${res.status}` };
+        }
+        return { success: true };
+    } catch (err) {
+        return { success: false, error: err?.message || 'Network error' };
+    }
+}
+
+async function submitUserApprovedErrorReport({ source = 'user:report', message = '', stack = '', context = '' } = {}) {
+    const recentLogs = readRecentRedactedLogs(3000);
+    const combinedContext = [
+        context ? redactSecrets(typeof context === 'string' ? context : JSON.stringify(context)) : '',
+        recentLogs ? `recentLogs:\n${recentLogs}` : '',
+    ]
+        .filter(Boolean)
+        .join('\n\n')
+        .slice(0, 4000);
+
+    const entry = {
+        timestamp: new Date().toISOString(),
+        appVersion: resolvedVersion || process.env.npm_package_version || '',
+        platform: process.platform,
+        arch: process.arch,
+        source: redactSecrets(source).slice(0, 64),
+        message: redactSecrets(message || 'User-submitted error report').slice(0, 1000),
+        stack: redactSecrets(stack).slice(0, 4000),
+        context: combinedContext,
+    };
+    return sendRemoteErrorReport(entry, { userApproved: true });
+}
+
+function isCrashOrUnexpectedSource(source) {
+    return (
+        source === 'main:uncaughtException' ||
+        source === 'main:unhandledRejection' ||
+        source === 'electron:render-process-gone' ||
+        source === 'electron:child-process-gone' ||
+        source === 'renderer:window-error'
+    );
+}
+
+function promptUserToReportError(entry) {
+    if (
+        !electronAppRef ||
+        process.env.NODE_TEST_CONTEXT ||
+        process.env.BSDK_SMOKE_TEST === '1' ||
+        promptInFlight ||
+        Date.now() - lastPromptAt < PROMPT_COOLDOWN_MS
+    ) {
+        return;
+    }
+    try {
+        if (typeof electronAppRef.isReady === 'function' && !electronAppRef.isReady()) return;
+        const { dialog, BrowserWindow } = require('electron');
+        if (!dialog || typeof dialog.showMessageBox !== 'function') return;
+
+        promptInFlight = true;
+        lastPromptAt = Date.now();
+        const win = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows().find(w => !w.isDestroyed()) || null;
+        const opts = {
+            type: 'warning',
+            buttons: ['Send Error Report', 'Dismiss'],
+            defaultId: 0,
+            cancelId: 1,
+            title: 'HONEST — Report Unexpected Error',
+            message: 'HONEST encountered an unexpected error.',
+            detail: `${entry.message}\n\nWould you like to send this redacted error report and recent logs to the HONEST developer? All API keys and secrets are stripped before sending.`,
+        };
+        const showPromise = win ? dialog.showMessageBox(win, opts) : dialog.showMessageBox(opts);
+        showPromise
+            .then(async result => {
+                if (result && result.response === 0) {
+                    const sent = await submitUserApprovedErrorReport(entry);
+                    if (!sent.success && win && !win.isDestroyed()) {
+                        dialog
+                            .showMessageBox(win, {
+                                type: 'info',
+                                buttons: ['OK'],
+                                title: 'HONEST — Error Report',
+                                message: 'Could not reach the report server.',
+                                detail: `Saved locally to ${getLocalErrorLogPath() || 'errors.log'} (${sent.error || 'offline'}).`,
+                            })
+                            .catch(() => {});
+                    }
+                }
+            })
+            .catch(() => {})
+            .finally(() => {
+                promptInFlight = false;
+            });
+    } catch (_) {
+        promptInFlight = false;
+    }
 }
 
 function reportError({ source = 'app', error = null, message = '', context = '' } = {}) {
@@ -81,6 +197,9 @@ function reportError({ source = 'app', error = null, message = '', context = '' 
 
     writeLocalErrorLog(entry);
     void sendRemoteErrorReport(entry);
+    if (isCrashOrUnexpectedSource(entry.source)) {
+        promptUserToReportError(entry);
+    }
 }
 
 function installGlobalErrorHandlers({ app } = {}) {
@@ -88,6 +207,7 @@ function installGlobalErrorHandlers({ app } = {}) {
     installed = true;
 
     if (app) {
+        electronAppRef = app;
         try {
             setErrorReporterConfig({
                 version: typeof app.getVersion === 'function' ? app.getVersion() : '',
@@ -141,5 +261,6 @@ module.exports = {
     redactSecrets,
     setErrorReporterConfig,
     reportError,
+    submitUserApprovedErrorReport,
     installGlobalErrorHandlers,
 };

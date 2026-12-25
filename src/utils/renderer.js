@@ -1137,6 +1137,7 @@ const honest = {
 
     openScreenRecordingSettings: async () => ipcRenderer.invoke('open-screen-recording-settings'),
     reportError: reportClientError,
+    submitErrorReport: async payload => ipcRenderer.invoke('error:submit-report', payload || {}),
 
     // Update check & in-app installer
     getLatestVersion,

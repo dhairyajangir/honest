@@ -31,7 +31,7 @@ const capsLed = require('./utils/capsLed');
 const updater = require('./utils/updater');
 const { isAllowedExternalUrl } = require('./utils/externalUrl');
 const storage = require('./storage');
-const { reportError, installGlobalErrorHandlers } = require('./utils/errorReporter');
+const { reportError, submitUserApprovedErrorReport, installGlobalErrorHandlers } = require('./utils/errorReporter');
 
 installGlobalErrorHandlers({ app });
 
@@ -328,6 +328,10 @@ function setupGeneralIpcHandlers() {
     ipcMain.handle('error:report', (_event, payload) => {
         reportError(payload || {});
         return { ok: true };
+    });
+
+    ipcMain.handle('error:submit-report', async (_event, payload) => {
+        return await submitUserApprovedErrorReport(payload || {});
     });
 
     ipcMain.handle('quit-application', async event => {

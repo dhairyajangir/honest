@@ -136,6 +136,8 @@ export class HelpView extends LitElement {
         this.keybinds = this.getDefaultKeybinds();
         this._updateStatus = '';
         this._isUpdating = false;
+        this._reportStatus = '';
+        this._isReporting = false;
         this._unsubUpdater = null;
         this._loadKeybinds();
     }
@@ -222,6 +224,29 @@ export class HelpView extends LitElement {
         return keybind.split('+').map(key => html`<span class="key">${key}</span>`);
     }
 
+    async _handleSendErrorReport() {
+        if (this._isReporting) return;
+        this._isReporting = true;
+        this._reportStatus = 'Sending redacted error logs...';
+        this.requestUpdate();
+        try {
+            const res = await honest.submitErrorReport?.({
+                source: 'user:help-view',
+                message: 'Manual user error & log submission from HelpView',
+            });
+            if (res && res.success) {
+                this._reportStatus = 'Error report & redacted logs sent. Thank you!';
+            } else {
+                this._reportStatus = `Could not send report (${res?.error || 'network error'}). You can email hello@beinghonest.here instead.`;
+            }
+        } catch (err) {
+            this._reportStatus = `Could not send report: ${err.message}`;
+        } finally {
+            this._isReporting = false;
+            this.requestUpdate();
+        }
+    }
+
     _open(url) {
         this.onExternalLinkClick(url);
     }
@@ -275,11 +300,14 @@ export class HelpView extends LitElement {
                     </section>
 
                     <section class="surface">
-                        <div class="surface-title">Support &amp; Contact</div>
+                        <div class="surface-title">Support &amp; Error Reporting</div>
                         <div class="shortcut-row" style="margin-bottom: 12px;">
-                            <span class="shortcut-label">Need help, want to report an issue, or contribute? Reach us at <strong>hello@beinghonest.here</strong> or on GitHub.</span>
+                            <span class="shortcut-label">${this._reportStatus || 'Need help or hit an unexpected bug? Send redacted error logs directly to the developer (all API keys are stripped) or reach hello@beinghonest.here.'}</span>
                         </div>
                         <div class="action-row" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                            <button class="link-button" ?disabled=${this._isReporting} @click=${() => this._handleSendErrorReport()}>
+                                ${this._isReporting ? 'Sending…' : 'Report Error & Logs'}
+                            </button>
                             <button class="link-button" @click=${() => this._open("mailto:hello@beinghonest.here?subject=HONEST%20Support&body=Hi%20HONEST%20team%2C%0A%0AI'm%20facing%20the%20following%20issue%3A%0A")}>Get Support</button>
                         </div>
                     </section>
