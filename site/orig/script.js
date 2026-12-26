@@ -129,7 +129,7 @@ document.querySelectorAll('[data-checkout]').forEach(btn => {
       }
       setMsg(data.error || 'Checkout unavailable right now.');
     } catch (_) {
-      setMsg('Checkout connecting — retry in a moment or email hello@beinghonest.here.');
+      setMsg('Checkout is closed. HONEST is free and open source.');
     } finally {
       btn.disabled = false;
     }

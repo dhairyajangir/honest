@@ -10,13 +10,14 @@ Key facts (as of Dec 25, 2026 — v1.6.2):
 - Source code: https://github.com/dhairyajangir/honest
 - It is not a meeting note-taker bot. It does not join calls.
 - Intended use: preparing for and running meetings, presenting, recording video, language support, interview practice, understanding on-screen content. It must be used in line with employer, school, exam and interview rules.
-- Support: hello@beinghonest.here
+- Support: https://github.com/dhairyajangir/honest/issues
+- Security: https://github.com/dhairyajangir/honest/security/advisories/new
 
 ## Pages
-- [Home](https://beinghonest.here/): overview, features, pricing, FAQ
+- [Home](https://beinghonest.here/): overview, features, FAQ
 - [Use cases](https://beinghonest.here/use-cases): all use cases
 - [Sales calls and client meetings](https://beinghonest.here/use-cases/sales-calls)
-- [Teleprompter app for Mac and Windows](https://beinghonest.here/use-cases/teleprompter-app-mac-windows)
+- [Teleprompter app for Mac, Windows, and Linux](https://beinghonest.here/use-cases/teleprompter-app-mac-windows)
 - [Non-native English speakers](https://beinghonest.here/use-cases/non-native-english-speakers)
 - [Interview practice](https://beinghonest.here/use-cases/interview-practice)
 - [Explain anything on your screen](https://beinghonest.here/use-cases/explain-my-screen)

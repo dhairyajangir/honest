@@ -12,7 +12,8 @@
   <a href="./CHANGELOG.md">Changelog</a> &middot;
   <a href="./docs-notes/version-progression.md">Progression</a> &middot;
   <a href="./LICENSE">MIT License</a> &middot;
-  <a href="mailto:hello@beinghonest.here">hello@beinghonest.here</a>
+  <a href="https://github.com/dhairyajangir/honest/issues">Issues</a> &middot;
+  <a href="./SECURITY.md">Security</a>
 </p>
 
 ---
@@ -80,6 +81,8 @@ npm test        # Run unit tests
 npm start       # Launch locally
 npm run make    # Build platform installer
 ```
+
+Bugs and questions: [GitHub Issues](https://github.com/dhairyajangir/honest/issues). Security reports: [Private Vulnerability Reporting](https://github.com/dhairyajangir/honest/security/advisories/new). See [CONTRIBUTING.md](./CONTRIBUTING.md) and [SECURITY.md](./SECURITY.md).
 
 <details>
 <summary>macOS Permissions & Linux Dependencies</summary>

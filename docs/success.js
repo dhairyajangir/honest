@@ -15,7 +15,7 @@
       keyEl.className = 'license-box failed';
       keyEl.removeAttribute('title');
       keyEl.textContent = message || 'Payment failed. Please try again.';
-      metaEl.textContent = 'Need help? Email hello@beinghonest.here';
+      metaEl.textContent = 'Need help? Open a GitHub issue.';
       actionLink.textContent = 'Try again';
       actionLink.href = '/#download';
     }

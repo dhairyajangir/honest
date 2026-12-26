@@ -1,8 +1,8 @@
-const fs = require('fs');
-const path = require('path');
-const os = require('os');
-const { spawn } = require('child_process');
-const { clipboard } = require('electron');
+const fs = require("fs");
+const path = require("path");
+const os = require("os");
+const { spawn } = require("child_process");
+const { clipboard } = require("electron");
 
 let activeWriteProcess = null;
 let activeTempFile = null;
@@ -13,38 +13,49 @@ let isPaused = false;
  * Unescapes standard HTML entities that may be produced by LLMs.
  */
 function decodeHtmlEntities(str) {
-    if (!str || typeof str !== 'string') return '';
-    return str
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&#39;/g, "'")
-        .replace(/&apos;/g, "'")
-        .replace(/&nbsp;/g, ' ');
+  if (!str || typeof str !== "string") return "";
+  return str
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&nbsp;/g, " ");
 }
 
 /**
  * Detects programming language heuristics from code contents when a language tag is missing.
  */
 function detectLanguageFromCode(code) {
-    if (!code || typeof code !== 'string') return '';
-    // Look for Python keywords and structures without braces
-    const hasPythonDefs = /^\s*(def\s+\w+|class\s+\w+|import\s+\w+|from\s+\w+\s+import|elif\s+|if\s+__name__\s*==)/m.test(code);
-    const hasPythonComments = /^\s*#[^!]/m.test(code);
-    const hasCurlyBraces = /[{};]/.test(code);
-    if (hasPythonDefs || (hasPythonComments && !hasCurlyBraces)) {
-        return 'python';
-    }
-    // C / C++ / Java / C#
-    if (/#include\s*<|std::|public\s+static\s+void\s+main|System\.out\.println|int\s+main\s*\(/.test(code)) {
-        return 'cpp';
-    }
-    // JavaScript / TypeScript
-    if (/\b(const|let|var|function|console\.log|export|import\s+.*\s+from)\b/.test(code)) {
-        return 'javascript';
-    }
-    return '';
+  if (!code || typeof code !== "string") return "";
+  // Look for Python keywords and structures without braces
+  const hasPythonDefs =
+    /^\s*(def\s+\w+|class\s+\w+|import\s+\w+|from\s+\w+\s+import|elif\s+|if\s+__name__\s*==)/m.test(
+      code,
+    );
+  const hasPythonComments = /^\s*#[^!]/m.test(code);
+  const hasCurlyBraces = /[{};]/.test(code);
+  if (hasPythonDefs || (hasPythonComments && !hasCurlyBraces)) {
+    return "python";
+  }
+  // C / C++ / Java / C#
+  if (
+    /#include\s*<|std::|public\s+static\s+void\s+main|System\.out\.println|int\s+main\s*\(/.test(
+      code,
+    )
+  ) {
+    return "cpp";
+  }
+  // JavaScript / TypeScript
+  if (
+    /\b(const|let|var|function|console\.log|export|import\s+.*\s+from)\b/.test(
+      code,
+    )
+  ) {
+    return "javascript";
+  }
+  return "";
 }
 
 /**
@@ -56,81 +67,95 @@ function detectLanguageFromCode(code) {
  * @returns {{ type: string, text: string, hasCode: boolean, language: string }}
  */
 function extractWritableContent(rawText, options = {}) {
-    if (!rawText || typeof rawText !== 'string') {
-        return { type: 'empty', text: '', hasCode: false, language: '' };
-    }
+  if (!rawText || typeof rawText !== "string") {
+    return { type: "empty", text: "", hasCode: false, language: "" };
+  }
 
-    const { contentType = 'auto' } = options;
-    const trimmed = rawText.trim();
+  const { contentType = "auto" } = options;
+  const trimmed = rawText.trim();
 
-    // Check for markdown code blocks: ```lang ... ```
-    const codeBlockRegex = /```([a-zA-Z0-9_#+-]*)\r?\n([\s\S]*?)```/g;
-    const codeBlocks = [];
-    let match;
+  // Check for markdown code blocks: ```lang ... ```
+  const codeBlockRegex = /```([a-zA-Z0-9_#+-]*)\r?\n([\s\S]*?)```/g;
+  const codeBlocks = [];
+  let match;
 
-    while ((match = codeBlockRegex.exec(trimmed)) !== null) {
-        const lang = (match[1] || '').trim();
-        const code = match[2] || '';
-        codeBlocks.push({ lang, code });
-    }
+  while ((match = codeBlockRegex.exec(trimmed)) !== null) {
+    const lang = (match[1] || "").trim();
+    const code = match[2] || "";
+    codeBlocks.push({ lang, code });
+  }
 
-    const hasCode = codeBlocks.length > 0;
+  const hasCode = codeBlocks.length > 0;
 
-    // 1. Force FULL mode if requested
-    if (contentType === 'full') {
-        return {
-            type: 'full',
-            text: trimmed,
-            hasCode,
-            language: hasCode ? codeBlocks[0].lang : '',
-        };
-    }
-
-    // 2. CODE mode (explicitly requested or auto-detected with code blocks)
-    if (contentType === 'code' || (contentType === 'auto' && hasCode)) {
-        if (hasCode) {
-            // Find the most substantial code block (solution code)
-            let bestBlock = codeBlocks[0];
-            for (let i = 1; i < codeBlocks.length; i++) {
-                if (codeBlocks[i].code.length > bestBlock.code.length) {
-                    bestBlock = codeBlocks[i];
-                }
-            }
-
-            // Clean code: trim outer newlines, decode entities, preserve indentation
-            let cleanCode = decodeHtmlEntities(bestBlock.code).replace(/^\r?\n+|\r?\n+$/g, '');
-            const lang = (bestBlock.lang || detectLanguageFromCode(cleanCode) || '').trim();
-            if (options.stripComments !== false) {
-                cleanCode = stripCommentsFromCode(cleanCode, lang);
-            }
-            return {
-                type: 'code',
-                text: cleanCode,
-                hasCode: true,
-                language: lang,
-            };
-        } else if (contentType === 'code') {
-            let cleanCode = decodeHtmlEntities(trimmed).replace(/^\r?\n+|\r?\n+$/g, '');
-            const lang = (options.language || detectLanguageFromCode(cleanCode) || '').trim();
-            if (options.stripComments !== false) {
-                cleanCode = stripCommentsFromCode(cleanCode, lang);
-            }
-            return {
-                type: 'code',
-                text: cleanCode,
-                hasCode: false,
-                language: lang,
-            };
-        }
-    }
-
-    // 3. SUBJECTIVE mode (or auto when no code blocks)
+  // 1. Force FULL mode if requested
+  if (contentType === "full") {
     return {
-        type: 'subjective',
-        text: cleanSubjectiveText(trimmed),
-        hasCode: false,
-        language: '',
+      type: "full",
+      text: trimmed,
+      hasCode,
+      language: hasCode ? codeBlocks[0].lang : "",
     };
+  }
+
+  // 2. CODE mode (explicitly requested or auto-detected with code blocks)
+  if (contentType === "code" || (contentType === "auto" && hasCode)) {
+    if (hasCode) {
+      // Find the most substantial code block (solution code)
+      let bestBlock = codeBlocks[0];
+      for (let i = 1; i < codeBlocks.length; i++) {
+        if (codeBlocks[i].code.length > bestBlock.code.length) {
+          bestBlock = codeBlocks[i];
+        }
+      }
+
+      // Clean code: trim outer newlines, decode entities, preserve indentation
+      let cleanCode = decodeHtmlEntities(bestBlock.code).replace(
+        /^\r?\n+|\r?\n+$/g,
+        "",
+      );
+      const lang = (
+        bestBlock.lang ||
+        detectLanguageFromCode(cleanCode) ||
+        ""
+      ).trim();
+      if (options.stripComments !== false) {
+        cleanCode = stripCommentsFromCode(cleanCode, lang);
+      }
+      return {
+        type: "code",
+        text: cleanCode,
+        hasCode: true,
+        language: lang,
+      };
+    } else if (contentType === "code") {
+      let cleanCode = decodeHtmlEntities(trimmed).replace(
+        /^\r?\n+|\r?\n+$/g,
+        "",
+      );
+      const lang = (
+        options.language ||
+        detectLanguageFromCode(cleanCode) ||
+        ""
+      ).trim();
+      if (options.stripComments !== false) {
+        cleanCode = stripCommentsFromCode(cleanCode, lang);
+      }
+      return {
+        type: "code",
+        text: cleanCode,
+        hasCode: false,
+        language: lang,
+      };
+    }
+  }
+
+  // 3. SUBJECTIVE mode (or auto when no code blocks)
+  return {
+    type: "subjective",
+    text: cleanSubjectiveText(trimmed),
+    hasCode: false,
+    language: "",
+  };
 }
 
 /**
@@ -141,157 +166,170 @@ function extractWritableContent(rawText, options = {}) {
  * @param {string} language - Programming language (e.g., 'python', 'java', 'javascript')
  * @returns {string} Code with comments removed
  */
-function stripCommentsFromCode(code, language = '') {
-    if (!code || typeof code !== 'string') return '';
-    let lang = (language || '').toLowerCase().trim();
-    if (!lang) {
-        lang = detectLanguageFromCode(code);
-    }
-    const isPythonOrRubyOrShell = ['python', 'py', 'ruby', 'rb', 'bash', 'sh', 'shell', 'perl', 'r'].includes(lang);
+function stripCommentsFromCode(code, language = "") {
+  if (!code || typeof code !== "string") return "";
+  let lang = (language || "").toLowerCase().trim();
+  if (!lang) {
+    lang = detectLanguageFromCode(code);
+  }
+  const isPythonOrRubyOrShell = [
+    "python",
+    "py",
+    "ruby",
+    "rb",
+    "bash",
+    "sh",
+    "shell",
+    "perl",
+    "r",
+  ].includes(lang);
 
-    let result = '';
-    const len = code.length;
-    let i = 0;
+  let result = "";
+  const len = code.length;
+  let i = 0;
 
-    if (!isPythonOrRubyOrShell) {
-        // C, C++, Java, JavaScript, TypeScript, C#, Go, Rust, Swift, PHP, etc.
-        let inSingleQuote = false;
-        let inDoubleQuote = false;
-        let inBacktick = false;
+  if (!isPythonOrRubyOrShell) {
+    // C, C++, Java, JavaScript, TypeScript, C#, Go, Rust, Swift, PHP, etc.
+    let inSingleQuote = false;
+    let inDoubleQuote = false;
+    let inBacktick = false;
 
-        while (i < len) {
-            const ch = code[i];
-            const next = i + 1 < len ? code[i + 1] : '';
+    while (i < len) {
+      const ch = code[i];
+      const next = i + 1 < len ? code[i + 1] : "";
 
-            // Handle escapes inside strings
-            if ((inSingleQuote || inDoubleQuote || inBacktick) && ch === '\\') {
-                result += ch + (next || '');
-                i += 2;
-                continue;
-            }
+      // Handle escapes inside strings
+      if ((inSingleQuote || inDoubleQuote || inBacktick) && ch === "\\") {
+        result += ch + (next || "");
+        i += 2;
+        continue;
+      }
 
-            // String delimiters
-            if (!inDoubleQuote && !inBacktick && ch === "'") {
-                inSingleQuote = !inSingleQuote;
-                result += ch;
-                i++;
-                continue;
-            }
-            if (!inSingleQuote && !inBacktick && ch === '"') {
-                inDoubleQuote = !inDoubleQuote;
-                result += ch;
-                i++;
-                continue;
-            }
-            if (!inSingleQuote && !inDoubleQuote && ch === '`') {
-                inBacktick = !inBacktick;
-                result += ch;
-                i++;
-                continue;
-            }
+      // String delimiters
+      if (!inDoubleQuote && !inBacktick && ch === "'") {
+        inSingleQuote = !inSingleQuote;
+        result += ch;
+        i++;
+        continue;
+      }
+      if (!inSingleQuote && !inBacktick && ch === '"') {
+        inDoubleQuote = !inDoubleQuote;
+        result += ch;
+        i++;
+        continue;
+      }
+      if (!inSingleQuote && !inDoubleQuote && ch === "`") {
+        inBacktick = !inBacktick;
+        result += ch;
+        i++;
+        continue;
+      }
 
-            // Outside strings, check for comments
-            if (!inSingleQuote && !inDoubleQuote && !inBacktick) {
-                // Single-line comment: //
-                if (ch === '/' && next === '/') {
-                    i += 2;
-                    while (i < len && code[i] !== '\n') {
-                        i++;
-                    }
-                    continue;
-                }
-
-                // Multi-line block comment: /* ... */
-                if (ch === '/' && next === '*') {
-                    i += 2;
-                    while (i < len && !(code[i] === '*' && i + 1 < len && code[i + 1] === '/')) {
-                        i++;
-                    }
-                    i += 2; // skip */
-                    continue;
-                }
-            }
-
-            result += ch;
+      // Outside strings, check for comments
+      if (!inSingleQuote && !inDoubleQuote && !inBacktick) {
+        // Single-line comment: //
+        if (ch === "/" && next === "/") {
+          i += 2;
+          while (i < len && code[i] !== "\n") {
             i++;
+          }
+          continue;
         }
-    } else {
-        // Python, Ruby, Shell, etc.
-        let inSingleQuote = false;
-        let inDoubleQuote = false;
-        let inTripleSingle = false;
-        let inTripleDouble = false;
 
-        while (i < len) {
-            // Check shebang on first line
-            if (i === 0 && code.startsWith('#!')) {
-                while (i < len && code[i] !== '\n') {
-                    result += code[i];
-                    i++;
-                }
-                continue;
-            }
-
-            const ch = code[i];
-            const next = i + 1 < len ? code[i + 1] : '';
-            const next2 = i + 2 < len ? code[i + 2] : '';
-
-            // Triple quotes
-            if (!inSingleQuote && !inDoubleQuote) {
-                if (!inTripleDouble && ch === "'" && next === "'" && next2 === "'") {
-                    inTripleSingle = !inTripleSingle;
-                    result += "'''";
-                    i += 3;
-                    continue;
-                }
-                if (!inTripleSingle && ch === '"' && next === '"' && next2 === '"') {
-                    inTripleDouble = !inTripleDouble;
-                    result += '"""';
-                    i += 3;
-                    continue;
-                }
-            }
-
-            if (!inTripleSingle && !inTripleDouble) {
-                // Escapes
-                if ((inSingleQuote || inDoubleQuote) && ch === '\\') {
-                    result += ch + (next || '');
-                    i += 2;
-                    continue;
-                }
-
-                if (!inDoubleQuote && ch === "'") {
-                    inSingleQuote = !inSingleQuote;
-                    result += ch;
-                    i++;
-                    continue;
-                }
-                if (!inSingleQuote && ch === '"') {
-                    inDoubleQuote = !inDoubleQuote;
-                    result += ch;
-                    i++;
-                    continue;
-                }
-
-                if (!inSingleQuote && !inDoubleQuote && ch === '#') {
-                    while (i < len && code[i] !== '\n') {
-                        i++;
-                    }
-                    continue;
-                }
-            }
-
-            result += ch;
+        // Multi-line block comment: /* ... */
+        if (ch === "/" && next === "*") {
+          i += 2;
+          while (
+            i < len &&
+            !(code[i] === "*" && i + 1 < len && code[i + 1] === "/")
+          ) {
             i++;
+          }
+          i += 2; // skip */
+          continue;
         }
-    }
+      }
 
-    return result
-        .split('\n')
-        .map(line => line.trimEnd())
-        .join('\n')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim();
+      result += ch;
+      i++;
+    }
+  } else {
+    // Python, Ruby, Shell, etc.
+    let inSingleQuote = false;
+    let inDoubleQuote = false;
+    let inTripleSingle = false;
+    let inTripleDouble = false;
+
+    while (i < len) {
+      // Check shebang on first line
+      if (i === 0 && code.startsWith("#!")) {
+        while (i < len && code[i] !== "\n") {
+          result += code[i];
+          i++;
+        }
+        continue;
+      }
+
+      const ch = code[i];
+      const next = i + 1 < len ? code[i + 1] : "";
+      const next2 = i + 2 < len ? code[i + 2] : "";
+
+      // Triple quotes
+      if (!inSingleQuote && !inDoubleQuote) {
+        if (!inTripleDouble && ch === "'" && next === "'" && next2 === "'") {
+          inTripleSingle = !inTripleSingle;
+          result += "'''";
+          i += 3;
+          continue;
+        }
+        if (!inTripleSingle && ch === '"' && next === '"' && next2 === '"') {
+          inTripleDouble = !inTripleDouble;
+          result += '"""';
+          i += 3;
+          continue;
+        }
+      }
+
+      if (!inTripleSingle && !inTripleDouble) {
+        // Escapes
+        if ((inSingleQuote || inDoubleQuote) && ch === "\\") {
+          result += ch + (next || "");
+          i += 2;
+          continue;
+        }
+
+        if (!inDoubleQuote && ch === "'") {
+          inSingleQuote = !inSingleQuote;
+          result += ch;
+          i++;
+          continue;
+        }
+        if (!inSingleQuote && ch === '"') {
+          inDoubleQuote = !inDoubleQuote;
+          result += ch;
+          i++;
+          continue;
+        }
+
+        if (!inSingleQuote && !inDoubleQuote && ch === "#") {
+          while (i < len && code[i] !== "\n") {
+            i++;
+          }
+          continue;
+        }
+      }
+
+      result += ch;
+      i++;
+    }
+  }
+
+  return result
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 /**
@@ -301,46 +339,49 @@ function stripCommentsFromCode(code, language = '') {
  * @returns {string} Clean natural text
  */
 function cleanSubjectiveText(text) {
-    if (!text) return '';
+  if (!text) return "";
 
-    let cleaned = decodeHtmlEntities(text);
+  let cleaned = decodeHtmlEntities(text);
 
-    // Remove code block wrappers if any remain
-    cleaned = cleaned.replace(/```[a-zA-Z0-9_#+-]*\r?\n([\s\S]*?)```/g, '$1');
+  // Remove code block wrappers if any remain
+  cleaned = cleaned.replace(/```[a-zA-Z0-9_#+-]*\r?\n([\s\S]*?)```/g, "$1");
 
-    // Remove conversational preambles
-    cleaned = cleaned.replace(
-        /^(?:here\s+is\s+(?:the\s+)?(?:answer|solution|response|explanation)|sure[!,.]*|below\s+is\s+the\s+solution)[^:\n]*:\s*/i,
-        ''
-    );
+  // Remove conversational preambles
+  cleaned = cleaned.replace(
+    /^(?:here\s+is\s+(?:the\s+)?(?:answer|solution|response|explanation)|sure[!,.]*|below\s+is\s+the\s+solution)[^:\n]*:\s*/i,
+    "",
+  );
 
-    // Remove markdown headers: # Header -> Header
-    cleaned = cleaned.replace(/^#{1,6}\s+(.*)$/gm, '$1');
+  // Remove markdown headers: # Header -> Header
+  cleaned = cleaned.replace(/^#{1,6}\s+(.*)$/gm, "$1");
 
-    // Remove bold and italic markers: **word** -> word, *word* -> word, __word__ -> word
-    cleaned = cleaned.replace(/\*\*([^*]+)\*\*/g, '$1');
-    cleaned = cleaned.replace(/__([^_]+)__/g, '$1');
-    cleaned = cleaned.replace(/(^|[^\*])\*([^*]+)\*([^\*]|$)/g, '$1$2$3');
+  // Remove bold and italic markers: **word** -> word, *word* -> word, __word__ -> word
+  cleaned = cleaned.replace(/\*\*([^*]+)\*\*/g, "$1");
+  cleaned = cleaned.replace(/__([^_]+)__/g, "$1");
+  cleaned = cleaned.replace(/(^|[^\*])\*([^*]+)\*([^\*]|$)/g, "$1$2$3");
 
-    // Remove inline code ticks: `code` -> code
-    cleaned = cleaned.replace(/`([^`]+)`/g, '$1');
+  // Remove inline code ticks: `code` -> code
+  cleaned = cleaned.replace(/`([^`]+)`/g, "$1");
 
-    // Remove markdown links: [label](url) -> label
-    cleaned = cleaned.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+  // Remove markdown links: [label](url) -> label
+  cleaned = cleaned.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
 
-    // Remove blockquote markers: > quote -> quote
-    cleaned = cleaned.replace(/^>\s+/gm, '');
+  // Remove blockquote markers: > quote -> quote
+  cleaned = cleaned.replace(/^>\s+/gm, "");
 
-    // Remove horizontal rules
-    cleaned = cleaned.replace(/^[-*_]{3,}\s*$/gm, '');
+  // Remove horizontal rules
+  cleaned = cleaned.replace(/^[-*_]{3,}\s*$/gm, "");
 
-    // Strip stray Time/Space complexity footer blocks from subjective responses
-    cleaned = cleaned.replace(/(?:\r?\n)+\s*(?:[-*]\s*)?(?:\*\*)?(?:Time|Space)\s+Complexity(?:\*\*)?[\s\S]*$/i, '');
+  // Strip stray Time/Space complexity footer blocks from subjective responses
+  cleaned = cleaned.replace(
+    /(?:\r?\n)+\s*(?:[-*]\s*)?(?:\*\*)?(?:Time|Space)\s+Complexity(?:\*\*)?[\s\S]*$/i,
+    "",
+  );
 
-    // Normalize multiple consecutive blank lines to at most two
-    cleaned = cleaned.replace(/\n{3,}/g, '\n\n');
+  // Normalize multiple consecutive blank lines to at most two
+  cleaned = cleaned.replace(/\n{3,}/g, "\n\n");
 
-    return cleaned.trim();
+  return cleaned.trim();
 }
 
 /**
@@ -353,23 +394,30 @@ function cleanSubjectiveText(text) {
  * @param {string} language - Programming language
  * @returns {string} Code formatted for editor typing
  */
-function formatCodeForEditorTyping(code, language = '') {
-    if (!code || typeof code !== 'string') return '';
-    let lang = (language || '').toLowerCase().trim();
-    if (!lang) {
-        lang = detectLanguageFromCode(code);
-    }
-    const isIndentationSensitive = ['python', 'py', 'ruby', 'rb', 'yaml', 'yml'].includes(lang);
+function formatCodeForEditorTyping(code, language = "") {
+  if (!code || typeof code !== "string") return "";
+  let lang = (language || "").toLowerCase().trim();
+  if (!lang) {
+    lang = detectLanguageFromCode(code);
+  }
+  const isIndentationSensitive = [
+    "python",
+    "py",
+    "ruby",
+    "rb",
+    "yaml",
+    "yml",
+  ].includes(lang);
 
-    if (isIndentationSensitive) {
-        return code.replace(/\t/g, '    ').trimEnd();
-    }
+  if (isIndentationSensitive) {
+    return code.replace(/\t/g, "    ").trimEnd();
+  }
 
-    return code
-        .split('\n')
-        .map(line => line.trimStart())
-        .join('\n')
-        .trimEnd();
+  return code
+    .split("\n")
+    .map((line) => line.trimStart())
+    .join("\n")
+    .trimEnd();
 }
 
 /**
@@ -381,40 +429,43 @@ function formatCodeForEditorTyping(code, language = '') {
  * @returns {{ delayMs: number, jitterMs: number }}
  */
 function calculateSpeedSettings(options = {}) {
-    let speed = options.speed;
-    let delayMs = 80; // 150 words per minute default (60,000 / (150 * 5) = 80ms)
-    let jitterMs = 20;
+  let speed = options.speed;
+  let delayMs = 80; // 150 words per minute default (60,000 / (150 * 5) = 80ms)
+  let jitterMs = 20;
 
-    if (options.wpm && Number.isFinite(Number(options.wpm))) {
-        const wpm = Math.max(10, Math.min(1000, Number(options.wpm)));
-        delayMs = Math.max(2, Math.round(12000 / wpm));
-        jitterMs = Math.min(30, Math.round(delayMs * 0.25));
-    } else if (speed === '150wpm' || speed === '150' || speed === 150) {
-        delayMs = 80;
-        jitterMs = 20;
-    } else if (typeof speed === 'number' || (typeof speed === 'string' && /^\d+$/.test(speed))) {
-        const wpm = Math.max(10, Math.min(1000, Number(speed)));
-        delayMs = Math.max(2, Math.round(12000 / wpm));
-        jitterMs = Math.min(30, Math.round(delayMs * 0.25));
-    } else if (speed === 'slow' || speed === 'human') {
-        delayMs = 110;
-        jitterMs = 50;
-    } else if (speed === 'realistic') {
-        delayMs = 65;
-        jitterMs = 30;
-    } else if (speed === 'fast') {
-        delayMs = 25;
-        jitterMs = 10;
-    } else if (speed === 'turbo') {
-        delayMs = 2;
-        jitterMs = 1;
-    } else {
-        // default: 150 words per minute
-        delayMs = 80;
-        jitterMs = 20;
-    }
+  if (options.wpm && Number.isFinite(Number(options.wpm))) {
+    const wpm = Math.max(10, Math.min(1000, Number(options.wpm)));
+    delayMs = Math.max(2, Math.round(12000 / wpm));
+    jitterMs = Math.min(30, Math.round(delayMs * 0.25));
+  } else if (speed === "150wpm" || speed === "150" || speed === 150) {
+    delayMs = 80;
+    jitterMs = 20;
+  } else if (
+    typeof speed === "number" ||
+    (typeof speed === "string" && /^\d+$/.test(speed))
+  ) {
+    const wpm = Math.max(10, Math.min(1000, Number(speed)));
+    delayMs = Math.max(2, Math.round(12000 / wpm));
+    jitterMs = Math.min(30, Math.round(delayMs * 0.25));
+  } else if (speed === "slow" || speed === "human") {
+    delayMs = 110;
+    jitterMs = 50;
+  } else if (speed === "realistic") {
+    delayMs = 65;
+    jitterMs = 30;
+  } else if (speed === "fast") {
+    delayMs = 25;
+    jitterMs = 10;
+  } else if (speed === "turbo") {
+    delayMs = 2;
+    jitterMs = 1;
+  } else {
+    // default: 150 words per minute
+    delayMs = 80;
+    jitterMs = 20;
+  }
 
-    return { delayMs, jitterMs };
+  return { delayMs, jitterMs };
 }
 
 /**
@@ -430,200 +481,227 @@ function calculateSpeedSettings(options = {}) {
  * @returns {Promise<{ success: boolean, cancelled?: boolean, error?: string }>}
  */
 async function startAutoWrite(text, options = {}, onProgress = () => {}) {
-    if (!text || !text.trim()) {
-        console.warn('[AutoWriter] Cannot start: No text content provided');
-        return { success: false, error: 'No content to write' };
+  if (!text || !text.trim()) {
+    console.warn("[AutoWriter] Cannot start: No text content provided");
+    return { success: false, error: "No content to write" };
+  }
+
+  if (isWriting) {
+    stopAutoWrite();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+
+  isWriting = true;
+  // Strict requirement: Always use simulated keystrokes in a background process; NEVER use copy-paste
+  const mode = "type";
+  const speed = options.speed || "150wpm";
+  const startDelayMs =
+    options.startDelayMs !== undefined ? options.startDelayMs : 500;
+
+  const { delayMs, jitterMs } = calculateSpeedSettings({ ...options, speed });
+
+  console.log(
+    `[AutoWriter] Starting auto-write: ${text.length} chars (mode=${mode}, speed=${speed}, delay=${delayMs}ms, startDelay=${startDelayMs}ms)`,
+  );
+
+  // Typing mode (keystroke simulation)
+  try {
+    // Prepare text for typing mode: trim progressive indent for C-like languages in web editors
+    let textToWrite = text;
+    if (mode === "type" && options.smartIndent !== false) {
+      const lang = options.language || "";
+      const isCode =
+        options.contentType === "code" || options.hasCode || /[{};]/.test(text);
+      if (isCode) {
+        textToWrite = formatCodeForEditorTyping(text, lang);
+      }
     }
 
-    if (isWriting) {
-        stopAutoWrite();
-        await new Promise(resolve => setTimeout(resolve, 150));
+    const tempFile = path.join(os.tmpdir(), `bsdk_autowrite_${Date.now()}.txt`);
+    activeTempFile = tempFile;
+    fs.writeFileSync(tempFile, textToWrite, "utf8");
+
+    let result;
+    if (process.platform === "win32") {
+      result = await executeWindowsScript(
+        tempFile,
+        { mode: "type", delayMs, jitterMs, startDelayMs },
+        onProgress,
+      );
+    } else if (process.platform === "darwin") {
+      result = await executeMacOSScript(
+        tempFile,
+        textToWrite,
+        { mode: "type", delayMs, jitterMs, startDelayMs },
+        onProgress,
+      );
+    } else {
+      result = await executeLinuxScript(
+        textToWrite,
+        { mode: "type", delayMs, startDelayMs },
+        onProgress,
+      );
     }
 
-    isWriting = true;
-    // Strict requirement: Always use simulated keystrokes in a background process; NEVER use copy-paste
-    const mode = 'type';
-    const speed = options.speed || '150wpm';
-    const startDelayMs = options.startDelayMs !== undefined ? options.startDelayMs : 500;
-
-    const { delayMs, jitterMs } = calculateSpeedSettings({ ...options, speed });
-
-    console.log(
-        `[AutoWriter] Starting auto-write: ${text.length} chars (mode=${mode}, speed=${speed}, delay=${delayMs}ms, startDelay=${startDelayMs}ms)`
-    );
-
-    // Typing mode (keystroke simulation)
-    try {
-        // Prepare text for typing mode: trim progressive indent for C-like languages in web editors
-        let textToWrite = text;
-        if (mode === 'type' && options.smartIndent !== false) {
-            const lang = options.language || '';
-            const isCode = options.contentType === 'code' || options.hasCode || /[{};]/.test(text);
-            if (isCode) {
-                textToWrite = formatCodeForEditorTyping(text, lang);
-            }
-        }
-
-        const tempFile = path.join(os.tmpdir(), `bsdk_autowrite_${Date.now()}.txt`);
-        activeTempFile = tempFile;
-        fs.writeFileSync(tempFile, textToWrite, 'utf8');
-
-        let result;
-        if (process.platform === 'win32') {
-            result = await executeWindowsScript(tempFile, { mode: 'type', delayMs, jitterMs, startDelayMs }, onProgress);
-        } else if (process.platform === 'darwin') {
-            result = await executeMacOSScript(tempFile, textToWrite, { mode: 'type', delayMs, jitterMs, startDelayMs }, onProgress);
-        } else {
-            result = await executeLinuxScript(textToWrite, { mode: 'type', delayMs, startDelayMs }, onProgress);
-        }
-
-        console.log('[AutoWriter] Typing completed with result:', result);
-        return result;
-    } catch (error) {
-        console.error('[AutoWriter] Typing execution error:', error);
-        return { success: false, error: error.message };
-    } finally {
-        cleanupTempFile();
-        isWriting = false;
-    }
+    console.log("[AutoWriter] Typing completed with result:", result);
+    return result;
+  } catch (error) {
+    console.error("[AutoWriter] Typing execution error:", error);
+    return { success: false, error: error.message };
+  } finally {
+    cleanupTempFile();
+    isWriting = false;
+  }
 }
 
 function resolveRunnableWinScriptPath(scriptPath) {
-    if (!scriptPath.includes('app.asar')) {
-        return scriptPath;
-    }
-    const unpacked = scriptPath.replace('app.asar', 'app.asar.unpacked');
-    if (fs.existsSync(unpacked)) {
-        return unpacked;
-    }
-    const tempScript = path.join(os.tmpdir(), 'honest-autowrite-win.ps1');
-    fs.copyFileSync(scriptPath, tempScript);
-    return tempScript;
+  if (!scriptPath.includes("app.asar")) {
+    return scriptPath;
+  }
+  const unpacked = scriptPath.replace("app.asar", "app.asar.unpacked");
+  if (fs.existsSync(unpacked)) {
+    return unpacked;
+  }
+  const tempScript = path.join(os.tmpdir(), "honest-autowrite-win.ps1");
+  fs.copyFileSync(scriptPath, tempScript);
+  return tempScript;
 }
 
 /**
  * Executes the native PowerShell automation script on Windows.
  */
 function executeWindowsScript(tempFilePath, opts, onProgress) {
-    return new Promise(resolve => {
-        const bundledScriptPath = path.join(__dirname, 'scripts', 'autowrite-win.ps1');
-        if (!fs.existsSync(bundledScriptPath)) {
-            resolve({ success: false, error: 'Windows Auto-Write script not found' });
-            return;
-        }
-        const scriptPath = resolveRunnableWinScriptPath(bundledScriptPath);
+  return new Promise((resolve) => {
+    const bundledScriptPath = path.join(
+      __dirname,
+      "scripts",
+      "autowrite-win.ps1",
+    );
+    if (!fs.existsSync(bundledScriptPath)) {
+      resolve({ success: false, error: "Windows Auto-Write script not found" });
+      return;
+    }
+    const scriptPath = resolveRunnableWinScriptPath(bundledScriptPath);
 
-        const args = [
-            '-WindowStyle',
-            'Hidden',
-            '-NoLogo',
-            '-NoProfile',
-            '-NonInteractive',
-            '-ExecutionPolicy',
-            'Bypass',
-            '-File',
-            scriptPath,
-            '-Mode',
-            'type',
-            '-StartDelayMs',
-            String(opts.startDelayMs || 0),
-            '-ParentPid',
-            String(process.pid),
-            '-TextFile',
-            tempFilePath,
-            '-DelayMs',
-            String(opts.delayMs || 110),
-            '-JitterMs',
-            String(opts.jitterMs || 50),
-        ];
+    const args = [
+      "-WindowStyle",
+      "Hidden",
+      "-NoLogo",
+      "-NoProfile",
+      "-NonInteractive",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      scriptPath,
+      "-Mode",
+      "type",
+      "-StartDelayMs",
+      String(opts.startDelayMs || 0),
+      "-ParentPid",
+      String(process.pid),
+      "-TextFile",
+      tempFilePath,
+      "-DelayMs",
+      String(opts.delayMs || 110),
+      "-JitterMs",
+      String(opts.jitterMs || 50),
+    ];
 
-        const child = spawn('powershell.exe', args, {
-            windowsHide: true,
-            detached: false,
-            stdio: ['ignore', 'pipe', 'pipe'],
-        });
-
-        activeWriteProcess = child;
-        let wasCancelled = false;
-
-        child.stdout.on('data', data => {
-            const output = data.toString();
-            const lines = output.split(/[\r\n]+/);
-            for (const line of lines) {
-                const trimmed = line.trim();
-                if (line.startsWith('PROGRESS:')) {
-                    const percent = parseInt(line.replace('PROGRESS:', '').trim(), 10);
-                    if (!isNaN(percent)) {
-                        onProgress({ percent, status: `Typing... ${percent}%` });
-                    }
-                } else if (trimmed === 'AUTO_PAUSED_FOCUS_CHANGED') {
-                    isPaused = true;
-                    onProgress({ percent: undefined, status: 'Paused (focus changed)', reason: 'focus-changed' });
-                } else if (trimmed === 'PAUSED') {
-                    onProgress({ status: 'Paused' });
-                } else if (trimmed === 'RESUMED') {
-                    onProgress({ status: 'Typing...' });
-                } else if (trimmed === 'CANCELLED') {
-                    wasCancelled = true;
-                    onProgress({ percent: 0, status: 'Cancelled' });
-                } else if (trimmed === 'DONE') {
-                    onProgress({ percent: 100, status: 'Complete' });
-                }
-            }
-        });
-
-        child.stderr.on('data', data => {
-            console.warn('[AutoWriter] Script warning:', data.toString());
-        });
-
-        child.on('close', code => {
-            activeWriteProcess = null;
-            if (code === 0 && !wasCancelled) {
-                resolve({ success: true });
-            } else {
-                resolve({ success: false, cancelled: wasCancelled || !isWriting, code });
-            }
-        });
-
-        child.on('error', err => {
-            activeWriteProcess = null;
-            resolve({ success: false, error: err.message });
-        });
+    const child = spawn("powershell.exe", args, {
+      windowsHide: true,
+      detached: false,
+      stdio: ["ignore", "pipe", "pipe"],
     });
+
+    activeWriteProcess = child;
+    let wasCancelled = false;
+
+    child.stdout.on("data", (data) => {
+      const output = data.toString();
+      const lines = output.split(/[\r\n]+/);
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (line.startsWith("PROGRESS:")) {
+          const percent = parseInt(line.replace("PROGRESS:", "").trim(), 10);
+          if (!isNaN(percent)) {
+            onProgress({ percent, status: `Typing... ${percent}%` });
+          }
+        } else if (trimmed === "AUTO_PAUSED_FOCUS_CHANGED") {
+          isPaused = true;
+          onProgress({
+            percent: undefined,
+            status: "Paused (focus changed)",
+            reason: "focus-changed",
+          });
+        } else if (trimmed === "PAUSED") {
+          onProgress({ status: "Paused" });
+        } else if (trimmed === "RESUMED") {
+          onProgress({ status: "Typing..." });
+        } else if (trimmed === "CANCELLED") {
+          wasCancelled = true;
+          onProgress({ percent: 0, status: "Cancelled" });
+        } else if (trimmed === "DONE") {
+          onProgress({ percent: 100, status: "Complete" });
+        }
+      }
+    });
+
+    child.stderr.on("data", (data) => {
+      console.warn("[AutoWriter] Script warning:", data.toString());
+    });
+
+    child.on("close", (code) => {
+      activeWriteProcess = null;
+      if (code === 0 && !wasCancelled) {
+        resolve({ success: true });
+      } else {
+        resolve({
+          success: false,
+          cancelled: wasCancelled || !isWriting,
+          code,
+        });
+      }
+    });
+
+    child.on("error", (err) => {
+      activeWriteProcess = null;
+      resolve({ success: false, error: err.message });
+    });
+  });
 }
 
 /**
  * Executes typing or paste automation on macOS via osascript/JXA.
  */
 function executeMacOSScript(tempFilePath, text, opts, onProgress = () => {}) {
-    return new Promise(resolve => {
-        const startDelayMs = opts.startDelayMs || 500;
-        const delayMs = opts.delayMs || 80;
-        const jitterMs = opts.jitterMs || 20;
+  return new Promise((resolve) => {
+    const startDelayMs = opts.startDelayMs || 500;
+    const delayMs = opts.delayMs || 80;
+    const jitterMs = opts.jitterMs || 20;
 
-        if (opts.mode === 'paste') {
-            const startDelaySec = startDelayMs / 1000;
-            const script = `delay ${startDelaySec}\ntell application "System Events" to keystroke "v" using command down`;
-            const child = spawn('osascript', ['-e', script]);
-            activeWriteProcess = child;
-            child.on('close', code => {
-                activeWriteProcess = null;
-                if (code === 0) {
-                    onProgress({ percent: 100, status: 'Complete' });
-                    resolve({ success: true });
-                } else {
-                    resolve({ success: false, cancelled: !isWriting, code });
-                }
-            });
-            child.on('error', err => {
-                activeWriteProcess = null;
-                resolve({ success: false, error: err.message });
-            });
-            return;
+    if (opts.mode === "paste") {
+      const startDelaySec = startDelayMs / 1000;
+      const script = `delay ${startDelaySec}\ntell application "System Events" to keystroke "v" using command down`;
+      const child = spawn("osascript", ["-e", script]);
+      activeWriteProcess = child;
+      child.on("close", (code) => {
+        activeWriteProcess = null;
+        if (code === 0) {
+          onProgress({ percent: 100, status: "Complete" });
+          resolve({ success: true });
+        } else {
+          resolve({ success: false, cancelled: !isWriting, code });
         }
+      });
+      child.on("error", (err) => {
+        activeWriteProcess = null;
+        resolve({ success: false, error: err.message });
+      });
+      return;
+    }
 
-        // Native JXA runner that simulates typing with delay, respects pause/resume, and reports progress
-        const jxaRunner = `
+    // Native JXA runner that simulates typing with delay, respects pause/resume, and reports progress
+    const jxaRunner = `
 function run(argv) {
     var filePath = argv[0];
     var delayMs = parseInt(argv[1], 10) || 80;
@@ -760,190 +838,212 @@ function run(argv) {
 }
 `;
 
-        const child = spawn('osascript', [
-            '-l',
-            'JavaScript',
-            '-e',
-            jxaRunner,
-            tempFilePath,
-            String(delayMs),
-            String(jitterMs),
-            String(startDelayMs),
-        ]);
-        activeWriteProcess = child;
-        let wasCancelled = false;
+    const child = spawn("osascript", [
+      "-l",
+      "JavaScript",
+      "-e",
+      jxaRunner,
+      tempFilePath,
+      String(delayMs),
+      String(jitterMs),
+      String(startDelayMs),
+    ]);
+    activeWriteProcess = child;
+    let wasCancelled = false;
 
-        const handleOutput = data => {
-            const output = data.toString();
-            const lines = output.split(/[\r\n]+/);
-            for (const line of lines) {
-                const trimmed = line.trim();
-                if (trimmed.startsWith('PROGRESS:')) {
-                    const percent = parseInt(trimmed.substring(9), 10);
-                    if (!isNaN(percent)) {
-                        onProgress({ percent, status: `Typing ${percent}%` });
-                    }
-                } else if (trimmed === 'AUTO_PAUSED_FOCUS_CHANGED') {
-                    isPaused = true;
-                    onProgress({ percent: undefined, status: 'Paused (focus changed)', reason: 'focus-changed' });
-                } else if (trimmed === 'PAUSED') {
-                    onProgress({ percent: undefined, status: 'Paused' });
-                } else if (trimmed === 'CANCELLED') {
-                    wasCancelled = true;
-                } else if (trimmed === 'DONE') {
-                    onProgress({ percent: 100, status: 'Complete' });
-                }
-            }
-        };
+    const handleOutput = (data) => {
+      const output = data.toString();
+      const lines = output.split(/[\r\n]+/);
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (trimmed.startsWith("PROGRESS:")) {
+          const percent = parseInt(trimmed.substring(9), 10);
+          if (!isNaN(percent)) {
+            onProgress({ percent, status: `Typing ${percent}%` });
+          }
+        } else if (trimmed === "AUTO_PAUSED_FOCUS_CHANGED") {
+          isPaused = true;
+          onProgress({
+            percent: undefined,
+            status: "Paused (focus changed)",
+            reason: "focus-changed",
+          });
+        } else if (trimmed === "PAUSED") {
+          onProgress({ percent: undefined, status: "Paused" });
+        } else if (trimmed === "CANCELLED") {
+          wasCancelled = true;
+        } else if (trimmed === "DONE") {
+          onProgress({ percent: 100, status: "Complete" });
+        }
+      }
+    };
 
-        child.stdout.on('data', handleOutput);
-        child.stderr.on('data', handleOutput);
+    child.stdout.on("data", handleOutput);
+    child.stderr.on("data", handleOutput);
 
-        child.on('close', code => {
-            activeWriteProcess = null;
-            if (code === 0) {
-                onProgress({ percent: 100, status: 'Complete' });
-                resolve({ success: true });
-            } else {
-                resolve({ success: false, cancelled: wasCancelled || !isWriting, code });
-            }
+    child.on("close", (code) => {
+      activeWriteProcess = null;
+      if (code === 0) {
+        onProgress({ percent: 100, status: "Complete" });
+        resolve({ success: true });
+      } else {
+        resolve({
+          success: false,
+          cancelled: wasCancelled || !isWriting,
+          code,
         });
-
-        child.on('error', err => {
-            activeWriteProcess = null;
-            resolve({ success: false, error: err.message });
-        });
+      }
     });
+
+    child.on("error", (err) => {
+      activeWriteProcess = null;
+      resolve({ success: false, error: err.message });
+    });
+  });
 }
 
 /**
  * Executes typing or paste automation on Linux via xdotool or clipboard.
  */
 function executeLinuxScript(text, opts, onProgress = () => {}) {
-    return new Promise(resolve => {
-        const startDelaySec = (opts.startDelayMs || 500) / 1000;
+  return new Promise((resolve) => {
+    const startDelaySec = (opts.startDelayMs || 500) / 1000;
 
-        const cmd = 'xdotool';
-        const args =
-            opts.mode === 'paste'
-                ? ['sleep', String(startDelaySec), 'key', 'ctrl+v']
-                : ['sleep', String(startDelaySec), 'type', '--clearmodifiers', '--delay', String(opts.delayMs || 110), '--', text];
+    const cmd = "xdotool";
+    const args =
+      opts.mode === "paste"
+        ? ["sleep", String(startDelaySec), "key", "ctrl+v"]
+        : [
+            "sleep",
+            String(startDelaySec),
+            "type",
+            "--clearmodifiers",
+            "--delay",
+            String(opts.delayMs || 110),
+            "--",
+            text,
+          ];
 
-        const child = spawn(cmd, args);
-        activeWriteProcess = child;
+    const child = spawn(cmd, args);
+    activeWriteProcess = child;
 
-        child.on('close', code => {
-            activeWriteProcess = null;
-            if (code === 0) {
-                onProgress({ percent: 100, status: 'Complete' });
-                resolve({ success: true });
-            } else {
-                resolve({ success: false, error: 'Keystroke simulation tool xdotool failed or is not installed' });
-            }
+    child.on("close", (code) => {
+      activeWriteProcess = null;
+      if (code === 0) {
+        onProgress({ percent: 100, status: "Complete" });
+        resolve({ success: true });
+      } else {
+        resolve({
+          success: false,
+          error: "Keystroke simulation tool xdotool failed or is not installed",
         });
-
-        child.on('error', err => {
-            activeWriteProcess = null;
-            resolve({ success: false, error: err.message });
-        });
+      }
     });
+
+    child.on("error", (err) => {
+      activeWriteProcess = null;
+      resolve({ success: false, error: err.message });
+    });
+  });
 }
 
 /**
  * Immediately stops any ongoing auto-write operation.
  */
 function stopAutoWrite() {
-    isWriting = false;
-    isPaused = false;
-    if (activeWriteProcess) {
+  isWriting = false;
+  isPaused = false;
+  if (activeWriteProcess) {
+    try {
+      if (process.platform === "win32" && activeWriteProcess.pid) {
+        const { execSync } = require("child_process");
         try {
-            if (process.platform === 'win32' && activeWriteProcess.pid) {
-                const { execSync } = require('child_process');
-                try {
-                    execSync(`taskkill /PID ${activeWriteProcess.pid} /T /F`, { stdio: 'ignore' });
-                } catch (_) {}
-            }
-            activeWriteProcess.kill('SIGKILL');
+          execSync(`taskkill /PID ${activeWriteProcess.pid} /T /F`, {
+            stdio: "ignore",
+          });
         } catch (_) {}
-        activeWriteProcess = null;
-    }
-    cleanupTempFile();
-    return true;
+      }
+      activeWriteProcess.kill("SIGKILL");
+    } catch (_) {}
+    activeWriteProcess = null;
+  }
+  cleanupTempFile();
+  return true;
 }
 
 function cleanupTempFile() {
-    if (activeTempFile) {
-        try {
-            if (fs.existsSync(activeTempFile)) {
-                fs.unlinkSync(activeTempFile);
-            }
-            const pauseFile = `${activeTempFile}.pause`;
-            if (fs.existsSync(pauseFile)) {
-                fs.unlinkSync(pauseFile);
-            }
-        } catch (_) {}
-        activeTempFile = null;
-    }
+  if (activeTempFile) {
+    try {
+      if (fs.existsSync(activeTempFile)) {
+        fs.unlinkSync(activeTempFile);
+      }
+      const pauseFile = `${activeTempFile}.pause`;
+      if (fs.existsSync(pauseFile)) {
+        fs.unlinkSync(pauseFile);
+      }
+    } catch (_) {}
+    activeTempFile = null;
+  }
 }
 
 /**
  * Pauses active auto-writing in place.
  */
 function pauseAutoWrite() {
-    if (!isWriting || isPaused) return false;
-    isPaused = true;
-    if (activeTempFile) {
-        try {
-            fs.writeFileSync(`${activeTempFile}.pause`, '1');
-        } catch (_) {}
-    }
-    return true;
+  if (!isWriting || isPaused) return false;
+  isPaused = true;
+  if (activeTempFile) {
+    try {
+      fs.writeFileSync(`${activeTempFile}.pause`, "1");
+    } catch (_) {}
+  }
+  return true;
 }
 
 /**
  * Resumes paused auto-writing from the exact current character.
  */
 function resumeAutoWrite() {
-    if (!isWriting || !isPaused) return false;
-    isPaused = false;
-    if (activeTempFile) {
-        try {
-            const pauseFile = `${activeTempFile}.pause`;
-            if (fs.existsSync(pauseFile)) {
-                fs.unlinkSync(pauseFile);
-            }
-        } catch (_) {}
-    }
-    return true;
+  if (!isWriting || !isPaused) return false;
+  isPaused = false;
+  if (activeTempFile) {
+    try {
+      const pauseFile = `${activeTempFile}.pause`;
+      if (fs.existsSync(pauseFile)) {
+        fs.unlinkSync(pauseFile);
+      }
+    } catch (_) {}
+  }
+  return true;
 }
 
 /**
  * Returns whether auto-writing is currently active.
  */
 function isAutoWriting() {
-    return isWriting;
+  return isWriting;
 }
 
 /**
  * Returns whether auto-writing is currently paused.
  */
 function isAutoWritePaused() {
-    return isWriting && isPaused;
+  return isWriting && isPaused;
 }
 
 module.exports = {
-    extractWritableContent,
-    cleanSubjectiveText,
-    stripCommentsFromCode,
-    formatCodeForEditorTyping,
-    detectLanguageFromCode,
-    decodeHtmlEntities,
-    calculateSpeedSettings,
-    startAutoWrite,
-    stopAutoWrite,
-    pauseAutoWrite,
-    resumeAutoWrite,
-    isAutoWriting,
-    isAutoWritePaused,
-    resolveRunnableWinScriptPath,
+  extractWritableContent,
+  cleanSubjectiveText,
+  stripCommentsFromCode,
+  formatCodeForEditorTyping,
+  detectLanguageFromCode,
+  decodeHtmlEntities,
+  calculateSpeedSettings,
+  startAutoWrite,
+  stopAutoWrite,
+  pauseAutoWrite,
+  resumeAutoWrite,
+  isAutoWriting,
+  isAutoWritePaused,
+  resolveRunnableWinScriptPath,
 };

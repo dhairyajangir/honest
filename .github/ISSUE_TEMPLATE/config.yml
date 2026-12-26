@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security report
+    url: https://github.com/dhairyajangir/honest/security/advisories/new
+    about: Report a vulnerability privately. Do not open a public issue.
+  - name: GitHub Issues
+    url: https://github.com/dhairyajangir/honest/issues
+    about: Ask a question or follow an existing bug report.
