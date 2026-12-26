@@ -31,10 +31,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
           cache: 'npm'
@@ -48,6 +48,77 @@ jobs:
           clang -O2 -Wall -Wextra -framework IOKit -framework ApplicationServices -framework CoreGraphics src/native/caps-led.c -o src/assets/caps-led-darwin
           swiftc -O2 -o src/assets/ocr-darwin src/native/ocr.swift 2>/dev/null || swiftc -O src/native/ocr.swift -o src/assets/ocr-darwin
           chmod +x src/assets/caps-led-darwin src/assets/ocr-darwin
+
+      # Open-source tag builds (v1.6.0+) succeed without signing secrets.
+      # If a signing secret is present, require the rest of that platform's set
+      # so a half-configured release cannot silently ship unsigned.
+      - name: Check signing secret consistency
+        shell: bash
+        env:
+          APPLE_CERT_BASE64: ${{ secrets.APPLE_CERT_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          is_tag=false
+          if [ "${{ github.ref_type }}" = "tag" ]; then is_tag=true; fi
+
+          if [ "${{ matrix.platform }}" = "darwin" ]; then
+            if [ -n "$APPLE_CERT_BASE64" ] && [ -z "$APPLE_CERT_PASSWORD" ]; then
+              echo "APPLE_CERT_BASE64 is set but APPLE_CERT_PASSWORD is missing."
+              exit 1
+            fi
+            if [ -z "$APPLE_CERT_BASE64" ]; then
+              if [ "$is_tag" = true ]; then
+                echo "No macOS signing certificate configured; tag build will be unsigned."
+              else
+                echo "No macOS signing certificate configured; unsigned manual build."
+              fi
+            fi
+            notarize_api=false
+            notarize_apple=false
+            if [ -n "$APPLE_API_KEY_BASE64" ] || [ -n "$APPLE_API_KEY_ID" ] || [ -n "$APPLE_API_ISSUER_ID" ]; then
+              if [ -z "$APPLE_API_KEY_BASE64" ] || [ -z "$APPLE_API_KEY_ID" ] || [ -z "$APPLE_API_ISSUER_ID" ]; then
+                echo "Apple API-key notarization secrets are only partially set."
+                exit 1
+              fi
+              notarize_api=true
+            fi
+            if [ -n "$APPLE_ID" ] || [ -n "$APPLE_APP_SPECIFIC_PASSWORD" ] || [ -n "$APPLE_TEAM_ID" ]; then
+              if [ -z "$APPLE_ID" ] || [ -z "$APPLE_APP_SPECIFIC_PASSWORD" ] || [ -z "$APPLE_TEAM_ID" ]; then
+                echo "Apple ID notarization secrets are only partially set."
+                exit 1
+              fi
+              notarize_apple=true
+            fi
+            if [ -n "$APPLE_CERT_BASE64" ] && [ "$notarize_api" = false ] && [ "$notarize_apple" = false ]; then
+              echo "macOS signing certificate is set but no complete notarization secret set is configured."
+              if [ "$is_tag" = true ]; then
+                echo "Continuing with signing only; notarization will be skipped."
+              fi
+            fi
+          fi
+
+          if [ "${{ matrix.platform }}" = "win32" ]; then
+            if [ -n "$WINDOWS_CERT_BASE64" ] && [ -z "$WINDOWS_CERT_PASSWORD" ]; then
+              echo "WINDOWS_CERT_BASE64 is set but WINDOWS_CERT_PASSWORD is missing."
+              exit 1
+            fi
+            if [ -z "$WINDOWS_CERT_BASE64" ] && [ -n "$WINDOWS_CERT_PASSWORD" ]; then
+              echo "WINDOWS_CERT_PASSWORD is set but WINDOWS_CERT_BASE64 is missing."
+              exit 1
+            fi
+            if [ -z "$WINDOWS_CERT_BASE64" ]; then
+              echo "No Windows signing certificate configured; this build will be unsigned."
+            fi
+          fi
 
       - name: Prepare macOS code-signing certificate (optional)
         if: matrix.platform == 'darwin'
@@ -99,6 +170,9 @@ jobs:
 
       - name: Reject builds that contain API keys
         run: node scripts/scan-packaged-secrets.js out
+
+      - name: Reject unexpected packaged contents
+        run: node scripts/check-packaged-contents.js out
 
       - name: Collect release artifacts
         id: artifacts
@@ -185,9 +259,9 @@ jobs:
             version "${VER}"
             sha256 "${SHA}"
 
-            url "https://github.com/dhairyajangir/honest/releases/download/v#{version}/honest-#{version}-arm64.dmg"
+            url "https://github.com/dhairyajangir/honest-releases/releases/download/v#{version}/honest-#{version}-arm64.dmg"
             name "HONEST"
-            desc "Minimal stealth AI assistant for macOS"
+            desc "Open-source AI meeting copilot and teleprompter for macOS"
             homepage "https://beinghonest.here/"
 
             depends_on arch: :arm64

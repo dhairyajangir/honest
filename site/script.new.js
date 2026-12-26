@@ -5,8 +5,9 @@ const LATEST_RELEASE_URL = `${REPO_URL}/releases/latest`;
 
 const config = {
   repo: REPO_URL,
-  mac: `${REPO_URL}/releases/download/v1.5.10/honest-1.5.10-arm64.dmg`,
-  windows: `${REPO_URL}/releases/download/v1.5.10/honest-1.5.10.Setup.exe`,
+  mac: `${REPO_URL}/releases/download/v1.6.2/honest-1.6.2-arm64.dmg`,
+  windows: `${REPO_URL}/releases/download/v1.6.2/honest-1.6.2.Setup.exe`,
+  linux: `${REPO_URL}/releases/download/v1.6.2/honest-1.6.2-x64.AppImage`,
   release: `${REPO_URL}/releases`,
   docs: `${REPO_URL}#readme`,
   contribute: `${REPO_URL}/pulls`,
@@ -29,16 +30,21 @@ function configure(selector, url, isDownload = false) {
   });
 }
 
-for (const platform of ['mac', 'windows']) {
+for (const platform of ['mac', 'windows', 'linux']) {
   configure(`[data-platform="${platform}"]`, config[platform], true);
 }
 
 // Put the visitor's OS download button first
-const platform = navigator.userAgentData?.platform || navigator.platform || '';
+const platform = navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '';
 if (/win/i.test(platform)) {
   const windowsBtn = document.querySelector('.hero .downloads [data-platform="windows"]');
   if (windowsBtn && windowsBtn.parentElement) {
     windowsBtn.parentElement.prepend(windowsBtn);
+  }
+} else if (/linux/i.test(platform) && !/android/i.test(platform)) {
+  const linuxBtn = document.querySelector('.hero .downloads [data-platform="linux"]');
+  if (linuxBtn && linuxBtn.parentElement) {
+    linuxBtn.parentElement.prepend(linuxBtn);
   }
 }
 
@@ -49,20 +55,27 @@ fetch('./latest.json', { cache: 'no-store' })
     if (!release || !Array.isArray(release.assets)) return;
     const macAsset = release.assets.find(a => /\.dmg$/i.test(a.name)) || release.assets.find(a => /darwin.*\.zip$/i.test(a.name));
     const winAsset = release.assets.find(a => /Setup\.exe$/i.test(a.name)) || release.assets.find(a => /\.exe$/i.test(a.name));
+    const linuxAsset = release.assets.find(a => /\.AppImage$/i.test(a.name));
     if (macAsset?.url) configure('[data-platform="mac"]', macAsset.url, true);
     if (winAsset?.url) configure('[data-platform="windows"]', winAsset.url, true);
+    if (linuxAsset?.url) configure('[data-platform="linux"]', linuxAsset.url, true);
     if (statusEl && release.version) {
       statusEl.textContent = `Latest release: v${release.version}`;
     }
   })
   .catch(() => {});
 
-// Click-to-copy terminal install command (macOS + Windows)
+// Click-to-copy terminal install command (macOS + Windows + Linux)
 const CLI_COMMANDS = {
   mac: 'curl -fsSL https://beinghonest.here/install.sh | sh',
   windows: 'irm https://beinghonest.here/install.ps1 | iex',
+  linux: 'curl -fsSL https://beinghonest.here/install-linux.sh | sh',
 };
-let activeCliOs = /win/i.test(platform) ? 'windows' : 'mac';
+let activeCliOs = /win/i.test(platform)
+  ? 'windows'
+  : /linux/i.test(platform) && !/android/i.test(platform)
+    ? 'linux'
+    : 'mac';
 const brewBtn = document.querySelector('[data-copy-brew]');
 const cliCodeEl = document.querySelector('[data-cli-code]');
 const cliTabs = document.querySelectorAll('[data-cli-tab]');
@@ -123,7 +136,7 @@ document.querySelectorAll('[data-checkout]').forEach(btn => {
       }
       setMsg(data.error || 'Checkout unavailable right now.');
     } catch (_) {
-      setMsg('Checkout connecting — retry in a moment or email hello@beinghonest.here.');
+      setMsg('Checkout is closed. HONEST is free and open source.');
     } finally {
       btn.disabled = false;
     }

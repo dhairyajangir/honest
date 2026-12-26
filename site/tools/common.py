@@ -1,10 +1,12 @@
 import json, html
 SITE = "https://beinghonest.here"
-MAC = "https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.10/honest-1.5.10-arm64.dmg"
-WIN = "https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.10/honest-1.5.10.Setup.exe"
-TODAY = "2026-12-07"
+MAC = "https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2-arm64.dmg"
+WIN = "https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2.Setup.exe"
+LINUX = "https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2-x64.AppImage"
+ISSUES = "https://github.com/dhairyajangir/honest/issues"
+TODAY = "2026-12-26"
 FONTS = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Instrument+Serif:ital@1&family=Geist:wght@400..900&family=Geist+Mono:wght@400..700&display=swap"
-CSS_V = "20"
+CSS_V = "22"
 
 def esc(s): return html.escape(s, quote=True)
 
@@ -20,8 +22,8 @@ def crumbs_ld(items):
         {"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + u} for i, (n, u) in enumerate(items)]}
 
 ORG = {"@context": "https://schema.org", "@type": "Organization", "@id": SITE + "/#org", "name": "HONEST",
-       "url": SITE + "/", "logo": SITE + "/assets/logo.png", "email": "hello@beinghonest.here",
-       "sameAs": ["https://github.com/dhairyajangir/honest-releases"]}
+       "url": SITE + "/", "logo": SITE + "/assets/logo.png",
+       "sameAs": ["https://github.com/dhairyajangir/honest", "https://github.com/dhairyajangir/honest-releases"]}
 WEBSITE = {"@context": "https://schema.org", "@type": "WebSite", "@id": SITE + "/#website", "url": SITE + "/", "name": "HONEST",
            "publisher": {"@id": SITE + "/#org"}, "inLanguage": "en"}
 
@@ -47,12 +49,12 @@ def head(title, desc, path, extra_ld=(), og_type="website", noindex=False, canon
 <meta property="og:image" content="{SITE}/assets/og-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="HONEST, an AI meeting copilot and teleprompter for macOS and Windows">
+<meta property="og:image:alt" content="HONEST, an AI meeting copilot and teleprompter for macOS, Windows, and Linux">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{esc(title)}">
 <meta name="twitter:description" content="{esc(desc)}">
 <meta name="twitter:image" content="{SITE}/assets/og-card.png">
-<meta name="twitter:image:alt" content="HONEST, an AI meeting copilot and teleprompter for macOS and Windows">
+<meta name="twitter:image:alt" content="HONEST, an AI meeting copilot and teleprompter for macOS, Windows, and Linux">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="icon" href="/favicon.ico" sizes="any">
@@ -70,7 +72,7 @@ NAV = '''<header class="nav">
     <a href="/#features">Features</a>
     <a href="/use-cases">Use cases</a>
     <a href="/compare">Compare</a>
-    <a href="/#pricing">Pricing</a>
+    <a href="https://github.com/dhairyajangir/honest" target="_blank" rel="noopener">GitHub</a>
     <a class="nav-cta" href="/#download">Download</a>
   </nav>
 </header>'''
@@ -80,20 +82,19 @@ def footer(cta=True):
     if cta:
         c = '''<div class="foot-cta">
       <h2>Ready when your next meeting is.</h2>
-      <p>Download HONEST for free. Plans start at $9/month, with a 7-day refund.</p>
+      <p>Download HONEST for free. MIT licensed, BYOK or Local AI.</p>
       <div class="downloads">
         <a class="download" data-platform="mac" href="%s"><span><small>Download for</small><strong>macOS</strong></span></a>
         <a class="download" data-platform="windows" href="%s"><span><small>Download for</small><strong>Windows</strong></span></a>
+        <a class="download" data-platform="linux" href="%s"><span><small>Download for</small><strong>Linux</strong></span></a>
       </div>
-      <p><a class="source" href="/#pricing">See plans and pricing</a></p>
-    </div>''' % (MAC, WIN)
+    </div>''' % (MAC, WIN, LINUX)
     return f'''<footer id="about">
   {c}
   <div class="footer-links">
     <div>
       <h3>Product</h3>
       <a href="/#features">Features</a>
-      <a href="/#pricing">Pricing</a>
       <a href="/use-cases">Use cases</a>
       <a href="/compare">HONEST vs alternatives</a>
       <a href="/#faq">FAQ</a>
@@ -102,20 +103,22 @@ def footer(cta=True):
       <h3>Download</h3>
       <a data-platform="mac" href="{MAC}">macOS (Apple Silicon)</a>
       <a data-platform="windows" href="{WIN}">Windows (x64)</a>
+      <a data-platform="linux" href="{LINUX}">Linux (x64 AppImage)</a>
       <a href="/install.sh" download>macOS CLI installer</a>
       <a href="/install.ps1" download>Windows CLI installer</a>
+      <a href="/install-linux.sh" download>Linux CLI installer</a>
     </div>
     <div>
       <h3>Legal &amp; support</h3>
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms of use</a>
       <a href="/legal">Legal &amp; license</a>
-      <a href="mailto:hello@beinghonest.here?subject=HONEST%20Support">hello@beinghonest.here</a>
+      <a href="{ISSUES}">GitHub Issues</a>
     </div>
   </div>
   <div class="footer-meta"><span>&copy; 2026 HONEST.</span><span>Honestly, it's just AI.</span></div>
 </footer>
-<script src="/script.js?v=8" defer></script>
+<script src="/script.js?v=10" defer></script>
 </body>
 </html>
 '''

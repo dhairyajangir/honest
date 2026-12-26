@@ -10,6 +10,8 @@ const {
     resolveMacAppBundlePath,
     safeUpdateFileName,
     fileMatchesSha256,
+    isValidSha256,
+    manifestAssetError,
     buildWindowsInstallScript,
     buildMacDmgInstallScript,
 } = require('../src/utils/updater');
@@ -61,6 +63,14 @@ test('update file names reject path and shell characters', () => {
     assert.equal(safeUpdateFileName('honest.cmd'), null);
 });
 
+test('manifest assets require a valid sha256 before download', () => {
+    assert.equal(isValidSha256('a'.repeat(64)), true);
+    assert.equal(isValidSha256('zz'), false);
+    assert.equal(manifestAssetError(null), null);
+    assert.equal(manifestAssetError({ sha256: 'a'.repeat(64) }), null);
+    assert.match(manifestAssetError({ name: 'honest.dmg' }), /SHA-256/);
+});
+
 test('sha256 check accepts only a matching digest', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'honest-hash-'));
     const file = path.join(dir, 'payload.bin');
@@ -78,7 +88,8 @@ test('external links stay on the known https hosts and mailto', () => {
     assert.equal(isAllowedExternalUrl('https://beinghonest.here/#pricing'), true);
     assert.equal(isAllowedExternalUrl('https://github.com/dhairyajangir/honest'), true);
     assert.equal(isAllowedExternalUrl('https://console.groq.com/keys'), true);
-    assert.equal(isAllowedExternalUrl('mailto:hello@beinghonest.here?subject=Help'), true);
+    assert.equal(isAllowedExternalUrl('https://github.com/dhairyajangir/honest/issues'), true);
+    assert.equal(isAllowedExternalUrl('mailto:support@example.com?subject=Help'), true);
     assert.equal(isAllowedExternalUrl('http://beinghonest.here'), false);
     assert.equal(isAllowedExternalUrl('https://evil.example'), false);
     assert.equal(isAllowedExternalUrl('https://user:pass@github.com'), false);

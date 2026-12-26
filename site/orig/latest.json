@@ -1,14 +1,21 @@
 {
-  "version": "1.5.10",
+  "version": "1.6.2",
   "releaseUrl": "https://beinghonest.here/#download",
   "assets": [
     {
-      "name": "honest-1.5.10-arm64.dmg",
-      "url": "https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.10/honest-1.5.10-arm64.dmg"
+      "name": "honest-1.6.2-arm64.dmg",
+      "url": "https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2-arm64.dmg",
+      "sha256": "7d1a8b634db59428112cfade4d075aa2cdf671eff4d5274521b00d2ade93046e"
     },
     {
-      "name": "honest-1.5.10.Setup.exe",
-      "url": "https://github.com/dhairyajangir/honest-releases/releases/download/v1.5.10/honest-1.5.10.Setup.exe"
+      "name": "honest-1.6.2.Setup.exe",
+      "url": "https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2.Setup.exe",
+      "sha256": "346afc960ce5150740a32affd31c38752bd26c91e79afdfbdf61d880369ada17"
+    },
+    {
+      "name": "honest-1.6.2-x64.AppImage",
+      "url": "https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest-1.6.2-x64.AppImage",
+      "sha256": "667ab0cf770437b459aec903b7b8f8c8e692f9542f6ac0027c9e011456d270f5"
     }
   ]
 }
