@@ -40,7 +40,7 @@ def success():
     open(os.path.join(OUT, "success.js"), "w").write(js)
     body = re.search(r'<body>(.*?)<script>', h, re.S).group(1)
     body = body.replace('href="./index.html"', 'href="/"').replace(' style="font-size: clamp(32px, 5vw, 52px); margin: 12px 0;"', ' class="success-title"')
-    page = head("Checkout status | HONEST", "Checkout is closed. HONEST is free and open source.", "/success", noindex=True) + "<body>" + body + '<script src="/success.js?v=2"></script>\n</body>\n</html>\n'
+    page = head("Checkout status | HONEST", "Checkout is closed. HONEST is free and open source.", "/success", noindex=True) + "<body>" + body + '<script src="/success.js?v=2"></script>\n<script src="/pageview.js?v=1" defer></script>\n</body>\n</html>\n'
     return page, css
 
 def w(path, content):
@@ -74,6 +74,7 @@ css = open(os.path.join(ROOT, "extra.css")).read()
 base = open(os.path.join(SRC, "style.css")).read().replace("var(--bg-base)", "var(--bg)")
 open(os.path.join(OUT, "style.css"), "w").write(base + "\n" + css + "\n" + succ_css + "\n")
 shutil.copy(os.path.join(ROOT, "script.new.js"), os.path.join(OUT, "script.js"))
+shutil.copy(os.path.join(ROOT, "pageview.js"), os.path.join(OUT, "pageview.js"))
 w("robots.txt", open(os.path.join(ROOT, "robots.txt")).read())
 urls = ["/", "/use-cases", "/use-cases/sales-calls", "/use-cases/teleprompter-app-mac-windows", "/use-cases/non-native-english-speakers",
         "/use-cases/interview-practice", "/use-cases/explain-my-screen", "/compare", "/privacy", "/terms", "/legal"]

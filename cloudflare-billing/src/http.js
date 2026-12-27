@@ -22,6 +22,7 @@ const SITE_BROWSER_PATHS = new Set([
   '/api/license/resend',
   '/api/enterprise',
   '/api/support',
+  '/api/pageview',
 ]);
 
 function siteCorsHeaders(request) {

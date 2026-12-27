@@ -5,7 +5,7 @@
 //   email.js         license email rendering and Gmail delivery
 //   licenses.js      license records and provisioning in D1
 //   rate-limit.js    fixed-window rate limiting
-//   retention.js     scheduled error_logs retention purge
+//   retention.js     scheduled error_logs and pageviews retention purge
 //   handlers/*.js    one module per route group
 import { applySiteCors, CORS_HEADERS, json, SITE_BROWSER_PATHS, siteCorsHeaders } from './http.js';
 import {
@@ -26,7 +26,14 @@ import {
   handleErrorReport,
   handleSupport,
 } from './handlers/site.js';
-import { ERROR_LOG_RETENTION_DAYS, handleScheduled, purgeOldErrorLogs } from './retention.js';
+import { handlePageview } from './handlers/pageview.js';
+import {
+  ERROR_LOG_RETENTION_DAYS,
+  PAGEVIEW_RETENTION_DAYS,
+  handleScheduled,
+  purgeOldErrorLogs,
+  purgeOldPageviews,
+} from './retention.js';
 
 export {
   checkoutPlanConfig,
@@ -39,7 +46,9 @@ export {
   buildRawMime,
   resetGmailTokenCache,
   ERROR_LOG_RETENTION_DAYS,
+  PAGEVIEW_RETENTION_DAYS,
   purgeOldErrorLogs,
+  purgeOldPageviews,
 };
 
 export default {
@@ -61,6 +70,7 @@ export default {
       else if (url.pathname === '/api/support' && request.method === 'POST') response = await handleSupport(request, env);
       else if (url.pathname === '/api/errors' && request.method === 'POST') response = await handleErrorReport(request, env);
       else if (url.pathname === '/api/errors' && request.method === 'GET') response = await handleErrorList(request, url, env);
+      else if (url.pathname === '/api/pageview' && request.method === 'POST') response = await handlePageview(request, env);
       else response = json({ error: 'Not found' }, 404);
     } catch (err) {
       console.error('[billing] Unhandled worker error:', err);

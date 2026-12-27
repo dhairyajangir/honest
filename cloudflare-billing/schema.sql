@@ -77,3 +77,19 @@ CREATE TABLE IF NOT EXISTS webhook_receipts (
   webhook_id TEXT PRIMARY KEY,
   received_at INTEGER NOT NULL
 );
+
+-- Cookie-free website pageviews. No IP, cookies, full User-Agent, or query strings.
+CREATE TABLE IF NOT EXISTS pageviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  path TEXT NOT NULL,
+  referrer_host TEXT,
+  country TEXT,
+  region TEXT,
+  city TEXT,
+  device_type TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_pageviews_created ON pageviews (created_at);
+
+CREATE INDEX IF NOT EXISTS idx_pageviews_geo ON pageviews (country, region, city);

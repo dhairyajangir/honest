@@ -26,7 +26,9 @@ for future changes, and the data-retention policy.
   `schema.sql` if the two are not kept in sync.
 - Tables: `licenses`, `usage_logs`, `payment_links`, `enterprise_requests`,
   `license_emails`, `license_resend_attempts`, `error_logs`,
-  `webhook_receipts`.
+  `webhook_receipts`, `pageviews`.
+- `migrations/0002_pageviews.sql` adds the `pageviews` table and its
+  indexes. Apply it before deploying Worker code that inserts pageviews.
 
 ## The `database_id` in wrangler.jsonc
 
@@ -53,6 +55,14 @@ appears in a diff.
   route — so the purge cannot affect licensing, metering, or billing. A
   failed purge surfaces as a failed Cron invocation and does not affect
   the fetch routes.
+- `pageviews`: cookie-free website analytics rows (path, external
+  referrer host, country, region, city, device type). No IP addresses,
+  cookies, full User-Agent strings, query parameters, or personal
+  identifiers are stored. Rows older than 90 days are deleted by the same
+  daily scheduled handler; a row exactly at the cutoff is kept.
+  `idx_pageviews_created` covers the scan. Apply
+  `migrations/0002_pageviews.sql` before deploying the Worker route that
+  writes this table.
 - `usage_logs`: deliberately **not** purged. Metering itself uses the
   `licenses.used_this_period` counter, so deleting old rows would not
   change anyone's cap — but `usage_logs` is the only per-call record
@@ -86,8 +96,8 @@ so in a comment where it first touches them.
 ## Convention for future schema changes
 
 1. Add a numbered file under `cloudflare-billing/migrations/`, e.g.
-   `0002_add_licenses_cancelled_at.sql` (the next number after the
-   `0001_baseline.sql` already there), containing only the incremental
+   `0003_add_licenses_cancelled_at.sql` (the next number after the
+   migrations already there), containing only the incremental
    change (`ALTER TABLE ...`, `CREATE INDEX ...`). Never edit an applied
    migration; write a new one instead.
 2. Make each migration idempotent where SQLite allows it
