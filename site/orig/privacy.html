@@ -62,13 +62,13 @@
     <p>HONEST performs <strong>zero silent background telemetry</strong>. If an error occurs, sanitized diagnostic details (with API keys stripped) are written locally to <code>errors.log</code> (<code>0o600</code>). Crash or error logs are only sent if you explicitly click <strong>Send Report</strong> in a crash dialog or use <strong>Help → Report Error &amp; Logs</strong>.</p>
 
     <h2>5. Cookies &amp; Website Analytics</h2>
-    <p><code>beinghonest.here</code> sets <strong>no advertising, tracking, or third-party cookies</strong>. Website traffic is measured using cookieless, privacy-preserving <strong>Cloudflare Web Analytics</strong> for aggregate page views, referrers, and performance without cross-site tracking or personal fingerprinting. The desktop app stores preferences locally in your OS config directory rather than browser tracking cookies.</p>
+    <p><code>beinghonest.here</code> sets <strong>no advertising, tracking, or third-party cookies</strong>. Website traffic is measured using cookieless, privacy-preserving <strong>Cloudflare Web Analytics</strong> for aggregate page views, referrers, and performance without cross-site tracking or personal fingerprinting. The website also logs aggregate, cookie-free pageviews with country, state/region, city, page path, and referring domain. Those logs store no IP addresses or personal identifiers and are retained for 90 days. The desktop app stores preferences locally in your OS config directory rather than browser tracking cookies.</p>
 
     <h2>6. On-Device Text Recognition (OCR)</h2>
     <p>When extracting screen text via local macOS Apple Vision, Windows OCR (<code>Windows.Media.Ocr</code>), or Linux <code>tesseract-ocr</code>, image recognition runs locally on your hardware.</p>
 
     <h2>7. Data Retention &amp; Deletion</h2>
-    <p>You can permanently wipe all locally stored keys, customization documents, settings, meeting notes, and conversation history at any time using the Emergency Erase shortcut (<code>Cmd + Shift + E</code> on macOS, <code>Ctrl + Shift + E</code> on Windows &amp; Linux). Questions: <a href="https://github.com/dhairyajangir/honest/issues" style="text-decoration:underline;">GitHub Issues</a>.</p>
+    <p>Website pageview logs are deleted after 90 days. You can permanently wipe all locally stored keys, customization documents, settings, meeting notes, and conversation history at any time using the Emergency Erase shortcut (<code>Cmd + Shift + E</code> on macOS, <code>Ctrl + Shift + E</code> on Windows &amp; Linux). Questions: <a href="https://github.com/dhairyajangir/honest/issues" style="text-decoration:underline;">GitHub Issues</a>.</p>
   </main>
 <footer id="about">
   
@@ -101,5 +101,6 @@
   <div class="footer-meta"><span>&copy; 2026 HONEST.</span><span>Honestly, it's just AI.</span></div>
 </footer>
 <script src="/script.js?v=10" defer></script>
+<script src="/pageview.js?v=1" defer></script>
 </body>
 </html>

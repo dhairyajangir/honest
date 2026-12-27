@@ -15,6 +15,7 @@ function createDb() {
     const attempts = [];
     const receipts = [];
     const errorLogs = [];
+    const pageviews = [];
     const statements = [];
 
     function licenseById(id) {
@@ -119,6 +120,28 @@ function createDb() {
                         for (let i = errorLogs.length - 1; i >= 0; i--) {
                             if (errorLogs[i].created_at < cutoff) {
                                 errorLogs.splice(i, 1);
+                                changes++;
+                            }
+                        }
+                        return { meta: { changes } };
+                    }
+                    if (compact.startsWith('INSERT INTO pageviews')) {
+                        pageviews.push({
+                            path: args[0],
+                            referrer_host: args[1],
+                            country: args[2],
+                            region: args[3],
+                            city: args[4],
+                            device_type: args[5],
+                        });
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.startsWith('DELETE FROM pageviews WHERE created_at < ?')) {
+                        const cutoff = args[0];
+                        let changes = 0;
+                        for (let i = pageviews.length - 1; i >= 0; i--) {
+                            if (pageviews[i].created_at < cutoff) {
+                                pageviews.splice(i, 1);
                                 changes++;
                             }
                         }
@@ -278,7 +301,7 @@ function createDb() {
         };
     }
 
-    return { prepare, licenses, links, emails, attempts, errorLogs, statements };
+    return { prepare, licenses, links, emails, attempts, errorLogs, pageviews, statements };
 }
 
 function testEnv(db = createDb()) {
