@@ -88,7 +88,7 @@ function markKeyRateLimited(key, cooldownMs = 45000) {
   const clean = sanitizeApiKey(key);
   _keyCooldowns.set(clean, Date.now() + cooldownMs);
   console.log(
-    `[Gemini] Key ...${clean.slice(-4)} marked rate-limited for ${cooldownMs / 1000}s`,
+    `[Gemini] A Gemini API key was marked rate-limited for ${cooldownMs / 1000}s`,
   );
 }
 
@@ -1507,7 +1507,7 @@ async function sendToGemma(transcription, _rotations = 0) {
       const nextKey = getNextHealthyKey();
       if (nextKey && nextKey !== apiKey && _rotationsLeft(_rotations) > 0) {
         console.log(
-          `[Gemini] Key ...${apiKey.slice(-4)} credits depleted (402) — rotated to next key, retrying...`,
+          "[Gemini] A Gemini API key hit credits depleted (402) — rotated to next key, retrying...",
         );
         sendToRenderer(
           "update-status",
@@ -1582,10 +1582,7 @@ async function switchActiveSessionKey(nextKey) {
   if (!nextKey) nextKey = getApiKey();
   if (!nextKey) return { success: false, error: "No Gemini key available" };
 
-  console.log(
-    "[Gemini] Rotating active session key to:",
-    nextKey.slice(0, 6) + "...",
-  );
+  console.log("[Gemini] Rotating active session key");
 
   const hasActiveRef =
     global.geminiSessionRef && global.geminiSessionRef.current;
@@ -1865,7 +1862,7 @@ async function initializeGeminiSession(
         _rotationsLeft(_rotations) > 0
       ) {
         console.log(
-          `[Gemini] Key ...${apiKey.slice(-4)} credits depleted (402) on session init — rotated to next key...`,
+          "[Gemini] A Gemini API key hit credits depleted (402) on session init — rotated to next key...",
         );
         sendToRenderer(
           "update-status",
@@ -2242,7 +2239,7 @@ async function sendImageToGeminiHttp(
   ].filter((k) => !isKeyInvalid(k));
   if (availablePool.length > 1) {
     console.log(
-      `[Gemini Auto-Rotate] Using key ...${apiKey.slice(-4)} (${availablePool.indexOf(apiKey) + 1} of ${availablePool.length} active keys)`,
+      `[Gemini Auto-Rotate] Using key ${availablePool.indexOf(apiKey) + 1} of ${availablePool.length} active keys`,
     );
   }
 
@@ -2280,7 +2277,7 @@ async function sendImageToGeminiHttp(
 
     const maxTokens = 2048;
     console.log(
-      `Sending ${imageList.length} image(s) to ${model} (streaming, maxTokens: ${maxTokens}, key ...${apiKey.slice(-4)})...`,
+      `Sending ${imageList.length} image(s) to ${model} (streaming, maxTokens: ${maxTokens})...`,
     );
 
     const config = {
@@ -2459,7 +2456,7 @@ async function sendImageToGeminiHttp(
         FAST_MODELS.find((m) => m !== model) ||
         "gemini-3.5-flash-lite";
       console.warn(
-        `Gemini API connection timed out on model '${model}' (key ...${apiKey.slice(-4)}) — retrying with '${nextCandidate}'...`,
+        `Gemini API connection timed out on model '${model}' — retrying with '${nextCandidate}'...`,
       );
       sendToRenderer(
         "update-status",
@@ -2575,7 +2572,7 @@ async function sendImageToGeminiHttp(
     if (isBillingDepleted) {
       markKeyInvalid(apiKey, "prepayment credits depleted (402)");
       console.warn(
-        `[Gemini] Key ...${apiKey.slice(-4)} prepayment credits depleted (HTTP 402). Checking other keys or fallback...`,
+        "[Gemini] A Gemini API key had prepayment credits depleted (HTTP 402). Checking other keys or fallback...",
       );
 
       const candidateKeys = [
@@ -2594,7 +2591,7 @@ async function sendImageToGeminiHttp(
         const nextKey = getNextHealthyKey();
         if (nextKey && nextKey !== apiKey && !isKeyInvalid(nextKey)) {
           console.log(
-            `[Gemini] Switched to next key ...${nextKey.slice(-4)} after credits depleted (402)`,
+            "[Gemini] Switched to next Gemini API key after credits depleted (402)",
           );
           sendToRenderer(
             "update-status",

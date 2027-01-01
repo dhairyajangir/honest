@@ -737,7 +737,7 @@ function markKeyInvalid(key, reason = "invalid key 400") {
   const clean = sanitizeApiKey(key);
   _invalidKeys.add(clean);
   console.warn(
-    `[STORAGE] Key ...${clean.slice(-4)} permanently blacklisted (${reason})`,
+    `[STORAGE] A stored API key was permanently blacklisted (${reason})`,
   );
 }
 
