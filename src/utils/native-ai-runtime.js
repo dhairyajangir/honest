@@ -110,7 +110,13 @@ async function fileMatchesChecksum(filePath, expectedSha256) {
 
 async function downloadFile(url, destinationPath, onProgress, signal) {
   const temporaryPath = `${destinationPath}.download-${process.pid}-${Date.now()}`;
+  if (!/^https:\/\//i.test(String(url || ""))) {
+    throw new Error("Blocked non-HTTPS download URL");
+  }
   const response = await fetch(url, { redirect: "follow", signal });
+  if (response.url && !/^https:\/\//i.test(response.url)) {
+    throw new Error("Blocked non-HTTPS download redirect");
+  }
 
   if (!response.ok || !response.body) {
     throw new Error(`Download failed with HTTP ${response.status}: ${url}`);

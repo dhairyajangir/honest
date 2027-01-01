@@ -1,5 +1,6 @@
 const { BrowserWindow, globalShortcut, ipcMain, screen } = require("electron");
 const path = require("node:path");
+const { pathToFileURL } = require("node:url");
 const storage = require("../storage");
 
 let mouseEventsIgnored = false;
@@ -95,14 +96,27 @@ function createWindow(sendToRenderer, geminiSessionRef) {
   });
 
   // Block unexpected navigations and popups so remote content can never inherit the preload bridge
-  mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-  mainWindow.webContents.on("will-navigate", (event, targetUrl) => {
+  const allowedPageUrl = pathToFileURL(
+    path.join(__dirname, "../index.html"),
+  ).href;
+  const isAllowedAppNavigation = (targetUrl) => {
     try {
       const parsed = new URL(targetUrl);
-      if (parsed.protocol !== "file:") {
-        event.preventDefault();
-      }
+      if (parsed.protocol !== "file:") return false;
+      const normalized = parsed.href.split("#")[0].split("?")[0];
+      return normalized === allowedPageUrl;
     } catch (_) {
+      return false;
+    }
+  };
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  mainWindow.webContents.on("will-navigate", (event, targetUrl) => {
+    if (!isAllowedAppNavigation(targetUrl)) {
+      event.preventDefault();
+    }
+  });
+  mainWindow.webContents.on("will-redirect", (event, targetUrl) => {
+    if (!isAllowedAppNavigation(targetUrl)) {
       event.preventDefault();
     }
   });

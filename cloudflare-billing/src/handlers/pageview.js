@@ -3,7 +3,8 @@
 // device type. Never stores IP addresses, cookies, full User-Agent
 // strings, query strings, or other personal data.
 
-import { SITE_ORIGINS } from '../http.js';
+import { SITE_ORIGINS, clientIp } from '../http.js';
+import { isThrottled } from '../rate-limit.js';
 
 const MAX_PAGEVIEW_BODY_BYTES = 1024;
 const MAX_PATH_CHARS = 200;
@@ -128,6 +129,12 @@ async function readPageviewBody(request) {
 async function handlePageview(request, env) {
   if (!isAllowedPageviewSource(request)) return forbidden();
   if (!contentTypeAllowed(request)) return badRequest('Unsupported content type');
+  if (await isThrottled(env, `pageview:${clientIp(request)}`, 180)) {
+    return new Response(JSON.stringify({ error: 'Too many requests. Try again in a little while.' }), {
+      status: 429,
+      headers: { 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' },
+    });
+  }
 
   const parsed = await readPageviewBody(request);
   if (parsed.tooLarge) return payloadTooLarge();

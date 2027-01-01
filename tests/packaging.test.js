@@ -133,6 +133,16 @@ test('main window is sandboxed with context isolation and no Node integration', 
     assert.match(windowSource, /loadFile\(path\.join\(__dirname,\s*['"]\.\.\/index\.html['"]\)\)/);
     assert.match(windowSource, /setWindowOpenHandler\(\(\) => \(\{ action: ['"]deny['"] \}\)\)/);
     assert.match(windowSource, /will-navigate/);
+    assert.match(windowSource, /will-redirect/);
+    assert.match(windowSource, /index\.html/);
+});
+
+test('IPC handlers reject untrusted senders', () => {
+    const guardSource = readSource('src', 'utils', 'ipcGuard.js');
+    const mainSource = readSource('src', 'index.js');
+    assert.match(guardSource, /senderFrame/);
+    assert.match(guardSource, /file:/);
+    assert.match(mainSource, /installIpcGuards\(ipcMain\)/);
 });
 
 test('renderer CSP blocks inline scripts and broad network access', () => {

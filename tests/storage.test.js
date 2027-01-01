@@ -246,6 +246,15 @@ test('empty credentials do not gain a built-in provider key', () => {
     }
 });
 
+test('session ids cannot escape the history directory', () => {
+    storage.initializeStorage();
+    assert.equal(storage.saveSession('../credentials', { conversationHistory: [] }), false);
+    assert.equal(storage.getSession('../credentials'), null);
+    assert.equal(storage.deleteSession('foo/../../etc/passwd'), false);
+    assert.equal(storage.saveSession('sess-1', { conversationHistory: [{ transcription: 'a', ai_response: 'b' }] }), true);
+    assert.equal(storage.getSession('sess-1').conversationHistory.length, 1);
+});
+
 test('autoWriteSpeed defaults to 150wpm and migrates legacy fast', () => {
     const prefs = storage.getPreferences();
     assert.strictEqual(prefs.autoWriteSpeed, '150wpm');
