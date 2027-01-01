@@ -130,7 +130,12 @@ async function checkForUpdate(
       const asset = selectAssetForPlatform(manifest.assets, platform, arch);
       if (latestVersion) {
         const updateAvailable = isNewerVersion(latestVersion, current);
-        const hashError = updateAvailable ? manifestAssetError(asset) : null;
+        const hashError = updateAvailable
+          ? manifestAssetError(asset) ||
+            (asset && !isTrustedDownloadUrl(asset.url)
+              ? "Update manifest asset URL is not a trusted download host"
+              : null)
+          : null;
         if (hashError) {
           return {
             success: false,
@@ -174,9 +179,22 @@ async function checkForUpdate(
         release.tag_name || release.name || "",
       );
       const asset = selectAssetForPlatform(release.assets, platform, arch);
+      const updateAvailable = isNewerVersion(latestVersion, current);
+      const hashError = updateAvailable ? manifestAssetError(asset) : null;
+      if (hashError) {
+        return {
+          success: false,
+          updateAvailable,
+          currentVersion: current,
+          latestVersion,
+          asset: null,
+          source: "github-releases",
+          error: hashError,
+        };
+      }
       return {
         success: true,
-        updateAvailable: isNewerVersion(latestVersion, current),
+        updateAvailable,
         currentVersion: current,
         latestVersion,
         asset,
@@ -223,9 +241,24 @@ async function checkForUpdate(
               }
             : null;
 
+    const updateAvailable = isNewerVersion(latestVersion, current);
+    const hashError = updateAvailable
+      ? manifestAssetError(fallbackAsset)
+      : null;
+    if (hashError) {
+      return {
+        success: false,
+        updateAvailable,
+        currentVersion: current,
+        latestVersion,
+        asset: null,
+        source: "fallback",
+        error: hashError,
+      };
+    }
     return {
       success: true,
-      updateAvailable: isNewerVersion(latestVersion, current),
+      updateAvailable,
       currentVersion: current,
       latestVersion,
       asset: fallbackAsset,
@@ -487,4 +520,5 @@ module.exports = {
   checkForUpdate,
   downloadFileWithProgress,
   launchInstallerAndQuit,
+  isTrustedDownloadUrl,
 };

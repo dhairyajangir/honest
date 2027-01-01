@@ -5,6 +5,7 @@ let worker;
 
 function createDb() {
     const pageviews = [];
+    const attempts = [];
     const statements = [];
 
     function prepare(sql) {
@@ -13,6 +14,17 @@ function createDb() {
         return {
             bind(...args) {
                 const exec = () => {
+                    if (compact.startsWith('SELECT COUNT(*) AS n FROM license_resend_attempts')) {
+                        const [bucket, windowStart] = args;
+                        return { n: attempts.filter(row => row.bucket === bucket && row.created_at > windowStart).length };
+                    }
+                    if (compact.startsWith('INSERT INTO license_resend_attempts')) {
+                        attempts.push({ bucket: args[0], created_at: args[1] });
+                        return { meta: { changes: 1 } };
+                    }
+                    if (compact.startsWith('DELETE FROM license_resend_attempts')) {
+                        return { meta: { changes: 0 } };
+                    }
                     if (compact.startsWith('INSERT INTO pageviews')) {
                         const row = {
                             path: args[0],
@@ -59,7 +71,7 @@ function createDb() {
         };
     }
 
-    return { prepare, pageviews, statements };
+    return { prepare, pageviews, attempts, statements };
 }
 
 function testEnv(db = createDb()) {
@@ -270,6 +282,18 @@ test('oversized and invalid bodies are rejected', async () => {
     const missingPath = await worker.default.fetch(pageviewRequest({ body: { referrer: '' } }), env);
     assert.equal(missingPath.status, 400);
     assert.equal(db.pageviews.length, 0);
+});
+
+test('pageview intake is rate limited per client IP', async () => {
+    const db = createDb();
+    const env = testEnv(db);
+    for (let i = 0; i < 180; i++) {
+        const response = await worker.default.fetch(pageviewRequest({ body: { path: '/', referrer: '' } }), env);
+        assert.equal(response.status, 204);
+    }
+    const blocked = await worker.default.fetch(pageviewRequest({ body: { path: '/', referrer: '' } }), env);
+    assert.equal(blocked.status, 429);
+    assert.equal(db.pageviews.length, 180);
 });
 
 test('pageview retention purge deletes rows older than 90 days and keeps the boundary row', async () => {

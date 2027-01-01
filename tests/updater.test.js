@@ -14,6 +14,7 @@ const {
     manifestAssetError,
     buildWindowsInstallScript,
     buildMacDmgInstallScript,
+    isTrustedDownloadUrl,
 } = require('../src/utils/updater');
 const { isAllowedExternalUrl } = require('../src/utils/externalUrl');
 
@@ -69,6 +70,13 @@ test('manifest assets require a valid sha256 before download', () => {
     assert.equal(manifestAssetError(null), null);
     assert.equal(manifestAssetError({ sha256: 'a'.repeat(64) }), null);
     assert.match(manifestAssetError({ name: 'honest.dmg' }), /SHA-256/);
+});
+
+test('update downloads stay on trusted https hosts', () => {
+    assert.equal(isTrustedDownloadUrl('https://github.com/dhairyajangir/honest-releases/releases/download/v1.6.2/honest.dmg'), true);
+    assert.equal(isTrustedDownloadUrl('https://beinghonest.here/latest.json'), true);
+    assert.equal(isTrustedDownloadUrl('http://github.com/honest.dmg'), false);
+    assert.equal(isTrustedDownloadUrl('https://evil.example/honest.dmg'), false);
 });
 
 test('sha256 check accepts only a matching digest', async () => {

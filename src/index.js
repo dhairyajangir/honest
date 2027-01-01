@@ -13,6 +13,9 @@ const {
   nativeImage,
   session,
 } = require("electron");
+const { installIpcGuards } = require("./utils/ipcGuard");
+
+installIpcGuards(ipcMain);
 
 // ---- Startup / runtime switches (must be set before app is ready) ----
 // This is a transparent always-on-top overlay. Windows' native occlusion detection
@@ -272,6 +275,9 @@ function setupGeneralIpcHandlers() {
 
   ipcMain.handle("capture-native-screen", async (event, quality = "medium") => {
     try {
+      if (quality !== "low" && quality !== "medium" && quality !== "high") {
+        quality = "medium";
+      }
       const cursorPoint = screen.getCursorScreenPoint();
       const activeDisplay =
         screen.getDisplayNearestPoint(cursorPoint) ||
@@ -669,16 +675,23 @@ function setupGeneralIpcHandlers() {
           return { success: false, error: errMsg };
         }
 
-        if (check.source === "manifest") {
-          const hashError = updater.manifestAssetError(check.asset);
-          if (hashError) {
-            sendToRenderer("updater:status", {
-              state: "error",
-              percentage: null,
-              message: hashError,
-            });
-            return { success: false, error: hashError };
-          }
+        const hashError = updater.manifestAssetError(check.asset);
+        if (hashError) {
+          sendToRenderer("updater:status", {
+            state: "error",
+            percentage: null,
+            message: hashError,
+          });
+          return { success: false, error: hashError };
+        }
+        if (!updater.isTrustedDownloadUrl(check.asset.url)) {
+          const errMsg = "Blocked untrusted update download URL";
+          sendToRenderer("updater:status", {
+            state: "error",
+            percentage: null,
+            message: errMsg,
+          });
+          return { success: false, error: errMsg };
         }
 
         const updateFileName = updater.safeUpdateFileName(check.asset.name);
@@ -715,23 +728,21 @@ function setupGeneralIpcHandlers() {
           },
         );
 
-        if (check.source === "manifest" || check.asset.sha256) {
-          const intact = await updater.fileMatchesSha256(
-            destPath,
-            check.asset.sha256,
-          );
-          if (!intact) {
-            try {
-              fs.unlinkSync(destPath);
-            } catch (_) {}
-            const errMsg = "Update file failed its integrity check";
-            sendToRenderer("updater:status", {
-              state: "error",
-              percentage: null,
-              message: errMsg,
-            });
-            return { success: false, error: errMsg };
-          }
+        const intact = await updater.fileMatchesSha256(
+          destPath,
+          check.asset.sha256,
+        );
+        if (!intact) {
+          try {
+            fs.unlinkSync(destPath);
+          } catch (_) {}
+          const errMsg = "Update file failed its integrity check";
+          sendToRenderer("updater:status", {
+            state: "error",
+            percentage: null,
+            message: errMsg,
+          });
+          return { success: false, error: errMsg };
         }
 
         sendToRenderer("updater:status", {
@@ -777,6 +788,7 @@ function setupGeneralIpcHandlers() {
 
   // Debug logging from renderer
   ipcMain.on("log-message", (event, msg) => {
-    console.log(msg);
+    const { redactSecrets } = require("./utils/errorReporter");
+    console.log(redactSecrets(String(msg ?? "")).slice(0, 2000));
   });
 }

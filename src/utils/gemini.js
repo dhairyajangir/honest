@@ -2280,7 +2280,7 @@ async function sendImageToGeminiHttp(
 
     const maxTokens = 2048;
     console.log(
-      `Sending ${imageList.length} image(s) to ${model} (streaming, maxTokens: ${maxTokens}, key ${apiKey.slice(0, 6)}…)...`,
+      `Sending ${imageList.length} image(s) to ${model} (streaming, maxTokens: ${maxTokens}, key ...${apiKey.slice(-4)})...`,
     );
 
     const config = {

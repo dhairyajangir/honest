@@ -8,6 +8,9 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   test:
     strategy:
@@ -26,7 +29,7 @@ jobs:
       - name: Setup Node.js 22
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: '22'
+          node-version: '22.17.0'
           cache: 'npm'
 
       - name: Install dependencies
@@ -42,10 +45,14 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: npm run test:coverage
 
-      - name: Report npm audit
+      - name: Fail on high or critical npm advisories
         if: matrix.os == 'ubuntu-latest'
-        continue-on-error: true
         run: npm audit --audit-level=high
 
       - name: Reject embedded provider API keys
-        run: node scripts/scan-packaged-secrets.js src
+        run: |
+          node scripts/scan-packaged-secrets.js src
+          node scripts/scan-packaged-secrets.js docs
+          node scripts/scan-packaged-secrets.js cloudflare-billing
+          node scripts/scan-packaged-secrets.js scripts
+          node scripts/scan-packaged-secrets.js .github

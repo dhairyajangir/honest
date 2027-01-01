@@ -6,11 +6,12 @@ const path = require('node:path');
 const { redactSecrets, setErrorReporterConfig, reportError } = require('../src/utils/errorReporter');
 
 test('redactSecrets strips license keys, provider API keys, and bearer tokens', () => {
-    const raw = 'Failed with HONEST-ABCD-1234-EFGH, sk-secret123456, AIzaSyDummyKey12345, gsk_test123456, dodo_live_abc123, Bearer tok_xyz999';
+    const raw = 'Failed with HONEST-ABCD-1234-EFGH, sk-secret123456, AIzaSyDummyKey12345, AQ.Ab8DummyGoogleKeyValue, gsk_test123456, dodo_live_abc123, Bearer tok_xyz999';
     const clean = redactSecrets(raw);
     assert.ok(!clean.includes('HONEST-ABCD-1234-EFGH'));
     assert.ok(!clean.includes('sk-secret123456'));
     assert.ok(!clean.includes('AIzaSyDummyKey12345'));
+    assert.ok(!clean.includes('AQ.Ab8DummyGoogleKeyValue'));
     assert.ok(!clean.includes('gsk_test123456'));
     assert.ok(!clean.includes('dodo_live_abc123'));
     assert.ok(!clean.includes('tok_xyz999'));

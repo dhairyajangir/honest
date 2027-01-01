@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const os = require("os");
+const { resolveSessionFile } = require("./utils/sessionId");
 
 const CONFIG_VERSION = 1;
 
@@ -162,6 +163,12 @@ function _writeNow(filePath, data) {
       pretty ? JSON.stringify(data, null, 2) : JSON.stringify(data),
       { encoding: "utf8", mode: 0o600 },
     );
+    try {
+      fs.chmodSync(filePath, 0o600);
+    } catch (_) {}
+    try {
+      fs.chmodSync(dir, 0o700);
+    } catch (_) {}
     return true;
   } catch (error) {
     console.error(`[STORAGE] Error writing ${filePath}:`, error.message);
@@ -389,6 +396,8 @@ function initializeStorage() {
   if (!fs.existsSync(credsPath)) {
     console.log("[STORAGE] Creating default credentials.json...");
     writeJsonFile(credsPath, DEFAULT_CREDENTIALS);
+  } else {
+    migratePlaintextCredentials();
   }
 
   const prefsPath = getPreferencesPath();
@@ -493,6 +502,54 @@ function decryptSecret(text) {
 }
 
 // ============ CREDENTIALS ============
+
+const SECRET_CREDENTIAL_FIELDS = [
+  "apiKey",
+  "groqApiKey",
+  "openrouterApiKey",
+  "xaiApiKey",
+  "deepseekApiKey",
+  "openaiKey",
+  "cloudToken",
+  "licenseKey",
+];
+
+function encryptionAvailable() {
+  try {
+    const safeStorage = _getSafeStorage();
+    return Boolean(safeStorage && safeStorage.isEncryptionAvailable());
+  } catch {
+    return false;
+  }
+}
+
+function migratePlaintextCredentials() {
+  if (!encryptionAvailable()) return false;
+  const credsPath = getCredentialsPath();
+  const raw = readJsonFile(credsPath, null);
+  if (!raw || typeof raw !== "object") return false;
+
+  let changed = false;
+  const next = { ...raw };
+  for (const field of SECRET_CREDENTIAL_FIELDS) {
+    const value = next[field];
+    if (typeof value === "string" && value && !value.startsWith("enc_v1:")) {
+      next[field] = encryptSecret(value);
+      changed = true;
+    }
+  }
+  if (Array.isArray(next.geminiApiKeys)) {
+    next.geminiApiKeys = next.geminiApiKeys.map((key) => {
+      if (typeof key === "string" && key && !key.startsWith("enc_v1:")) {
+        changed = true;
+        return encryptSecret(key);
+      }
+      return key;
+    });
+  }
+  if (!changed) return false;
+  return writeJsonFile(credsPath, next);
+}
 
 function persistSecret(value) {
   if (value == null || value === "") return "";
@@ -1067,11 +1124,12 @@ function getModelForToday() {
 // ============ HISTORY ============
 
 function getSessionPath(sessionId) {
-  return path.join(getHistoryDir(), `${sessionId}.json`);
+  return resolveSessionFile(getHistoryDir(), sessionId);
 }
 
 function saveSession(sessionId, data) {
   const sessionPath = getSessionPath(sessionId);
+  if (!sessionPath) return false;
   const existingSession = readJsonFile(sessionPath, null);
 
   const sessionData = {
@@ -1093,7 +1151,7 @@ function saveSession(sessionId, data) {
 }
 
 function saveSessionNotes(sessionId, notes) {
-  if (!sessionId) return null;
+  if (!getSessionPath(sessionId)) return null;
   const existing = getSession(sessionId) || {
     sessionId,
     createdAt: Date.now(),
@@ -1111,7 +1169,9 @@ function saveSessionNotes(sessionId, notes) {
 }
 
 function getSession(sessionId) {
-  return readJsonFile(getSessionPath(sessionId), null);
+  const sessionPath = getSessionPath(sessionId);
+  if (!sessionPath) return null;
+  return readJsonFile(sessionPath, null);
 }
 
 function getAllSessions() {
@@ -1161,6 +1221,7 @@ function getAllSessions() {
 
 function deleteSession(sessionId) {
   const sessionPath = getSessionPath(sessionId);
+  if (!sessionPath) return false;
   try {
     _invalidateCache(sessionPath);
     if (fs.existsSync(sessionPath)) {
@@ -1250,6 +1311,7 @@ module.exports = {
   flushPendingWrites,
   _isUsableKey,
   decryptSecret,
+  migratePlaintextCredentials,
   sanitizeApiKey,
   parseGeminiApiKeys,
   markModelCongested,

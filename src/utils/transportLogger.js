@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const { getConfigDir } = require("../storage");
+const { normalizeSessionId } = require("./sessionId");
 
 let logStream = null;
 let isFirstEvent = true;
@@ -13,7 +14,8 @@ function startTransportLog(sessionId) {
   fs.mkdirSync(logsDirectory, { recursive: true });
   pruneOldLogs(logsDirectory, 20);
 
-  currentLogPath = path.join(logsDirectory, `${sessionId}.json`);
+  const safeId = normalizeSessionId(sessionId) || "session";
+  currentLogPath = path.join(logsDirectory, `${safeId}.json`);
   logStream = fs.createWriteStream(currentLogPath, { flags: "w" });
   logStream.on("error", function (error) {
     console.error("Transport log stream error:", error.message);
